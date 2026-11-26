@@ -180,10 +180,6 @@
           return Math.floor(1000 + Math.random() * 9000); // Generates a 4-digit OTP
         }
 
-        /* Message display function for error handling */
-        function message(msg) {
-          message(msg); // Display the error message
-        }
       </script>
     </div>
   </body>
