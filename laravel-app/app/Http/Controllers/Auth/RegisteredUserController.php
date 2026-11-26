@@ -69,10 +69,12 @@ class RegisteredUserController extends Controller
         //}
 
         $getIp = \Request::ip();
+        $username = 'uname'.$request->phone;
 
         //Check refer code is next time edit
         $user = User::create([
-            'username' => 'uname'.$request->phone,
+            'name' => $username,
+            'username' => $username,
             'ref_id' => $this->ref_code(),
             'ref_by' => $request->ref_by,
             'email' => time().rand(0,999).'@gmail.com',
