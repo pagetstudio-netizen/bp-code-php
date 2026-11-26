@@ -59,9 +59,18 @@ class UserController extends Controller
         $first_ids = $first_level_users->pluck('id'); //first
         $second_ids = $second_level_users->pluck('id'); //Second
         $third_ids = $third_level_users->pluck('id'); //Third
+        $packages = Package::where('status', 'active')->orderBy('id')->get();
         return view('app.main.index', compact(
-            'team_size'
+            'team_size',
+            'packages'
         ));
+    }
+
+    public function products()
+    {
+        $packages = Package::where('status', 'active')->orderBy('id')->get();
+
+        return view('app.main.products', compact('packages'));
     }
 
     public function vip()

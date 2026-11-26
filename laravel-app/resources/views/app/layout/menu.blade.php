@@ -80,7 +80,7 @@
       <img src="/public/site/img/footer/home_active.png" alt="Home">
       <p class="text-sm">Home</p>
     </a>
-    <a href="/home#products" class="item" id="product-link">
+    <a href="/products" class="item" id="product-link">
       <img src="/public/site/img/footer/mboard_active.png" alt="product">
       <p class="text-sm">Products</p>
     </a>
@@ -108,7 +108,7 @@
   footerItems.forEach(item => item.classList.remove('active'));
 
   // Add 'active' class to the correct item based on the current URL path
-  if (window.location.hash === '#products') {
+  if (currentPath === '/products' || currentPath.startsWith('/products') || window.location.hash === '#products') {
     document.getElementById('product-link').classList.add('active');
   } else if (currentPath === '/home' || currentPath.startsWith('/home')) {
     document.getElementById('home-link').classList.add('active');

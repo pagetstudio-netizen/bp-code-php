@@ -1,9 +1,3 @@
-<?php
-use App\Models\Package;
-
-$packages = Package::where('status', 'active')->get();
-?>
-
 <html>
 <head>  
   <meta charset="utf-8">
@@ -22,19 +16,6 @@ $packages = Package::where('status', 'active')->get();
     }
     .index_header_card {
       box-shadow: 0px 4px 10px 0px rgba(42, 65, 92, 0.5);  
-    }
-    .nav {
-      cursor: pointer;
-    }
-    .nav_active {
-      background-color: #F8F8F8;
-      font-weight: bold;
-    }
-    .product_list {
-      display: none;
-    }
-    .product_list.active {
-      display: block;
     }
     /* Close button styling */
     .layui-icon-close {
@@ -144,162 +125,7 @@ $packages = Package::where('status', 'active')->get();
 
 </div>
 
-<div class="index_main" style="margin-bottom: 80px">
-  <div class="index_header" style="background:none;padding:0px">
-    <div class="index_menu" id="products" style="position: relative;margin-top: 0px;box-shadow: 0px 2px 10px 0px rgba(42, 65, 92, 0.5);">
-      <div class="nav nav_active" style="text-align: center;width: 33%;" data-type="1" data-image="fixed" onclick="setActiveTab(1)">
-        <p class="title">Fixed Fund</p>
-      </div>
-      <div class="nav" style="text-align: center;width: 33%" data-type="2" data-image="welfare" onclick="setActiveTab(2)">
-        <p class="title">Welfare Fund</p>
-      </div>
-      <div class="nav" style="text-align: center;width: 33%" data-type="3" data-image="activity" onclick="setActiveTab(3)">
-        <p class="title">Activity Fund</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Fixed Fund Products -->
-  <div class="product_type_1 product_list active" id="fixed_fund">
-    @foreach ($packages as $package)
-      @if ($package->category == 'fixed')
-        <a onclick="window.location.href='{{route('vip.details', $package->id)}}'" class="product_card position">
-          <div style="padding: 10px">
-            <div class="product_title_card">
-              <div class="flex_space">
-                <div>
-                  <img src="/public/site/img/vip/lv0.png" class="lv"> {{$package->name}}
-                </div>
-                <div class="buy">
-                  Buy
-                </div>
-              </div>
-            </div>
-            <div class="product_content position">
-              <div class="product_title flex_left">
-                <div class="product_image">
-                                    <img src="{{asset($package->photo)}}">
-                </div>
-                <div class="product_info">
-                  <div class="product_item flex_space">
-                    <p class="label">Each Price</p>
-                    <p class="value position" style="font-weight: 700"> <span class="unit"></span> <span class="price"> {{ price($package->price) }} </span> </p>
-                  </div>
-                  <div class="product_item flex_space">
-                    <p class="label">Revenue</p>
-                    <p class="value position"> {{ $package->validity }} Days </p>
-                  </div>
-                  <div class="product_item flex_space">
-                    <p class="label">Daily Earnings</p>
-                    <p class="value"> <span class="position"> <span class="unit"></span> {{price($package->commission_with_avg_amount / $package->validity)}} </span> </p>
-                  </div>
-                  <div class="product_item flex_space">
-                    <p class="label">Total Revenue</p>
-                    <p class="value"> <span class="position"> <span class="unit"></span> {{price($package->commission_with_avg_amount)}} </span> </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </a>
-      @endif
-    @endforeach
-  </div>
-
-  <!-- Welfare Fund Products -->
-  <div class="product_type_1 product_list" id="welfare_fund">
-    @foreach ($packages as $package)
-      @if ($package->category == 'welfare')
-        <a onclick="window.location.href='{{route('vip.details', $package->id)}}'" class="product_card position">
-          <div style="padding: 10px">
-            <div class="product_title_card">
-              <div class="flex_space">
-                <div>
-                  <img src="/public/site/img/vip/lv0.png" class="lv"> {{$package->name}}
-                </div>
-                <div class="buy">
-                  Buy
-                </div>
-              </div>
-            </div> 
-            <div class="product_content position">
-              <div class="product_title flex_left">
-                <div class="product_image">
-                  <img src="{{asset($package->photo)}}">
-                </div>
-                <div class="product_info">
-                  <div class="product_item flex_space">
-                    <p class="label">Each Price</p>
-                    <p class="value position" style="font-weight: 700"> <span class="unit"></span> <span class="price"> {{ price($package->price) }} </span> </p>
-                  </div>
-                  <div class="product_item flex_space">
-                    <p class="label">Revenue</p>
-                    <p class="value position"> {{ $package->validity }} Days </p>
-                  </div>
-                  <div class="product_item flex_space">
-                    <p class="label">Daily Earnings</p>
-                    <p class="value"> <span class="position"> <span class="unit"></span> {{price($package->commission_with_avg_amount / $package->validity)}} </span> </p>
-                  </div>
-                  <div class="product_item flex_space">
-                    <p class="label">Total Revenue</p>
-                    <p class="value"> <span class="position"> <span class="unit"></span> {{price($package->commission_with_avg_amount)}} </span> </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </a>
-      @endif
-    @endforeach
-  </div>
-
-  <!-- Activity Fund Products -->
-  <div class="product_type_1 product_list" id="activity_fund">
-    @foreach ($packages as $package)
-      @if ($package->category == 'activity')
-        <a onclick="window.location.href='{{route('vip.details', $package->id)}}'" class="product_card position">
-          <div style="padding: 10px">
-            <div class="product_title_card">
-              <div class="flex_space">
-                <div>
-                  <img src="/public/site/img/vip/lv0.png" class="lv"> {{$package->name}}
-                </div>
-                <div class="buy">
-                  Buy
-                </div>
-              </div>
-            </div>
-            <div class="product_content position">
-              <div class="product_title flex_left">
-                <div class="product_image">
-                  <img src="{{asset($package->photo)}}">
-                </div>
-                <div class="product_info">
-                  <div class="product_item flex_space">
-                    <p class="label">Each Price</p>
-                    <p class="value position" style="font-weight: 700"> <span class="unit"></span> <span class="price"> {{ price($package->price) }} </span> </p>
-                  </div>
-                  <div class="product_item flex_space">
-                    <p class="label">Revenue</p>
-                    <p class="value position"> {{ $package->validity }} Days </p>
-                  </div>
-                  <div class="product_item flex_space">
-                    <p class="label">Daily Earnings</p>
-                    <p class="value"> <span class="position"> <span class="unit"></span> {{price($package->commission_with_avg_amount / $package->validity)}} </span> </p>
-                  </div>
-                  <div class="product_item flex_space">
-                    <p class="label">Total Revenue</p>
-                    <p class="value"> <span class="position"> <span class="unit"></span> {{ price($package->commission_with_avg_amount) }} </span> </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </a>
-      @endif
-    @endforeach
-  </div>
-</div>
+@include('app.main.partials.product-catalog', ['packages' => $packages])
 
 <!-- Include Menu -->
 @include('app.layout.menu')
@@ -332,33 +158,6 @@ $packages = Package::where('status', 'active')->get();
   // Keep the existing outside-click close behavior for the legacy overlay.
   document.querySelector('.lay').addEventListener('click', closeModal);
 
-  // The Products navigation opens the catalog directly, without the welcome overlay.
-  if (window.location.hash === '#products') {
-    closeModal();
-  }
-
-  // Function to set the active tab
-  function setActiveTab(type) {
-    // Remove active class from all tabs
-    var navItems = document.querySelectorAll('.nav');
-    navItems.forEach(function(nav) {
-      nav.classList.remove('nav_active');
-    });
-
-    // Add active class to the clicked tab
-    var activeNav = document.querySelector('.nav[data-type="' + type + '"]');
-    activeNav.classList.add('nav_active');
-
-    // Hide all product lists
-    var productLists = document.querySelectorAll('.product_list');
-    productLists.forEach(function(list) {
-      list.classList.remove('active');
-    });
-
-    // Show the selected product list
-    var activeProductList = document.getElementById(type === 1 ? 'fixed_fund' : (type === 2 ? 'welfare_fund' : 'activity_fund'));
-    activeProductList.classList.add('active');
-  }
 </script>
 
 </body>
