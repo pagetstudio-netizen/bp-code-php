@@ -125,7 +125,7 @@
 
 </div>
 
-@include('app.main.partials.product-catalog', ['packages' => $packages])
+@include('app.main.partials.product-catalog', ['packages' => $packages, 'showCategoryTabs' => false])
 
 <!-- Include Menu -->
 @include('app.layout.menu')
