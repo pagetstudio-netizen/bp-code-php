@@ -327,7 +327,17 @@ $packages = Package::where('status', 'active')->get();
     document.querySelector('.lay').style.display = 'none';
   }
 
-  // JavaScript for modal close functionality when clicking outside the modal
+  // Close the modal when the backdrop is clicked.
+  document.getElementById('layui-layer-shade1').addEventListener('click', closeModal);
+
+  // Let users dismiss the modal with the Escape key.
+  document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape' && document.getElementById('accd').style.display !== 'none') {
+      closeModal();
+    }
+  });
+
+  // Keep the existing outside-click close behavior for the legacy overlay.
   document.querySelector('.lay').addEventListener('click', closeModal);
 
   // Function to set the active tab
