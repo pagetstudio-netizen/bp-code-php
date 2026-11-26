@@ -1,4 +1,4 @@
-modules = ["nodejs-24", "php-8.2", "postgresql-16"]
+modules = ["nodejs-24", "php-8.2", "postgresql-16", "python-base-3.13"]
 
 [deployment]
 router = "application"
@@ -9,28 +9,6 @@ args = ["pnpm", "store", "prune"]
 env = { "CI" = "true" }
 
 [workflows]
-runButton = "Project"
-
-[[workflows.workflow]]
-name = "Project"
-mode = "parallel"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Laravel Mining App"
-
-[[workflows.workflow]]
-name = "Laravel Mining App"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd laravel-app && APP_ENV=local APP_DEBUG=true DB_CONNECTION=pgsql php -S 0.0.0.0:8000 -t public public/replit-router.php"
-waitForPort = 8000
-
-[workflows.workflow.metadata]
-outputType = "webview"
 
 [agent]
 stack = "PNPM_WORKSPACE"

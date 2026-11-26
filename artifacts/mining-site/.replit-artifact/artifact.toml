@@ -8,20 +8,26 @@ router = "path"
 
 [[services]]
 name = "web"
-paths = [ "/" ]
+paths = ["/"]
 localPort = 25405
 
 [services.development]
 run = "pnpm --filter @workspace/mining-site run dev"
 
-[services.production]
-build = [ "pnpm", "--filter", "@workspace/mining-site", "run", "build" ]
-serve = "static"
-publicDir = "artifacts/mining-site/dist/public"
+[services.production.build]
+args = ["bash", "laravel-app/build-replit.sh"]
 
-[[services.production.rewrites]]
-from = "/*"
-to = "/index.html"
+[services.production.build.env]
+NODE_ENV = "production"
+
+[services.production.run]
+args = ["php", "-S", "0.0.0.0:25405", "-t", "laravel-app/public", "laravel-app/public/replit-router.php"]
+
+[services.production.run.env]
+APP_ENV = "production"
+APP_DEBUG = "false"
+DB_CONNECTION = "pgsql"
+PORT = "25405"
 
 [services.env]
 PORT = "25405"

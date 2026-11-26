@@ -1,44 +1,51 @@
-# [Project name]
+# Mining Site
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Laravel mining-platform app imported from the provided archive. The original Blade pages, CSS, JavaScript, and images are kept intact.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Preview: managed workflow `artifacts/mining-site: web`
+- `pnpm --filter @workspace/mining-site run dev` — run the Laravel preview server
+- `pnpm --filter @workspace/mining-laravel run build` — build the original Vite assets
+- `cd laravel-app && DB_CONNECTION=pgsql php artisan migrate` — apply Laravel migrations to the Replit development database
+- `pnpm run typecheck` — check the workspace TypeScript packages
+- Database: Replit supplies `DATABASE_URL`; Laravel selects PostgreSQL when it is present
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Laravel 9, PHP 8.2, Composer, Blade templates
+- Replit-managed PostgreSQL for app data
+- Existing Vite 7 / Tailwind pipeline for Laravel's bundled assets
+- The surrounding workspace also contains the API and Canvas artifacts
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `laravel-app/resources/views/` — original Blade interface
+- `laravel-app/public/` — original static assets
+- `laravel-app/app/` and `laravel-app/routes/` — application logic and routes
+- `laravel-app/database/migrations/` — database schema source of truth
+- `artifacts/mining-site/` — Replit preview and web service configuration
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Keep the imported Blade design unchanged unless the user requests visual changes.
+- Laravel connects through Replit's `DATABASE_URL`; do not replace it with MySQL.
+- The preview router preserves the imported site's `/public/...` and older static asset URLs.
+- The archive's `.env`, runtime logs, bundled `vendor/`, and SQL data dumps were not imported.
+- Some image and font files referenced by the original CSS are absent from the archive; keep the original design references rather than inventing replacements.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+User registration/login, mining packages, account balances, deposits/withdrawals, referrals, and admin management as implemented by the imported Laravel app.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Do not change the imported design.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Create `storage/framework/views`, `sessions`, and `cache/data` before starting in a fresh environment.
+- Replit's `SESSION_SECRET` provides a stable fallback for Laravel encryption; use an explicit `APP_KEY` when hosting outside Replit.
 
 ## Pointers
 
