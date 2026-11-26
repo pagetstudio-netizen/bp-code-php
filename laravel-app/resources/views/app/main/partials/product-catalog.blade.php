@@ -17,7 +17,7 @@
     }
 
     #product-catalog .product-mission {
-        margin: 0 15px 16px;
+        margin: 0 4px 16px;
         padding: 15px;
         border-radius: 12px;
         background: #FFFFFF;
@@ -42,14 +42,9 @@
 </style>
 
 @php
-    $showCategoryTabs = $showCategoryTabs ?? true;
-    $showAllCategories = $showAllCategories ?? $showCategoryTabs;
+    $showProductSwitcher = $showProductSwitcher ?? false;
+    $showProductCards = $showProductCards ?? true;
     $showMissionIntro = $showMissionIntro ?? false;
-    $productCategories = [
-        ['type' => 1, 'key' => 'fixed', 'id' => 'fixed_fund', 'label' => 'Fixed Fund'],
-        ['type' => 2, 'key' => 'welfare', 'id' => 'welfare_fund', 'label' => 'Welfare Fund'],
-        ['type' => 3, 'key' => 'activity', 'id' => 'activity_fund', 'label' => 'Activity Fund'],
-    ];
 @endphp
 
 <div class="index_main" id="products" style="margin-bottom: 80px">
@@ -63,87 +58,59 @@
             </section>
         @endif
 
-        @if ($showCategoryTabs)
+        @if ($showProductSwitcher)
             <div class="index_header" style="background:none;padding:0">
                 <div class="index_menu" style="position:relative;margin-top:0;box-shadow:0 2px 10px rgba(42,65,92,.5)">
-                    @foreach ($productCategories as $category)
-                        <div class="nav{{ $loop->first ? ' nav_active' : '' }}"
-                             style="text-align:center;width:33%"
-                             data-type="{{ $category['type'] }}"
-                             onclick="setActiveTab({{ $category['type'] }})">
-                            <p class="title">{{ $category['label'] }}</p>
-                        </div>
-                    @endforeach
+                    <div class="nav nav_active"
+                         style="text-align:center;width:50%"
+                         data-type="our"
+                         onclick="setProductTab('our')">
+                        <p class="title">Our products</p>
+                    </div>
+                    <div class="nav"
+                         style="text-align:center;width:50%"
+                         data-type="mine"
+                         onclick="setProductTab('mine')">
+                        <p class="title">my product</p>
+                    </div>
                 </div>
             </div>
         @endif
 
-        @foreach ($productCategories as $category)
-            @if ($showAllCategories || $loop->first)
-                <div class="product_list active" id="{{ $category['id'] }}">
-                    @forelse ($packages->where('category', $category['key']) as $package)
-                        @php
-                            $dailyEarnings = (float) $package->commission_with_avg_amount / max((float) $package->validity, 1);
-                        @endphp
-                        <a href="{{ route('vip.details', $package->id) }}" class="product_card position">
-                            <div style="padding:10px">
-                                <div class="product_title_card">
-                                    <div class="flex_space">
-                                        <div>
-                                            <img src="/public/site/img/vip/lv0.png" class="lv" alt="">
-                                            {{ $package->name }}
-                                        </div>
-                                        <div class="buy">Buy</div>
-                                    </div>
-                                </div>
-                                <div class="product_content position">
-                                    <div class="product_title flex_left">
-                                        <div class="product_image">
-                                            <img src="{{ asset($package->photo) }}" alt="{{ $package->name }}" loading="lazy">
-                                        </div>
-                                        <div class="product_info">
-                                            <div class="product_item flex_space">
-                                                <p class="label">Each Price</p>
-                                                <p class="value position" style="font-weight:700">
-                                                    <span class="unit"></span>
-                                                    <span class="price">{{ price($package->price) }}</span>
-                                                </p>
-                                            </div>
-                                            <div class="product_item flex_space">
-                                                <p class="label">Revenue</p>
-                                                <p class="value position">{{ $package->validity }} Days</p>
-                                            </div>
-                                            <div class="product_item flex_space">
-                                                <p class="label">Daily Earnings</p>
-                                                <p class="value">
-                                                    <span class="position"><span class="unit"></span>{{ price($dailyEarnings) }}</span>
-                                                </p>
-                                            </div>
-                                            <div class="product_item flex_space">
-                                                <p class="label">Total Revenue</p>
-                                                <p class="value">
-                                                    <span class="position"><span class="unit"></span>{{ price($package->commission_with_avg_amount) }}</span>
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </a>
-                    @empty
-                        <div class="common_card" style="margin:15px">
-                            No products are currently available in this category.
-                        </div>
-                    @endforelse
-                </div>
-            @endif
-        @endforeach
+        @if ($showProductSwitcher)
+            <div class="product_list active" id="our_products">
+                @forelse ($packages as $package)
+                    @include('app.main.partials.product-card', ['package' => $package, 'buttonLabel' => 'Buy'])
+                @empty
+                    <div class="common_card" style="margin:15px">No products are currently available.</div>
+                @endforelse
+            </div>
+
+            <div class="product_list" id="my_products">
+                @forelse ($myProducts as $purchase)
+                    @include('app.main.partials.product-card', [
+                        'package' => $purchase->package,
+                        'buttonLabel' => ucfirst($purchase->status),
+                    ])
+                @empty
+                    <div class="common_card" style="margin:15px">You haven't purchased any products yet.</div>
+                @endforelse
+            </div>
+        @elseif ($showProductCards)
+            <div class="product_list active" id="fixed_fund">
+                @forelse ($packages->where('category', 'fixed') as $package)
+                    @include('app.main.partials.product-card', ['package' => $package, 'buttonLabel' => 'Buy'])
+                @empty
+                    <div class="common_card" style="margin:15px">No products are currently available.</div>
+                @endforelse
+            </div>
+        @endif
     </div>
 </div>
 
-@if ($showCategoryTabs)
+@if ($showProductSwitcher)
     <script>
-        function setActiveTab(type) {
+        function setProductTab(type) {
             const catalog = document.getElementById('product-catalog');
             if (!catalog) return;
 
@@ -151,9 +118,7 @@
             catalog.querySelectorAll('.product_list').forEach((list) => list.classList.remove('active'));
 
             const selectedTab = catalog.querySelector('.nav[data-type="' + type + '"]');
-            const selectedList = document.getElementById(
-                type === 1 ? 'fixed_fund' : (type === 2 ? 'welfare_fund' : 'activity_fund')
-            );
+            const selectedList = document.getElementById(type === 'our' ? 'our_products' : 'my_products');
 
             if (selectedTab && selectedList) {
                 selectedTab.classList.add('nav_active');

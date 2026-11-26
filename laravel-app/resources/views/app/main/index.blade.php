@@ -127,8 +127,8 @@
 
 @include('app.main.partials.product-catalog', [
     'packages' => $packages,
-    'showCategoryTabs' => false,
     'showMissionIntro' => true,
+    'showProductCards' => false,
 ])
 
 <!-- Include Menu -->

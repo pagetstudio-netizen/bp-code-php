@@ -8,7 +8,11 @@
     <link rel="stylesheet" href="/public/site/css/common.css">
 </head>
 <body class="common_body">
-    @include('app.main.partials.product-catalog', ['packages' => $packages, 'showCategoryTabs' => true])
+    @include('app.main.partials.product-catalog', [
+        'packages' => $packages,
+        'myProducts' => $myProducts,
+        'showProductSwitcher' => true,
+    ])
     @include('app.layout.menu')
 </body>
 </html>

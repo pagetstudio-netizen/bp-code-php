@@ -32,7 +32,7 @@
 
     .footer_menu .content .item {
       padding: 10px;
-      width: 20%;
+      width: 25%;
       text-align: center;
       justify-content: center;
       transition: background-color 0.3s ease;
@@ -88,10 +88,6 @@
       <img src="/public/site/img/footer/notice_active.png" alt="team">
       <p class="text-sm">team</p>
     </a>
-    <a href="/ordered" class="item" id="orders-link">
-      <img src="/public/site/img/footer/orders.png" alt="ordered">
-      <p class="text-sm">Orders</p>
-    </a> 
     <a href="/profile" class="item" id="account-link">
       <img src="/public/site/img/footer/account_active.png" alt="Account">
       <p class="text-sm">Account</p>
@@ -114,8 +110,6 @@
     document.getElementById('home-link').classList.add('active');
   } else if (currentPath === '/my-team' || currentPath.startsWith('/my-team')) {
     document.getElementById('notice-link').classList.add('active');
-  } else if (currentPath === '/ordered' || currentPath.startsWith('/ordered')) {
-    document.getElementById('orders-link').classList.add('active');
   } else if (currentPath === '/profile' || currentPath.startsWith('/profile')) {
     document.getElementById('account-link').classList.add('active');
   }

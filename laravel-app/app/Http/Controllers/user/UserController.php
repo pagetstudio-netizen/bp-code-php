@@ -69,8 +69,13 @@ class UserController extends Controller
     public function products()
     {
         $packages = Package::where('status', 'active')->orderBy('id')->get();
+        $myProducts = Purchase::with('package')
+            ->where('user_id', auth()->id())
+            ->whereHas('package')
+            ->orderByDesc('id')
+            ->get();
 
-        return view('app.main.products', compact('packages'));
+        return view('app.main.products', compact('packages', 'myProducts'));
     }
 
     public function vip()
