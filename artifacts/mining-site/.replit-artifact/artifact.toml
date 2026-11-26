@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Mining Site"
+description = "A Replit-hosted import of the existing Laravel mining platform. It preserves the original Blade pages and assets while using Replit PostgreSQL for application data."
+version = "1.0.0"
+id = "artifacts/mining-site"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25405
+
+[services.development]
+run = "pnpm --filter @workspace/mining-site run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mining-site", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/mining-site/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25405"
+BASE_PATH = "/"
