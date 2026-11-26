@@ -285,10 +285,14 @@
                 Reward Description
             </div>
         </div>
+        @php
+            $rebate = \App\Models\Rebate::first();
+            $registrationBonus = setting('registration_bonus');
+        @endphp
         <p class="reward_text">
-            Get <strong style="font-size: 1.2rem;">{{price(setting('registration_bonus'))}}</strong> for signing up and buy commission ratio
-            <strong style="font-size: 1.2rem;">{{\App\Models\Rebate::first()->team_commission1}}% , {{\App\Models\Rebate::first()->team_commission2}}% , {{\App\Models\Rebate::first()->team_commission3}}%</strong>
-            and interest commission {{\App\Models\Rebate::first()->interest_commission1}}% , {{\App\Models\Rebate::first()->interest_commission2}}% , {{\App\Models\Rebate::first()->interest_commission3}}%</strong>
+            Get <strong style="font-size: 1.2rem;">{{price(is_numeric($registrationBonus) ? $registrationBonus : 0)}}</strong> for signing up and buy commission ratio
+            <strong style="font-size: 1.2rem;">{{$rebate->team_commission1 ?? 0}}% , {{$rebate->team_commission2 ?? 0}}% , {{$rebate->team_commission3 ?? 0}}%</strong>
+            and interest commission {{$rebate->interest_commission1 ?? 0}}% , {{$rebate->interest_commission2 ?? 0}}% , {{$rebate->interest_commission3 ?? 0}}%</strong>
             for inviting friends to invest in financial products.
         </p>
     </div>
