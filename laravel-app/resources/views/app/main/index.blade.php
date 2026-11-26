@@ -56,6 +56,14 @@ $packages = Package::where('status', 'active')->get();
         border-radius: 5px;
         cursor: pointer;
     }
+    .home-hero-image {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 0 0 15px;
+        border-radius: 8px;
+        box-shadow: 0px 2px 10px 0px rgba(42, 65, 92, 0.5);
+    }
   </style>
 </head>
 <body>  
@@ -86,23 +94,7 @@ $packages = Package::where('status', 'active')->get();
 </div>
 
 <div class="index_header">
-  <div class="index_logo">
-    <div>
-      <img src="/jaydintech/logo.png" style="height: 42px;width: auto;">
-    </div>
-    <a href="/mail" class="notice position" style="line-height: 42px;">
-      <img src="/public/site/img/index/notice.png" style="height: 24px;width: 24px;border-radius: 50%">
-    </a>
-  </div>
-  <a href="/invite" class="index_header_card" style="display: block">
-    <div class="flex_space">
-      <div>
-        <p class="title">**The upcoming mission's next reward**</p>
-        <p class="desc">**When your referred friend upgrades to VIP1, you will receive a 33% commission and one lucky wheel draw chance!**</p>
-      </div>
-      <img src="/public/site/img/index/reward.png" style="width: 78px;height: 86px;">
-    </div>
-  </a>
+  <img class="home-hero-image" src="/public/site/img/index/home-hero.png" alt="Person enjoying a virtual reality experience" fetchpriority="high">
   <div class="layui-row layui-col-space15" style="margin-top: 15px;">
     <div class="layui-col-md6 layui-col-xs6">
       <a href="/user/recharge" class="menu_item flex_left">
