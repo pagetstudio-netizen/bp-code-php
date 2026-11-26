@@ -143,10 +143,10 @@ $packages = Package::where('status', 'active')->get();
       </a>
     </div>
   </div>
-  <a href="/user/span" style="margin-top: 15px; display: block;">
-    <video autoplay loop muted playsinline style="width: 100%; height: auto; border-radius: 8px; box-shadow: 0px 2px 10px 0px rgba(42, 65, 92, 0.5);">
+  <a href="/user/span" aria-label="Open the games page" style="margin-top: 15px; display: block;">
+    <video autoplay loop muted playsinline poster="/jaydintech/spin.webp" style="width: 100%; height: auto; border-radius: 8px; box-shadow: 0px 2px 10px 0px rgba(42, 65, 92, 0.5);">
         <source src="/jaydintech/SPIN.mp4" type="video/mp4">
-        
+        Open the games page
     </video>
 </a>
 
@@ -154,7 +154,7 @@ $packages = Package::where('status', 'active')->get();
 
 <div class="index_main" style="margin-bottom: 80px">
   <div class="index_header" style="background:none;padding:0px">
-    <div class="index_menu" style="position: relative;margin-top: 0px;box-shadow: 0px 2px 10px 0px rgba(42, 65, 92, 0.5);">
+    <div class="index_menu" id="products" style="position: relative;margin-top: 0px;box-shadow: 0px 2px 10px 0px rgba(42, 65, 92, 0.5);">
       <div class="nav nav_active" style="text-align: center;width: 33%;" data-type="1" data-image="fixed" onclick="setActiveTab(1)">
         <p class="title">Fixed Fund</p>
       </div>
@@ -339,6 +339,11 @@ $packages = Package::where('status', 'active')->get();
 
   // Keep the existing outside-click close behavior for the legacy overlay.
   document.querySelector('.lay').addEventListener('click', closeModal);
+
+  // The Products navigation opens the catalog directly, without the welcome overlay.
+  if (window.location.hash === '#products') {
+    closeModal();
+  }
 
   // Function to set the active tab
   function setActiveTab(type) {

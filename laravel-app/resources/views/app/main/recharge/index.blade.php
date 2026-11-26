@@ -59,13 +59,55 @@
             margin-bottom: 0px;
             padding-bottom: 0px;
         }
+        .recharge_header {
+            position: relative;
+            z-index: 1;
+        }
+        .recharge_header_title {
+            margin: 0;
+            padding-top: 20px;
+            color: #FFFFFF;
+            font-family: Arial, Arial;
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 36px;
+            text-align: center;
+        }
+        .recharge_back_button {
+            position: absolute;
+            z-index: 3;
+            top: 20px;
+            left: 15px;
+            display: flex;
+            width: 38px;
+            height: 38px;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #74BC8E;
+            border-radius: 12px;
+            background: #2FAB86;
+            color: #FFFFFF;
+            text-decoration: none;
+        }
+        .recharge_back_button svg {
+            display: block;
+            width: 20px;
+            height: 20px;
+        }
+        .recharge_back_button:focus-visible {
+            outline: 3px solid #FEDD4D;
+            outline-offset: 3px;
+        }
     </style> 
 </head>  
 <body class="common_body"> 
-    <div class="common_header common_header_order" style=" "> 
-        <a href="javascript:history.back(-1)" class="back position"> 
-            <p class="btn"><i class="layui-icon layui-icon-left layui-font-20"></i></p> recharge 
-        </a> 
+    <div class="common_header common_header_order recharge_header">
+        <a href="/home" class="recharge_back_button" aria-label="Back to home">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </a>
+        <h1 class="recharge_header_title">Recharge</h1>
     </div> 
     <div style="position:relative;top: -80px;margin: 15px"> 
         <div class="common_card"> 
