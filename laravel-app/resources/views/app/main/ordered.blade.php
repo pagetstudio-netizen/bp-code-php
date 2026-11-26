@@ -115,7 +115,7 @@
 
         <!-- Welfare Fund Products -->
         <div class="product_type_1 product_list" id="welfare_fund">
-            @foreach(\App\Models\Purchase::whereIn('id', my_active_vips())->whereStatus('active')->where('category', 'welfare')->get() as $element)
+            @foreach(\App\Models\Purchase::whereIn('id', my_active_vips())->whereStatus('active')->whereHas('package', function ($query) { $query->where('category', 'welfare'); })->get() as $element)
                 <a onclick="window.location.href='{{route('vip.details', $element->id)}}'" class="product_card position">
                     <div style="padding: 10px">
                         <div class="product_title_card">
@@ -160,7 +160,7 @@
 
         <!-- Activity Fund Products -->
         <div class="product_type_1 product_list" id="activity_fund">
-            @foreach(\App\Models\Purchase::whereIn('id', my_active_vips())->whereStatus('active')->where('category', 'event')->get() as $element)
+            @foreach(\App\Models\Purchase::whereIn('id', my_active_vips())->whereStatus('active')->whereHas('package', function ($query) { $query->where('category', 'activity'); })->get() as $element)
                 <a onclick="window.location.href='{{route('vip.details', $element->id)}}'" class="product_card position">
                     <div style="padding: 10px">
                         <div class="product_title_card">
