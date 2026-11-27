@@ -254,7 +254,7 @@ class WithdrawController extends Controller
             return redirect()->back()->with('error', 'Solde de retrait insuffisant.');
         }
 
-        return redirect()->back()->with('success', 'Demande enregistrée et en attente de validation par le panel administrateur.');
+        return redirect()->back()->with('success', 'Votre retrait a été effectué avec succès.');
     }
 
     public function withdrawPreview()

@@ -87,7 +87,7 @@ test('withdrawals use the available balance and the page shows current admin rul
 
     $this->post(route('user.withdraw.request'), ['amount' => 3000])
         ->assertRedirect()
-        ->assertSessionHas('success', 'Demande enregistrée et en attente de validation par le panel administrateur.');
+        ->assertSessionHas('success', 'Votre retrait a été effectué avec succès.');
 
     $withdrawal = Withdrawal::query()->where('user_id', $user->id)->firstOrFail();
     expect((float) $user->fresh()->balance)->toBe(15.0)
