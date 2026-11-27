@@ -19,7 +19,7 @@ test('profile page is displayed', function () {
         ->assertDontSee('demo-filter-progress', false);
 });
 
-test('account card shows referral commissions and total product cycle revenue without changing buttons', function () {
+test('account card shows referral commission and only credited product income without changing buttons', function () {
     $this->seed(PackageCatalogSeeder::class);
     $user = User::factory()->create(['balance' => 8]);
     $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
@@ -34,6 +34,18 @@ test('account card shows referral commissions and total product cycle revenue wi
     $commission->status = 'approved';
     $commission->step = 'first';
     $commission->save();
+
+    foreach ([2.5, 3.75] as $creditedAmount) {
+        $earning = new UserLedger();
+        $earning->user_id = $user->id;
+        $earning->reason = 'daily_income';
+        $earning->perticulation = 'Product — crédit automatique quotidien';
+        $earning->amount = $creditedAmount;
+        $earning->credit = $creditedAmount;
+        $earning->debit = 0;
+        $earning->status = 'approved';
+        $earning->save();
+    }
 
     foreach ([12.5, 7.5] as $incomeSnapshot) {
         $purchase = new Purchase();
@@ -67,11 +79,14 @@ test('account card shows referral commissions and total product cycle revenue wi
     $this->actingAs($user)
         ->get('/profile')
         ->assertOk()
-        ->assertSee('Commission de parrainage')
-        ->assertSee('Revenu total prévu')
-        ->assertSee('Somme estimée des gains sur les cycles complets des produits, pas le montant déjà crédité.')
+        ->assertSee('Commission')
+        ->assertDontSee('Commission de parrainage')
+        ->assertSee('Revenu total')
+        ->assertDontSee('Revenu total prévu')
+        ->assertDontSee('Somme estimée des gains sur les cycles complets des produits, pas le montant déjà crédité.')
         ->assertSee('900 FCFA')
-        ->assertSee('12 000 FCFA')
+        ->assertSee('3 750 FCFA')
+        ->assertDontSee('12 000 FCFA')
         ->assertSee('href="/user/recharge"', false)
         ->assertSee('href="/withdraw"', false);
 });

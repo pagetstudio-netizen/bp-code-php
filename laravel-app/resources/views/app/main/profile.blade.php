@@ -239,19 +239,16 @@
      <div class="layui-col-xs4"> 
       <div style="text-align: left"> 
         <p class="value">{{price($referralCommissionTotal)}}</p>
-        <p class="label">Commission de parrainage</p>
+         <p class="label">Commission</p>
       </div> 
      </div> 
      <div class="layui-col-xs4"> 
       <div style="text-align: left"> 
         <p class="value">{{price($totalProductRevenue)}}</p>
-         <p class="label">Revenu total prévu</p>
+         <p class="label">Revenu total</p>
       </div> 
      </div> 
     </div> 
-     <p class="label" style="margin: 5px 0 0; font-size: 11px; line-height: 1.35;">
-      Somme estimée des gains sur les cycles complets des produits, pas le montant déjà crédité.
-     </p>
     <div class="layui-row" style="margin-top: 15px;"> 
      <div class="layui-col-xs4"> 
       <div style="text-align: left"> 

@@ -328,20 +328,11 @@ class UserController extends Controller
             ->where('status', 'approved')
             ->sum('amount');
 
-        $totalProductRevenue = Purchase::query()
-            ->with('package:id,validity')
+        $totalProductRevenue = UserLedger::query()
             ->where('user_id', $user->id)
-            ->whereNull('revoked_at')
-            ->get(['package_id', 'daily_income', 'total_income_snapshot', 'total_cycles_snapshot'])
-            ->sum(function (Purchase $purchase) {
-                if ($purchase->total_income_snapshot !== null) {
-                    return (float) $purchase->total_income_snapshot;
-                }
-
-                $cycles = (int) ($purchase->total_cycles_snapshot ?: $purchase->package?->validity ?: 0);
-
-                return (float) $purchase->daily_income * max(0, $cycles);
-            });
+            ->where('reason', 'daily_income')
+            ->where('status', 'approved')
+            ->sum('credit');
 
         return view('app.main.profile', compact('referralCommissionTotal', 'totalProductRevenue'));
     }
