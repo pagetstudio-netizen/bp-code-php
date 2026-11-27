@@ -1,1 +1,3 @@
 - [Laravel SQLite test isolation](database-test-isolation.md) — clear `DATABASE_URL` from SQLite and verify its driver before database tests.
+- [Reward and referral accounting](reward-referral-accounting.md) — keep signup rewards configurable and maintain exact FCFA precision and referral-ledger source fields.
+- [Customer payment labels](customer-payment-labels.md) — keep payment provider names out of all customer-facing pages and messages.

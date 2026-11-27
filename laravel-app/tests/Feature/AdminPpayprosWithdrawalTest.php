@@ -81,6 +81,7 @@ test('withdrawal cards show supplier references and can be searched', function (
         'name' => 'Withdrawal Member',
         'phone' => '90123456',
         'phone_code' => '+228',
+        'is_promoter' => true,
     ]);
     $withdrawal = ppayprosWithdrawalRecord(
         $user,
@@ -98,6 +99,7 @@ test('withdrawal cards show supplier references and can be searched', function (
         ->assertSee('Référence de transfert fournisseur')
         ->assertSee('WD00000000000000000001')
         ->assertSee('TRF-REAL-12345')
+        ->assertSee('admin-promoter-badge">Promoteur</span>', false)
         ->assertSee('Vérifier PPayPros');
 
     $this->actingAs($admin, 'admin')

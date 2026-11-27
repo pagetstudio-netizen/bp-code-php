@@ -25,7 +25,10 @@ class AdminAuditMiddleware
                     null,
                     $this->targetId($request),
                     'failure',
-                    ['exception' => class_basename($exception)]
+                    array_filter([
+                        'exception' => class_basename($exception),
+                        'target_user_ids' => $request->attributes->get('admin_audit_target_user_ids'),
+                    ], fn ($value) => $value !== null)
                 );
             }
 
@@ -50,6 +53,7 @@ class AdminAuditMiddleware
                     'reason' => is_string($request->input('reason', $request->input('note')))
                         ? mb_substr($request->input('reason', $request->input('note')), 0, 300)
                         : null,
+                    'target_user_ids' => $request->attributes->get('admin_audit_target_user_ids'),
                 ], fn ($value) => $value !== null)
             );
         }

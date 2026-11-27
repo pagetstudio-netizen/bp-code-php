@@ -62,11 +62,11 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::post('console/users/{user}/status', [AdminConsoleController::class, 'updateUserStatus'])->whereNumber('user')->name('admin.console.users.status');
         Route::post('console/users/{user}/country', [AdminConsoleController::class, 'updateUserCountry'])->whereNumber('user')->name('admin.console.users.country');
         Route::post('console/users/{user}/balance', [AdminConsoleController::class, 'updateUserBalance'])->whereNumber('user')->name('admin.console.users.balance');
+        Route::post('console/users/bulk-reward', [AdminConsoleController::class, 'bulkRewardUsers'])->name('admin.console.users.bulk-reward');
         Route::post('console/users/{user}/withdrawal-access', [AdminConsoleController::class, 'updateWithdrawalAccess'])->whereNumber('user')->name('admin.console.users.withdrawal-access');
         Route::post('console/users/{user}/withdrawal-invite', [AdminConsoleController::class, 'updateWithdrawalInviteGate'])->whereNumber('user')->name('admin.console.users.withdrawal-invite');
         Route::post('console/users/{user}/promoter', [AdminConsoleController::class, 'updatePromoter'])->whereNumber('user')->name('admin.console.users.promoter');
         Route::post('console/users/{user}/password', [AdminConsoleController::class, 'resetUserPassword'])->whereNumber('user')->name('admin.console.users.password');
-        Route::post('console/users/{user}/withdrawal-password', [AdminConsoleController::class, 'resetUserWithdrawalPassword'])->whereNumber('user')->name('admin.console.users.withdrawal-password');
         Route::post('console/users/{user}/bank', [AdminConsoleController::class, 'updateUserBank'])->whereNumber('user')->name('admin.console.users.bank');
         Route::post('console/users/{user}/gift', [AdminConsoleController::class, 'giftProduct'])->whereNumber('user')->name('admin.console.users.gift');
         Route::post('console/users/{user}/purchases/{purchase}/revoke', [AdminConsoleController::class, 'revokeGift'])->whereNumber('user')->whereNumber('purchase')->name('admin.console.users.revoke');
@@ -239,10 +239,9 @@ Route::get('developer', [AdminController::class, 'developer'])->name('admin.deve
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-        Route::get('setting', [UserController::class, 'setting'])->name('setting');
+        Route::get('setting', fn () => redirect()->route('profile'))->name('setting');
 
         Route::post('change-password', [UserController::class, 'setting_change_password'])->middleware('throttle:5,1')->name('setting.change.password');
-        Route::post('tradePassword', [UserController::class, 'update_trade_password'])->middleware('throttle:5,1')->name('user.trade-password.update');
 
         Route::get('/change/password', [ProfileController::class, 'change_password'])->name('user.change.password');
         Route::post('/change/password/confirm', [ProfileController::class, 'change_password_confirm'])->name('user.change.password.confirmation');
@@ -268,7 +267,7 @@ Route::get('developer', [AdminController::class, 'developer'])->name('admin.deve
         Route::get('user/payment/{amount}', [OnepayController::class, 'paymentMethod']);
         Route::get('user/payment/{amount}/{method}', [OnepayController::class, 'payment_confirm']);
         Route::post('user/payment/submit', [OnepayController::class, 'depositSubmit'])->middleware('throttle:3,1')->name('depositSubmit');
-        Route::post('user/ppaypros/payment', [PpayprosPaymentController::class, 'initiate'])->middleware('throttle:3,1')->name('ppaypros.payment.initiate');
+        Route::post('user/ppaypros/payment', [PpayprosPaymentController::class, 'initiate'])->middleware('throttle:10,1')->name('ppaypros.payment.initiate');
         Route::post('/deposit-confirm', [UserController::class, 'deposit_confirm'])->middleware('throttle:3,1')->name('deposit_confirm');
         Route::get('recharge/history', [OnepayController::class, 'recharge_record'])->name('recharge.history.preview');
 

@@ -321,7 +321,29 @@ class UserController extends Controller
 
     public function profile()
     {
-        return view('app.main.profile');
+        $user = Auth::user();
+        $referralCommissionTotal = UserLedger::query()
+            ->where('user_id', $user->id)
+            ->where('reason', 'commission')
+            ->where('status', 'approved')
+            ->sum('amount');
+
+        $totalProductRevenue = Purchase::query()
+            ->with('package:id,validity')
+            ->where('user_id', $user->id)
+            ->whereNull('revoked_at')
+            ->get(['package_id', 'daily_income', 'total_income_snapshot', 'total_cycles_snapshot'])
+            ->sum(function (Purchase $purchase) {
+                if ($purchase->total_income_snapshot !== null) {
+                    return (float) $purchase->total_income_snapshot;
+                }
+
+                $cycles = (int) ($purchase->total_cycles_snapshot ?: $purchase->package?->validity ?: 0);
+
+                return (float) $purchase->daily_income * max(0, $cycles);
+            });
+
+        return view('app.main.profile', compact('referralCommissionTotal', 'totalProductRevenue'));
     }
 
     public function team()
@@ -329,11 +351,6 @@ class UserController extends Controller
         return view('app.main.team.index');
     }
 
-
-    public function setting()
-    {
-        return view('app.main.mine.setting');
-    }
 
     public function recharge()
     {
@@ -632,7 +649,6 @@ class UserController extends Controller
             'realname' => 'required|string|max:150',
             'gateway_method' => 'required|string|max:50',
             'gateway_address' => 'required|string|max:120',
-            'trade_password' => 'required|string|max:255',
         ]);
 
         if ($validate->fails()) {
@@ -642,11 +658,6 @@ class UserController extends Controller
         if (!$operator) {
             return redirect()->route('user.bank')
                 ->withErrors(['gateway_method' => 'Cet opérateur n’est pas disponible dans le pays de votre compte.']);
-        }
-
-        if (!filled($user->trx_password) || !Hash::check($request->input('trade_password'), $user->trx_password)) {
-            return redirect()->route('user.bank')
-                ->withErrors(['trade_password' => 'Mot de passe de transaction incorrect. Créez-le dans les paramètres si nécessaire.']);
         }
 
         $user->realname = $request->realname;
@@ -690,40 +701,6 @@ class UserController extends Controller
         $request->session()->regenerate();
 
         return back()->with('success', 'Mot de passe modifié.');
-    }
-
-    public function update_trade_password(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'account_password' => ['required', 'string', 'max:255'],
-            'trade_password' => ['required', 'string', 'min:12', 'max:255'],
-        ]);
-        if ($validator->fails()) {
-            return response()->json(['status' => 0, 'msg' => 'Vérifiez les champs et utilisez au moins 12 caractères.'], 422);
-        }
-
-        if (!Schema::hasColumn('users', 'trx_password')) {
-            return response()->json(['status' => 0, 'msg' => 'La configuration de sécurité est incomplète.'], 503);
-        }
-
-        $data = $validator->validated();
-        $updated = DB::transaction(function () use ($data) {
-            $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
-            if (!Hash::check($data['account_password'], $user->password)) {
-                return false;
-            }
-
-            $user->trx_password = Hash::make($data['trade_password']);
-            $user->save();
-
-            return true;
-        });
-
-        if (!$updated) {
-            return response()->json(['status' => 0, 'msg' => 'Mot de passe du compte incorrect.'], 422);
-        }
-
-        return response()->json(['status' => 1, 'msg' => 'Mot de passe de transaction mis à jour.']);
     }
 
     public function download_apk()

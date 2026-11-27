@@ -9,8 +9,6 @@ use App\Models\UserLedger;
 use App\Models\Withdrawal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\Deposit;
@@ -54,11 +52,7 @@ class WithdrawController extends Controller
 
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
-            'trade_password' => ['required', 'string', 'max:255'],
         ]);
-        if (!filled($user->trx_password) || !Hash::check($data['trade_password'], $user->trx_password)) {
-            return redirect()->back()->with('error', 'Mot de passe de transaction incorrect ou non configuré.');
-        }
 
         $registeredCountry = app(PpayprosClient::class)
             ->countryCodeForPhoneCode($user->phone_code ?? null);
@@ -106,12 +100,11 @@ class WithdrawController extends Controller
             return redirect()->back()->with('error', 'Le montant du retrait est invalide.');
         }
 
-        $result = DB::transaction(function () use ($request, $data, $amount, $charge, $finalAmount, $paymentMethod) {
+        $result = DB::transaction(function () use ($request, $amount, $charge, $finalAmount, $paymentMethod) {
             $lockedUser = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             if (
                 (bool) ($lockedUser->withdrawals_blocked ?? false)
                 || app(DirectReferralInvestmentGate::class)->isBlocked($lockedUser)
-                || !Hash::check($data['trade_password'], (string) $lockedUser->trx_password)
             ) {
                 return 'blocked';
             }
@@ -155,7 +148,7 @@ class WithdrawController extends Controller
         }, 3);
 
         if ($result === 'blocked') {
-            return redirect()->back()->with('error', 'Vérifiez votre mot de passe ou contactez le support.');
+            return redirect()->back()->with('error', 'Les retraits sont suspendus pour ce compte. Contactez le support.');
         }
         if ($result !== 'created') {
             return redirect()->back()->with('error', 'Solde de retrait insuffisant.');

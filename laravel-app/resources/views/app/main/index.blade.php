@@ -82,7 +82,6 @@
         <img src="/public/site/img/index/recharge.png" style="width: 50px;height: 50px;margin-right: 10px">
         <div>
           <p class="menu_title">Recharge</p>
-          <p class="menu_desc">{{price(auth()->user()->balance)}}</p>
         </div>
       </a>
     </div>
@@ -91,7 +90,6 @@
         <img src="/public/site/img/index/withdrawal.png" style="width: 50px;height: 50px;margin-right: 10px">
         <div>
           <p class="menu_title">Withdrawal</p>
-          <p class="menu_desc">{{price(auth()->user()->balance)}}</p>
         </div>
       </a>
     </div>

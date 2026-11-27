@@ -13,7 +13,17 @@ class RebateController extends Controller
     public $route = 'admin.rebate';
     public function index()
     {
-        $data = Rebate::find(1);
+        $data = Rebate::query()->first();
+        if (!$data) {
+            $data = new Rebate();
+            $data->team_commission1 = 30;
+            $data->team_commission2 = 3;
+            $data->team_commission3 = 2;
+            $data->interest_commission1 = 0;
+            $data->interest_commission2 = 0;
+            $data->interest_commission3 = 0;
+        }
+
         return view('admin.pages.rebate', compact('data'));
     }
 
@@ -34,7 +44,7 @@ class RebateController extends Controller
             return back()->withErrors(['team_commission1' => 'Le total des taux par catégorie ne peut pas dépasser 100 %.'])->withInput();
         }
 
-        $model = Rebate::findOrFail(1);
+        $model = Rebate::query()->first() ?? new Rebate();
         $model->team_commission1 = $data['team_commission1'];
         $model->team_commission2 = $data['team_commission2'];
         $model->team_commission3 = $data['team_commission3'];
@@ -42,7 +52,7 @@ class RebateController extends Controller
         $model->interest_commission2 = $data['interest_commission2'];
         $model->interest_commission3 = $data['interest_commission3'];
 
-        $model->update();
+        $model->save();
         return redirect()->route($this->route.'.index')->with('success', 'Rebate Updated Successfully.');
     }
 }

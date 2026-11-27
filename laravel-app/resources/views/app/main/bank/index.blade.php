@@ -64,14 +64,6 @@
                                   <input type="text" name="gateway_address" value="{{ $user->gateway_address }}" lay-verify="required" placeholder="Numéro du compte mobile money" autocomplete="off" class="layui-input">
                             </div> 
                         </div> 
-                        <div class="layui-form-item"> 
-                            <div class="layui-input-wrap"> 
-                                <div class="layui-input-prefix"> 
-                                    <i class="layui-icon layui-icon-password"></i> 
-                                </div> 
-                                  <input type="password" name="trade_password" lay-verify="required" placeholder="Mot de passe de transaction" autocomplete="current-password" class="layui-input">
-                            </div> 
-                        </div> 
                         <div class="layui-form-item" style="border: none"> 
                               <button type="submit" class="layui-btn layui-btn-lg layui-btn-fluid layui-btn-radius" style="background: linear-gradient( 102deg, #27C85D 0%, #24A196 100%);color: #FFFFFF !important;">Enregistrer</button>
                         </div> 

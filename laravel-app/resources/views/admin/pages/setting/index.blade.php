@@ -9,7 +9,7 @@
             'maximum_withdraw' => 0,
             'w_time_status' => 'inactive',
             'checkin' => 0,
-            'registration_bonus' => 0,
+            'registration_bonus' => fcfa_to_usd(800),
             'telegram' => '',
             'channel' => '',
             'total_member_register_reword' => 0,
@@ -20,6 +20,7 @@
             $key,
             number_format(usd_to_fcfa((float) data_get($data, $key, $settingDefaults[$key] ?? 0)), 0, '.', '')
         );
+        $commissionValue = fn ($key, $default) => old($key, data_get($rebate, $key, $default));
     @endphp
     <style>
         label {
@@ -170,12 +171,34 @@
                                                 <label for="registration_bonus">Bonus d’inscription (FCFA)</label>
                                                 <input type="number" class="form-control is-valid"
                                                        name="registration_bonus" id="registration_bonus"
-                                                       placeholder="registration_bonus"
+                                                       min="0" step="1" placeholder="800"
                                                         value="{{$settingMoneyValue('registration_bonus')}}">
                                                 <div class="valid-feedback">
-                                                    <i class="bx bx-radio-circle"></i>
-                                                    Note: This is filed is optional
+                                                    Bonus crédité aux nouveaux comptes. Les comptes déjà inscrits ne sont pas modifiés.
                                                 </div>
+                                            </div>
+
+                                            <div class="col-12 mt-4">
+                                                <h5>Commissions de parrainage</h5>
+                                                <p class="text-muted">Ces taux s’appliquent aux achats futurs et restent modifiables ici.</p>
+                                            </div>
+                                            <div class="col-sm-4">
+                                                <label for="team_commission1">Niveau 1 (%)</label>
+                                                <input type="number" class="form-control" name="team_commission1" id="team_commission1"
+                                                       min="0" max="100" step="0.01" required
+                                                       value="{{ $commissionValue('team_commission1', 30) }}">
+                                            </div>
+                                            <div class="col-sm-4">
+                                                <label for="team_commission2">Niveau 2 (%)</label>
+                                                <input type="number" class="form-control" name="team_commission2" id="team_commission2"
+                                                       min="0" max="100" step="0.01" required
+                                                       value="{{ $commissionValue('team_commission2', 3) }}">
+                                            </div>
+                                            <div class="col-sm-4">
+                                                <label for="team_commission3">Niveau 3 (%)</label>
+                                                <input type="number" class="form-control" name="team_commission3" id="team_commission3"
+                                                       min="0" max="100" step="0.01" required
+                                                       value="{{ $commissionValue('team_commission3', 2) }}">
                                             </div>
 
                                             <div class="col-sm-6">

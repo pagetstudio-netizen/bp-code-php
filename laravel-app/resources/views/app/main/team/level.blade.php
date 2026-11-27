@@ -8,6 +8,11 @@
     <link rel="stylesheet" href="{{ asset('public') }}/public/site/css/common.css">
     <link rel="stylesheet" href="{{ asset('public') }}/public/web/css/common.css">
     <style>
+        .team-level-page,
+        .team-level-page * {
+            box-sizing: border-box;
+        }
+
         .common_body.team-level-page {
             min-height: 100vh;
             padding: 0 0 88px;
@@ -66,6 +71,7 @@
         .team-level-page__main {
             width: 100%;
             max-width: 540px;
+            min-width: 0;
             margin: 0 auto;
             padding: 68px 13px 105px;
         }
@@ -75,11 +81,12 @@
             color: #168d5c;
             font-size: 14px;
             font-weight: 600;
+            overflow-wrap: anywhere;
         }
 
         .team-level-page__stats {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 12px;
             margin-bottom: 18px;
         }
@@ -119,6 +126,8 @@
 
         .team-level-page__list-heading {
             display: flex;
+            min-width: 0;
+            flex-wrap: wrap;
             align-items: baseline;
             justify-content: space-between;
             gap: 10px;
@@ -154,6 +163,7 @@
 
         .team-level-page__member-phone {
             min-width: 0;
+            flex: 1 1 auto;
             color: #202a24;
             font-size: 19px;
             font-weight: 700;
@@ -168,7 +178,7 @@
 
         .team-level-page__member-stats {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
             padding-top: 13px;
         }
@@ -205,7 +215,8 @@
 
         @media (max-width: 360px) {
             .team-level-page__stats {
-                gap: 8px;
+                grid-template-columns: 1fr;
+                gap: 9px;
             }
 
             .team-level-page__stat {
@@ -223,6 +234,10 @@
 
             .team-level-page__member-phone {
                 font-size: 16px;
+            }
+
+            .team-level-page__member-stats {
+                gap: 8px;
             }
         }
     </style>

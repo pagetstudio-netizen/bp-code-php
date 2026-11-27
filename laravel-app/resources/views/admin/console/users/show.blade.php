@@ -97,17 +97,6 @@
             </section>
 
             <section class="console-edit-section">
-                <h4>Mot de passe de retrait</h4>
-                <p>Définit le mot de passe de transaction utilisé pour confirmer les retraits.</p>
-                <form method="POST" action="{{ route('admin.console.users.withdrawal-password',$user->id) }}" onsubmit="return confirm('Confirmer la réinitialisation du mot de passe de retrait ?')">@csrf
-                    <div class="form-group"><label class="console-form-label" for="new-withdrawal-password">Nouveau mot de passe de retrait</label><input id="new-withdrawal-password" name="password" type="password" class="form-control" autocomplete="new-password" minlength="12" required></div>
-                    <div class="form-group"><label class="console-form-label" for="new-withdrawal-password-confirmation">Confirmer le mot de passe</label><input id="new-withdrawal-password-confirmation" name="password_confirmation" type="password" class="form-control" autocomplete="new-password" minlength="12" required></div>
-                    <div class="form-group"><label class="console-form-label" for="withdrawal-password-reason">Motif</label><textarea id="withdrawal-password-reason" name="reason" class="form-control" maxlength="1000" required></textarea></div>
-                    <button class="btn btn-outline-primary" type="submit">Réinitialiser le mot de passe de retrait</button>
-                </form>
-            </section>
-
-            <section class="console-edit-section">
                 <h4>Statut du compte</h4>
                 <p>La suspension du compte empêche l’utilisateur de poursuivre ses opérations.</p>
                 <form method="POST" action="{{ route('admin.console.users.status',$user->id) }}" onsubmit="return confirm('Confirmer le changement de statut ?')">@csrf

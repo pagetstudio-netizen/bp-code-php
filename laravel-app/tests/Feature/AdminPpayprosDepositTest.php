@@ -63,6 +63,7 @@ test('admin deposit cards show searchable PPayPros references', function () {
         'name' => 'Test Payer',
         'phone' => '90123456',
         'phone_code' => '+228',
+        'is_promoter' => true,
     ]);
     $deposit = pendingPpayprosDeposit($user);
     $deposit->transaction_id = 'P202611270000123456';
@@ -77,6 +78,7 @@ test('admin deposit cards show searchable PPayPros references', function () {
         ->assertSee('Numéro de commande PPayPros')
         ->assertSee($deposit->provider_order_id)
         ->assertSee($deposit->transaction_id)
+        ->assertSee('admin-promoter-badge">Promoteur</span>', false)
         ->assertSee('Vérifier PPayPros');
 
     $this->actingAs($admin, 'admin')
@@ -89,6 +91,93 @@ test('admin deposit cards show searchable PPayPros references', function () {
         ->assertOk()
         ->assertSee($deposit->provider_order_id)
         ->assertSee('Tous');
+});
+
+test('customer can start a Togo mobile payment without exposing the provider name', function () {
+    configurePpayprosDepositTest();
+    $user = User::factory()->create([
+        'name' => 'Test Payer',
+        'email' => 'payer@example.test',
+        'phone' => '90123456',
+        'phone_code' => '+228',
+        'realname' => 'Test Payer',
+    ]);
+
+    Http::fake([
+        'https://pay.ppaypros.com/api/pay/pay' => function (HttpRequest $request) {
+            $data = [
+                'mchOrderNo' => $request['mchOrderNo'],
+                'payOrderId' => 'P202611270000999999',
+                'payData' => 'https://checkout.example.test/pay/123',
+                'payDataType' => 'payUrl',
+                'orderState' => 1,
+            ];
+
+            return Http::response([
+                'code' => 0,
+                'data' => $data,
+                'sign' => PpayprosClient::signature($data, 'test-private-key'),
+            ]);
+        },
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('user.recharge'))
+        ->assertOk()
+        ->assertSee('Paiement mobile')
+        ->assertDontSee('PPayPros');
+
+    $this->actingAs($user)
+        ->post(route('ppaypros.payment.initiate'), [
+            'country' => 'TG',
+            'amount' => 3000,
+        ])
+        ->assertRedirect('https://checkout.example.test/pay/123');
+
+    $deposit = Deposit::query()->where('user_id', $user->id)->firstOrFail();
+    expect($deposit->status)->toBe('pending')
+        ->and($deposit->provider_status)->toBe('pending')
+        ->and($deposit->method_name)->toBe('Paiement mobile - Togo')
+        ->and($deposit->provider)->toBe('ppaypros');
+});
+
+test('customer can retry PPayPros payment without hitting the old three-attempt limit', function () {
+    configurePpayprosDepositTest();
+    $user = User::factory()->create([
+        'name' => 'Test Payer',
+        'email' => 'payer@example.test',
+        'phone' => '90123456',
+        'phone_code' => '+228',
+        'realname' => 'Test Payer',
+    ]);
+
+    Http::fake([
+        'https://pay.ppaypros.com/api/pay/pay' => function (HttpRequest $request) {
+            $data = [
+                'mchOrderNo' => $request['mchOrderNo'],
+                'payOrderId' => $request['mchOrderNo'],
+                'payData' => 'https://checkout.example.test/pay/123',
+                'payDataType' => 'payUrl',
+                'orderState' => 1,
+            ];
+
+            return Http::response([
+                'code' => 0,
+                'data' => $data,
+                'sign' => PpayprosClient::signature($data, 'test-private-key'),
+            ]);
+        },
+    ]);
+
+    for ($attempt = 0; $attempt < 4; $attempt++) {
+        $response = $this->actingAs($user)->post(route('ppaypros.payment.initiate'), [
+            'country' => 'TG',
+            'amount' => 3000,
+        ]);
+        $response->assertRedirect('https://checkout.example.test/pay/123');
+    }
+
+    expect(Deposit::query()->where('user_id', $user->id)->count())->toBe(4);
 });
 
 test('admin can query a pending PPayPros deposit and credit it only after provider confirmation', function () {

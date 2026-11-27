@@ -125,6 +125,10 @@
             outline: 3px solid #FEDD4D;
             outline-offset: 3px;
         }
+        .recharge-submit-button:disabled {
+            cursor: wait;
+            opacity: .65;
+        }
     </style> 
 </head>  
 <body class="common_body"> 
@@ -198,7 +202,7 @@
                         </div> 
                         <div style="position: fixed;bottom: 0px;width: 100%;margin: 0;left: 0px;border: none;padding: 0px; z-index: 99999"> 
                             <div style="padding: 15px;background: #FFFFFF"> 
-                                <button class="layui-btn layui-btn-lg layui-btn-fluid layui-btn-radius" 
+                                <button id="recharge-submit-button" class="layui-btn layui-btn-lg layui-btn-fluid layui-btn-radius recharge-submit-button" 
                                     style="background: linear-gradient(102deg, #27C85D 0%, #24A196 100%); box-shadow: 0px 4px 10px 0px rgba(36,165,144,0.3); color: #FFFFFF !important; font-weight: 700" 
                                     onclick="goPayment(event)">Recharge Now</button> 
                             </div> 
@@ -223,9 +227,9 @@
                                 @if(!$matchesAccountCountry)
                                     Disponible uniquement pour les comptes enregistrés dans ce pays
                                 @elseif(!$channelReady)
-                                    Activation en attente de configuration PPayPros
+                                    Canal de paiement temporairement indisponible
                                 @else
-                                    Paiement mobile PPayPros
+                                    Paiement mobile
                                 @endif
                             </small>
                         </span>
@@ -304,9 +308,18 @@
             }
 
             if (methods.value.indexOf('ppaypros:') === 0) {
+                var paymentForm = document.getElementById('ppayprosPaymentForm');
+                var submitButton = document.getElementById('recharge-submit-button');
+                if (paymentForm.dataset.submitting === 'true') {
+                    return;
+                }
+
+                paymentForm.dataset.submitting = 'true';
+                submitButton.disabled = true;
+                submitButton.textContent = 'Redirection en cours…';
                 document.getElementById('ppayprosAmount').value = amount;
                 document.getElementById('ppayprosCountry').value = methods.value.split(':')[1];
-                document.getElementById('ppayprosPaymentForm').submit();
+                paymentForm.submit();
                 return;
             }
 

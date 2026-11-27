@@ -189,7 +189,7 @@
         <div class="layui-col-xs3">
             <div class="item">
                 <p class="label">Gain total</p>
-                <p class="value"><span class="position"><span class="unit"></span>{{price($package->commission_with_avg_amount)}}</span></p>
+                <p class="value"><span class="position"><span class="unit"></span>{{price(\App\Support\ProductEarnings::cycleTotal((float)$package->commission_with_avg_amount))}}</span></p>
             </div>
         </div>
     </div>

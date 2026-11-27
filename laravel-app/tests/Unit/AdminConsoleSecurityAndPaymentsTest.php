@@ -51,9 +51,9 @@ class AdminConsoleSecurityAndPaymentsTest extends TestCase
             'admin.package.delete',
             'admin.console.users.gift',
             'admin.console.users.balance',
+            'admin.console.users.bulk-reward',
             'admin.console.users.country',
             'admin.console.users.withdrawal-invite',
-            'admin.console.users.withdrawal-password',
             'admin.setting.insert',
         ] as $routeName) {
             try {

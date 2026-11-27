@@ -44,7 +44,7 @@ class PpayprosPaymentController extends Controller
         }
 
         if (!$client->isConfigured($countryCode)) {
-            return redirect()->back()->with('error', 'Le paiement PPayPros de ce pays n’est pas encore configuré.');
+            return redirect()->back()->with('error', 'Le paiement mobile n’est pas disponible pour le moment.');
         }
 
         $phone = $this->localPhone((string) ($user->phone ?? ''), (string) $country['phone_code']);
@@ -72,7 +72,7 @@ class PpayprosPaymentController extends Controller
         $merchantOrderNo = 'PP' . Str::upper(Str::random(30));
         $deposit = new Deposit();
         $deposit->user_id = $user->id;
-        $deposit->method_name = 'PPayPros - ' . $country['name'];
+        $deposit->method_name = 'Paiement mobile - ' . $country['name'];
         $deposit->method_number = $phone;
         $deposit->order_id = $merchantOrderNo;
         $deposit->transaction_id = $merchantOrderNo;
@@ -117,7 +117,7 @@ class PpayprosPaymentController extends Controller
             $deposit->save();
 
             return redirect()->route('user.recharge')
-                ->with('error', 'PPayPros a retourné un numéro de commande inattendu.');
+                ->with('error', 'Le service de paiement a retourné une référence inattendue.');
         }
 
         $payUrl = (string) ($data['payData'] ?? '');

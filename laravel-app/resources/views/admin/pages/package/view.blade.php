@@ -62,7 +62,7 @@
 
                                     <tr>
                                         <td>Commission with Avg Amount</td>
-                                        <td>{{ price($data->commission_with_avg_amount) }}</td>
+                                        <td>{{ price(\App\Support\ProductEarnings::cycleTotal((float)$data->commission_with_avg_amount)) }}</td>
                                     </tr>
 
                                     <tr>

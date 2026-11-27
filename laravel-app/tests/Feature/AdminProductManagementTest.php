@@ -56,7 +56,7 @@ test('admin can create and edit products only in the single product category', f
     expect($createdProduct->fresh()->category)->toBe('product')
         ->and($createdProduct->fresh()->name)->toBe('Produit modifié')
         ->and((float) $createdProduct->fresh()->price)->toBe(20.0)
-        ->and((float) $createdProduct->fresh()->commission_with_avg_amount)->toBe(25.0);
+        ->and((float) $createdProduct->fresh()->commission_with_avg_amount)->toBe(12.5);
 
     $this->actingAs($admin, 'admin')
         ->get(route('admin.console.products.index'))
@@ -64,6 +64,7 @@ test('admin can create and edit products only in the single product category', f
         ->assertSee('Catégorie')
         ->assertSee('Produit modifié')
         ->assertSee('value="12000"', false)
+        ->assertSee('value="15000"', false)
         ->assertDontSee('Limite maximale d’achats')
         ->assertDontSee('Bien-être');
 });

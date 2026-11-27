@@ -73,14 +73,6 @@ fphp
                                 <input type="text" name="gateway_number" value="{{ $accountNumber }}" lay-verify="required" placeholder="bank account" autocomplete="off" class="layui-input"> 
                             </div> 
                         </div> 
-                        <div class="layui-form-item"> 
-                            <div class="layui-input-wrap"> 
-                                <div class="layui-input-prefix"> 
-                                    <i class="layui-icon layui-icon-password"></i> 
-                                </div> 
-                                <input type="password" name="trade_password" lay-verify="required" placeholder="trade password" autocomplete="off" class="layui-input"> 
-                            </div> 
-                        </div> 
                         <div class="layui-form-item" style="border: none"> 
                             <button type="submit" class="layui-btn layui-btn-lg layui-btn-fluid layui-btn-radius" style="background: linear-gradient( 102deg, #27C85D 0%, #24A196 100%);color: #FFFFFF !important;">
                                 Add bank card

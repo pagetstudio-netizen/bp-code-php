@@ -101,6 +101,7 @@
                 $isPpaypros = $row->provider === 'ppaypros';
                 $isPending = $row->status === 'pending';
                 $userName = $row->user->name ?? $row->user->username ?? 'Utilisateur';
+                $isPromoter = (bool) ($row->user->is_promoter ?? false);
                 $phone = $row->user->phone ?? $row->number ?? '—';
                 $phoneCode = $row->user->phone_code ?? null;
                 $countryCode = $row->provider_country ?: ($countryCodes[$phoneCode] ?? null);
@@ -141,7 +142,7 @@
             <article class="withdrawal-card {{ $isPending ? 'withdrawal-card-pending' : '' }}">
                 <header class="withdrawal-card-header">
                     <div>
-                        <h3>{{ $userName }}</h3>
+                        <h3>{{ $userName }} @if($isPromoter)<span class="admin-promoter-badge">Promoteur</span>@endif</h3>
                         <p>{{ $phone }}</p>
                         <p class="withdrawal-country">Pays: {{ $countryCode ?: $countryName }}</p>
                     </div>
@@ -320,6 +321,7 @@
     .withdrawal-card-pending { border-color:#e0e3e8; }
     .withdrawal-card-header { display:flex; align-items:flex-start; justify-content:space-between; gap:.7rem; margin-bottom:.9rem; }
     .withdrawal-card-header h3 { margin:0; color:#1b2330; font-size:1.15rem; font-weight:600; }
+    .admin-promoter-badge { display:inline-block; margin-left:.35rem; padding:.2rem .5rem; border-radius:999px; background:#e4f3e8; color:#28653b; font-size:.72rem; font-weight:700; vertical-align:middle; }
     .withdrawal-card-header p { margin:.2rem 0 0; color:#69727e; font-size:.95rem; }
     .withdrawal-card-header p.withdrawal-country { font-size:.87rem; }
     .withdrawal-status-badge { flex:0 0 auto; padding:.28rem .65rem; border-radius:8px; font-size:.83rem; font-weight:600; }

@@ -81,14 +81,6 @@
                   <input style="background: none" type="number" name="amount" id="withdrawal_amount" min="{{ number_format(usd_to_fcfa((float) setting('minimum_withdraw')), 0, '.', '') }}" max="{{ number_format(usd_to_fcfa((float) setting('maximum_withdraw')), 0, '.', '') }}" value="" lay-verify="required" placeholder="Saisissez le montant en FCFA" autocomplete="off" class="layui-input" @disabled($withdrawalsBlocked ?? false)>
                 </div> 
               </div> 
-              <div class="layui-form-item"> 
-                <div class="layui-input-wrap"> 
-                  <input style="background: none" type="password" name="trade_password" value="" lay-verify="required" placeholder="Mot de passe de transaction" lay-reqtext="Mot de passe de transaction" autocomplete="current-password" class="layui-input" lay-affix="eye" @disabled($withdrawalsBlocked ?? false)>
-                  <div class="layui-input-affix layui-input-suffix">
-                    <i class="layui-icon layui-icon-eye-invisible"></i>
-                  </div> 
-                </div> 
-              </div> 
              <!-- <div class="layui-form-item"> 
                 <div class="layui-input-wrap"> 
                   <select name="user_bank_id" class="layui-input" style="background: none" lay-filter="bank_card"> 

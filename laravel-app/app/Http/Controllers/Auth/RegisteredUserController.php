@@ -88,17 +88,32 @@ class RegisteredUserController extends Controller
             $user->type = 'user';
             $user->phone = $request->input('phone');
             $user->phone_code = $request->input('phone_code');
-            $user->balance = 0;
+            $registrationBonus = round((float) registration_bonus(), 4);
+            $user->balance = $registrationBonus;
+            $user->register_bonus = $registrationBonus;
             $user->ip = $getIp;
             $user->remember_token = Str::random(60);
             $user->save();
 
             $bonusLedger = new BonusLedger();
             $bonusLedger->user_id = $user->id;
-            $bonusLedger->bonus_code = '---';
-            $bonusLedger->amount = 0;
+            $bonusLedger->bonus_id = null;
+            $bonusLedger->bonus_code = 'REGISTRATION';
+            $bonusLedger->amount = $registrationBonus;
             $bonusLedger->date = now();
             $bonusLedger->save();
+
+            if ($registrationBonus > 0) {
+                $ledger = new UserLedger();
+                $ledger->user_id = $user->id;
+                $ledger->reason = 'registration_bonus';
+                $ledger->perticulation = 'Bonus d’inscription';
+                $ledger->amount = $registrationBonus;
+                $ledger->credit = $registrationBonus;
+                $ledger->debit = 0;
+                $ledger->status = 'approved';
+                $ledger->save();
+            }
 
             return $user;
         }, 3);

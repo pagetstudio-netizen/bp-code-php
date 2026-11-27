@@ -5,6 +5,7 @@ namespace App\Http\Controllers\admin;
 use App\Http\Controllers\Controller;
 use App\Models\Package;
 use App\Models\Purchase;
+use App\Support\ProductEarnings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -76,7 +77,7 @@ class PackageController extends Controller
         $model->price = $price;
         $model->desc = $request->desc;
         $model->validity = $request->validity;
-        $model->commission_with_avg_amount = fcfa_to_usd((float) $request->commission_with_avg_amount);
+        $model->commission_with_avg_amount = ProductEarnings::storedTotalFromFcfa((float) $request->commission_with_avg_amount);
         $model->category = 'product';
 
         // Save the package (either updating or creating)

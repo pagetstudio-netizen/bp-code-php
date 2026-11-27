@@ -9,6 +9,7 @@ use App\Models\Package;
 use App\Models\PaymentCountry;
 use App\Models\PaymentMethod;
 use App\Models\Purchase;
+use App\Support\ProductEarnings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -45,7 +46,7 @@ class AdminCatalogController extends Controller
                 'price' => 'Un autre produit affiche déjà ce prix en FCFA.',
             ])->withInput();
         }
-        $totalEarnings = fcfa_to_usd((float) $data['commission_with_avg_amount']);
+        $totalEarnings = ProductEarnings::storedTotalFromFcfa((float) $data['commission_with_avg_amount']);
 
         $package = new Package();
         $package->name = $data['name'];
@@ -90,7 +91,7 @@ class AdminCatalogController extends Controller
                 'price' => 'Un autre produit affiche déjà ce prix en FCFA.',
             ])->withInput();
         }
-        $totalEarnings = fcfa_to_usd((float) $data['commission_with_avg_amount']);
+        $totalEarnings = ProductEarnings::storedTotalFromFcfa((float) $data['commission_with_avg_amount']);
 
         $product->name = $data['name'];
         $product->title = $data['name'];

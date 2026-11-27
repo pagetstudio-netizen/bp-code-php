@@ -1,20 +1,37 @@
 @php
+    $isPurchased = isset($purchase);
     $displayPrice = $package->price;
     $displayDuration = (int) $package->validity;
-    $displayDailyIncome = (float) $package->commission_with_avg_amount / max($displayDuration, 1);
-    $displayTotalIncome = (float) $package->commission_with_avg_amount;
+    $displayDailyIncome = \App\Support\ProductEarnings::daily((float) $package->commission_with_avg_amount, $displayDuration);
+    $displayTotalIncome = \App\Support\ProductEarnings::cycleTotal((float) $package->commission_with_avg_amount);
+    $creditedIncome = null;
+    $remainingDays = null;
+    $purchaseDate = null;
+    $purchasePriceLabel = 'Prix d’achat';
 
-    if (isset($purchase)) {
-        $displayPrice = $purchase->amount;
+    if ($isPurchased) {
+        $isAdminGift = (bool) ($purchase->is_admin_gift ?? false);
+        $displayPrice = $isAdminGift ? $package->price : $purchase->amount;
+        $purchasePriceLabel = $isAdminGift ? 'Valeur du produit offert' : 'Prix d’achat';
         $displayDailyIncome = (float) $purchase->daily_income;
-        if ($purchase->validity && $purchase->created_at) {
+        if ($purchase->total_cycles_snapshot) {
+            $displayDuration = (int) $purchase->total_cycles_snapshot;
+        } elseif ($purchase->validity && $purchase->created_at) {
             $displayDuration = max(1, (int) \Carbon\Carbon::parse($purchase->created_at)
                 ->diffInDays(\Carbon\Carbon::parse($purchase->validity)));
         }
-        $displayTotalIncome = round($displayDailyIncome * $displayDuration, 2);
+        $creditedIncome = $purchase->credited_income;
+        $purchaseDate = $purchase->created_at;
+        $validUntil = $purchase->validity ? \Carbon\Carbon::parse($purchase->validity) : null;
+        $remainingSeconds = $validUntil ? $validUntil->getTimestamp() - now()->getTimestamp() : 0;
+        $remainingDays = $remainingSeconds > 0 ? (int) ceil($remainingSeconds / 86400) : 0;
     }
 @endphp
+@if ($isPurchased)
+<article class="product_card position product-card-purchased">
+@else
 <a href="{{ route('vip.details', $package->id) }}" class="product_card position">
+@endif
     <div style="padding:10px">
         <div class="product_title_card">
             <div class="flex_space">
@@ -32,7 +49,7 @@
                 </div>
                 <div class="product_info">
                     <div class="product_item flex_space">
-                        <p class="label">Prix du produit</p>
+                        <p class="label">{{ $isPurchased ? $purchasePriceLabel : 'Prix du produit' }}</p>
                         <p class="value position" style="font-weight:700">
                             <span class="unit"></span>
                             <span class="price">{{ price($displayPrice) }}</span>
@@ -43,22 +60,39 @@
                         <p class="value position">{{ $displayDuration }} jours</p>
                     </div>
                     <div class="product_item flex_space">
-                        <p class="label">Gain moyen quotidien</p>
+                        <p class="label">{{ $isPurchased ? 'Gains journaliers' : 'Gain moyen quotidien' }}</p>
                         <p class="value">
                             <span class="position"><span class="unit"></span>{{ price($displayDailyIncome) }}</span>
                         </p>
                     </div>
-                    <div class="product_item flex_space">
-                        <p class="label">Gain total</p>
-                        <p class="value">
-                            <span class="position"><span class="unit"></span>{{ price($displayTotalIncome) }}</span>
-                        </p>
-                    </div>
-                    @if(isset($purchase))
-                        <p class="small text-muted mb-0">Les gains sont crédités automatiquement toutes les 24 heures. Les arrondis respectent le total du cycle.</p>
+                    @if ($isPurchased)
+                        <div class="product_item flex_space">
+                            <p class="label">Revenu crédité</p>
+                            <p class="value">{{ $creditedIncome === null ? 'Non suivi' : price($creditedIncome) }}</p>
+                        </div>
+                        <div class="product_item flex_space">
+                            <p class="label">Jours restants</p>
+                            <p class="value">{{ $remainingDays }} jours</p>
+                        </div>
+                        <div class="product_item flex_space">
+                            <p class="label">Date et heure d’achat</p>
+                            <p class="value">{{ $purchaseDate ? $purchaseDate->format('d/m/Y à H:i') : '—' }}</p>
+                        </div>
+                        <p class="small text-muted mb-0">Les gains sont crédités automatiquement toutes les 24 heures.</p>
+                    @else
+                        <div class="product_item flex_space">
+                            <p class="label">Gain total</p>
+                            <p class="value">
+                                <span class="position"><span class="unit"></span>{{ price($displayTotalIncome) }}</span>
+                            </p>
+                        </div>
                     @endif
                 </div>
             </div>
         </div>
     </div>
+@if ($isPurchased)
+</article>
+@else
 </a>
+@endif

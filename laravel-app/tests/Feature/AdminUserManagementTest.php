@@ -29,6 +29,7 @@ test('user cards show a single main balance and link to the team and account pag
         'name' => 'Member Card',
         'ref_id' => 'CARDROOT01',
         'balance' => 20,
+        'is_promoter' => true,
     ]);
     User::factory()->create(['ref_by' => 'CARDROOT01']);
     $commission = new UserLedger();
@@ -44,12 +45,18 @@ test('user cards show a single main balance and link to the team and account pag
 
     $response->assertOk()
         ->assertSee('Member Card')
+        ->assertSee('Promoteur')
         ->assertSee('Solde')
         ->assertSee('Équipe')
         ->assertSee(route('admin.console.users.team', $owner->id), false)
         ->assertSee(route('admin.console.users.show', $owner->id), false)
         ->assertDontSee('Solde dépôt')
         ->assertDontSee('Solde retrait');
+
+    $this->actingAs($owner)
+        ->get(route('profile'))
+        ->assertOk()
+        ->assertDontSee('Promoteur');
 });
 
 test('admin can update country and the single displayed balance with an audit ledger entry', function () {
@@ -101,7 +108,7 @@ test('admin can ban the account and assign then revoke an administrative product
         ->and($purchase->fresh()->revocation_reason)->toBe('Fin de l’attribution');
 });
 
-test('admin can manage withdrawal gating, promoter role, bank details and both passwords', function () {
+test('admin can manage withdrawal gating, promoter role, bank details and login password', function () {
     $user = User::factory()->create(['phone_code' => '+228']);
 
     $this->post(route('admin.console.users.withdrawal-invite', $user->id), [
@@ -127,20 +134,13 @@ test('admin can manage withdrawal gating, promoter role, bank details and both p
         'password_confirmation' => 'NewLoginPassword123',
         'reason' => 'Réinitialisation demandée',
     ])->assertRedirect();
-    $this->post(route('admin.console.users.withdrawal-password', $user->id), [
-        'password' => 'NewWithdrawalPassword123',
-        'password_confirmation' => 'NewWithdrawalPassword123',
-        'reason' => 'Réinitialisation demandée',
-    ])->assertRedirect();
-
     $user->refresh();
     expect((bool) $user->withdrawal_requires_invite)->toBeTrue()
         ->and((bool) $user->withdrawals_blocked)->toBeTrue()
         ->and((bool) $user->is_promoter)->toBeTrue()
         ->and($user->bank_name)->toBe('Flooz')
         ->and($user->gateway_method)->toBe('tg_flooz')
-        ->and(Hash::check('NewLoginPassword123', $user->password))->toBeTrue()
-        ->and(Hash::check('NewWithdrawalPassword123', $user->trx_password))->toBeTrue();
+        ->and(Hash::check('NewLoginPassword123', $user->password))->toBeTrue();
 });
 
 test('admin user edit page exposes the requested account controls', function () {
@@ -150,9 +150,11 @@ test('admin user edit page exposes the requested account controls', function () 
         ->assertOk()
         ->assertSee('Pays du compte')
         ->assertSee('Modifier le solde')
-        ->assertSee('Mot de passe de retrait')
+        ->assertDontSee('Mot de passe de retrait')
         ->assertSee('Condition d’invitation')
         ->assertSee('Attribuer un produit');
+
+    expect(\Illuminate\Support\Facades\Route::has('admin.console.users.withdrawal-password'))->toBeFalse();
 });
 
 test('team page shows all three levels and linked member information', function () {
@@ -219,7 +221,6 @@ test('withdrawal request is rejected while the invited-investor condition is unm
 
     $this->actingAs($owner)->post(route('user.withdraw.request'), [
         'amount' => 1000,
-        'trade_password' => 'anything',
     ])->assertRedirect()->assertSessionHas('error');
 });
 

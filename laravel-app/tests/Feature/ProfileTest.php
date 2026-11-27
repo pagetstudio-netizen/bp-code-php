@@ -1,6 +1,10 @@
 <?php
 
 use App\Models\User;
+use App\Models\UserLedger;
+use App\Models\Package;
+use App\Models\Purchase;
+use Database\Seeders\PackageCatalogSeeder;
 use Illuminate\Support\Facades\Hash;
 
 test('profile page is displayed', function () {
@@ -13,6 +17,63 @@ test('profile page is displayed', function () {
     $response->assertOk()
         ->assertDontSee('class="layui-progress"', false)
         ->assertDontSee('demo-filter-progress', false);
+});
+
+test('account card shows referral commissions and total product cycle revenue without changing buttons', function () {
+    $this->seed(PackageCatalogSeeder::class);
+    $user = User::factory()->create(['balance' => 8]);
+    $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
+
+    $commission = new UserLedger();
+    $commission->user_id = $user->id;
+    $commission->reason = 'commission';
+    $commission->perticulation = 'First Level Commission';
+    $commission->amount = 1.5;
+    $commission->credit = 1.5;
+    $commission->debit = 0;
+    $commission->status = 'approved';
+    $commission->step = 'first';
+    $commission->save();
+
+    foreach ([12.5, 7.5] as $incomeSnapshot) {
+        $purchase = new Purchase();
+        $purchase->user_id = $user->id;
+        $purchase->package_id = $package->id;
+        $purchase->amount = $package->price;
+        $purchase->daily_income = $incomeSnapshot / 180;
+        $purchase->total_income_snapshot = $incomeSnapshot;
+        $purchase->total_cycles_snapshot = 180;
+        $purchase->paid_cycles = 0;
+        $purchase->date = now()->addDay();
+        $purchase->validity = now()->addDays(180);
+        $purchase->status = 'active';
+        $purchase->save();
+    }
+
+    $revokedPurchase = new Purchase();
+    $revokedPurchase->user_id = $user->id;
+    $revokedPurchase->package_id = $package->id;
+    $revokedPurchase->amount = $package->price;
+    $revokedPurchase->daily_income = 100 / 180;
+    $revokedPurchase->total_income_snapshot = 100;
+    $revokedPurchase->total_cycles_snapshot = 180;
+    $revokedPurchase->paid_cycles = 0;
+    $revokedPurchase->date = now()->addDay();
+    $revokedPurchase->validity = now()->addDays(180);
+    $revokedPurchase->status = 'inactive';
+    $revokedPurchase->revoked_at = now();
+    $revokedPurchase->save();
+
+    $this->actingAs($user)
+        ->get('/profile')
+        ->assertOk()
+        ->assertSee('Commission de parrainage')
+        ->assertSee('Revenu total prévu')
+        ->assertSee('Somme estimée des gains sur les cycles complets des produits, pas le montant déjà crédité.')
+        ->assertSee('900 FCFA')
+        ->assertSee('12 000 FCFA')
+        ->assertSee('href="/user/recharge"', false)
+        ->assertSee('href="/withdraw"', false);
 });
 
 test('profile information can be updated', function () {

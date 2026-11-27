@@ -77,6 +77,7 @@
                 $isPpaypros = $row->provider === 'ppaypros';
                 $isPending = in_array($row->status, ['pending', 'inactive'], true);
                 $userName = $row->user->name ?? $row->user->username ?? 'Utilisateur';
+                $isPromoter = (bool) ($row->user->is_promoter ?? false);
                 $phone = $row->number ?: ($row->user->phone ?? $row->method_number ?? '—');
                 $phoneCode = $row->user->phone_code ?? null;
                 $country = $row->provider_country ?: ($countryCodes[$phoneCode] ?? null);
@@ -107,7 +108,7 @@
             <article class="deposit-card {{ $isPending ? 'deposit-card-pending' : '' }}">
                 <header class="deposit-card-header">
                     <div>
-                        <h3>{{ $userName }}</h3>
+                         <h3>{{ $userName }} @if($isPromoter)<span class="admin-promoter-badge">Promoteur</span>@endif</h3>
                         <p>{{ $phone }}@if($country) <span class="deposit-country">· {{ $country }}</span>@endif</p>
                     </div>
                     <span class="deposit-status-badge status-{{ $isPending ? 'pending' : ($row->status === 'rejected' ? 'rejected' : 'approved') }}">
@@ -289,6 +290,7 @@
     .deposit-card-pending { border-color:#f0e4a7; }
     .deposit-card-header { display:flex; align-items:flex-start; justify-content:space-between; gap:.7rem; margin-bottom:.8rem; }
     .deposit-card-header h3 { margin:0; color:#1b2330; font-size:1.15rem; font-weight:600; }
+    .admin-promoter-badge { display:inline-block; margin-left:.35rem; padding:.2rem .5rem; border-radius:999px; background:#e4f3e8; color:#28653b; font-size:.72rem; font-weight:700; vertical-align:middle; }
     .deposit-card-header p { margin:.2rem 0 0; color:#69727e; font-size:.95rem; }
     .deposit-country { white-space:nowrap; }
     .deposit-status-badge { flex:0 0 auto; padding:.28rem .65rem; border-radius:8px; font-size:.83rem; font-weight:600; }

@@ -311,7 +311,9 @@ if(! function_exists('translator')){
 if(! function_exists('registration_bonus')){
     function registration_bonus()
     {
-        return 25;
+        $amount = \App\Models\Setting::query()->value('registration_bonus');
+
+        return is_numeric($amount) ? max(0, (float) $amount) : fcfa_to_usd(800);
     }
 }
 if(! function_exists('registration_reword')){

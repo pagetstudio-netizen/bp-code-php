@@ -14,7 +14,7 @@
                         <div class="card-header">
                             <h4 class="card-title">
                                 <div class="d-flex justify-content-between">
-                                    <div>{{$data ? 'Update' : 'Create New'}} rebate Commission</div>
+                                    <div>{{ $data && $data->exists ? 'Update' : 'Create New' }} rebate Commission</div>
                                 </div>
                             </h4>
                         </div>

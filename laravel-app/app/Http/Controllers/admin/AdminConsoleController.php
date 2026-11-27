@@ -11,6 +11,7 @@ use App\Models\Purchase;
 use App\Models\User;
 use App\Models\UserLedger;
 use App\Models\Withdrawal;
+use App\Support\ProductEarnings;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -216,8 +217,17 @@ class AdminConsoleController extends Controller
         });
 
         $canManageUsers = (auth('admin')->user()->access_level ?? 'support') === 'super_admin';
+        $bulkRewardProducts = $canManageUsers
+            ? Package::query()->where('category', 'product')->where('status', 'active')->orderBy('price')->get()
+            : collect();
 
-        return view('admin.console.users.index', compact('users', 'filters', 'countries', 'canManageUsers'));
+        return view('admin.console.users.index', compact(
+            'users',
+            'filters',
+            'countries',
+            'canManageUsers',
+            'bulkRewardProducts'
+        ));
     }
 
     public function user(int $user)
@@ -468,6 +478,245 @@ class AdminConsoleController extends Controller
         return back()->with('success', 'Le solde unique du compte a été mis à jour et enregistré dans le journal.');
     }
 
+    public function bulkRewardUsers(Request $request)
+    {
+        $data = $request->validate([
+            'account_numbers' => ['required', 'string', 'max:20000'],
+            'amount_fcfa' => ['nullable', 'integer', 'gt:0', 'max:1000000000'],
+            'reason' => ['nullable', 'string', 'min:8', 'max:1000'],
+            'product_id' => ['nullable', 'integer', 'exists:packages,id'],
+            'mark_promoters' => ['nullable', 'boolean'],
+        ]);
+
+        $rawNumbers = collect(preg_split('/[\r\n,;]+/', $data['account_numbers']) ?: [])
+            ->map(fn ($number) => trim((string) $number))
+            ->filter()
+            ->values();
+        if ($rawNumbers->isEmpty() || $rawNumbers->count() > 100) {
+            return back()->withErrors([
+                'account_numbers' => 'Saisissez entre 1 et 100 numéros de compte.',
+            ])->withInput();
+        }
+
+        $reason = trim((string) ($data['reason'] ?? '')) ?: 'Récompense de promotion';
+        $creditFcfa = filled($data['amount_fcfa'] ?? null) ? (int) $data['amount_fcfa'] : null;
+        $creditAmount = $creditFcfa !== null ? round((float) fcfa_to_usd($creditFcfa), 2) : null;
+        $markPromoters = $request->boolean('mark_promoters');
+        $package = null;
+        if (filled($data['product_id'] ?? null)) {
+            $package = Package::query()
+                ->where('category', 'product')
+                ->where('status', 'active')
+                ->find($data['product_id']);
+            if (!$package) {
+                return back()->withErrors([
+                    'product_id' => 'Le produit choisi n’est plus disponible.',
+                ])->withInput();
+            }
+            if ((int) $package->validity < 1) {
+                return back()->withErrors([
+                    'product_id' => 'La durée du produit doit être configurée avant de l’offrir.',
+                ])->withInput();
+            }
+        }
+
+        if ($creditFcfa === null && !$package && !$markPromoters) {
+            return back()->withErrors([
+                'amount_fcfa' => 'Choisissez au moins une action : créditer, offrir un produit ou marquer Promoteur.',
+            ])->withInput();
+        }
+        if ($creditFcfa !== null && (!is_finite((float) $creditAmount) || $creditAmount <= 0)) {
+            return back()->withErrors([
+                'amount_fcfa' => 'Le montant converti doit être supérieur à zéro.',
+            ])->withInput();
+        }
+
+        $phonePrefixes = $this->countryOptions()
+            ->pluck('phone_code')
+            ->map(fn ($code) => preg_replace('/\D+/', '', (string) $code))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $numberDetails = [];
+        $candidatePhoneValues = [];
+
+        foreach ($rawNumbers as $rawNumber) {
+            $digits = preg_replace('/\D+/', '', $rawNumber);
+            if (str_starts_with($digits, '00')) {
+                $digits = substr($digits, 2);
+            }
+            if (strlen($digits) < 6 || strlen($digits) > 15) {
+                return back()->withErrors([
+                    'account_numbers' => "Le numéro « {$rawNumber} » n’est pas valide.",
+                ])->withInput();
+            }
+
+            $countryPrefix = null;
+            $localNumber = $digits;
+            foreach ($phonePrefixes as $prefix) {
+                if (str_starts_with($digits, $prefix) && strlen($digits) > strlen($prefix) + 5) {
+                    $countryPrefix = $prefix;
+                    $localNumber = substr($digits, strlen($prefix));
+                    break;
+                }
+            }
+
+            $numberDetails[] = [
+                'input' => $digits,
+                'local' => $localNumber,
+                'country_prefix' => $countryPrefix,
+                'label' => $rawNumber,
+            ];
+
+            $variants = [$digits, $localNumber];
+            foreach ($phonePrefixes as $prefix) {
+                $variants[] = $prefix . $localNumber;
+            }
+            foreach (array_unique($variants) as $variant) {
+                $candidatePhoneValues[] = $variant;
+                $candidatePhoneValues[] = '+' . $variant;
+            }
+        }
+
+        $candidateUsers = User::query()
+            ->whereIn('phone', array_values(array_unique($candidatePhoneValues)))
+            ->get(['id', 'phone', 'phone_code']);
+        $targetUsers = collect();
+        $unresolvedNumbers = [];
+
+        foreach ($numberDetails as $number) {
+            $matches = $candidateUsers->filter(function (User $account) use ($number) {
+                $accountPhone = preg_replace('/\D+/', '', (string) $account->phone);
+                $accountCountryPrefix = preg_replace('/\D+/', '', (string) $account->phone_code);
+
+                if ($accountPhone === $number['input']) {
+                    return true;
+                }
+                if ($accountPhone === $number['local']) {
+                    return !$number['country_prefix']
+                        || $accountCountryPrefix === $number['country_prefix'];
+                }
+
+                return !$number['country_prefix']
+                    && $accountCountryPrefix !== ''
+                    && $accountPhone === $accountCountryPrefix . $number['local'];
+            })->unique('id')->values();
+
+            if ($matches->count() !== 1) {
+                $unresolvedNumbers[] = $number['label'];
+                continue;
+            }
+
+            $targetUsers->put($matches->first()->id, $matches->first());
+        }
+
+        if ($unresolvedNumbers) {
+            return back()->withErrors([
+                'account_numbers' => 'Aucun compte unique trouvé pour : ' . implode(', ', $unresolvedNumbers) . '. Aucune action n’a été appliquée.',
+            ])->withInput();
+        }
+
+        if ($targetUsers->count() > 100) {
+            return back()->withErrors([
+                'account_numbers' => 'Une action groupée est limitée à 100 comptes.',
+            ])->withInput();
+        }
+
+        $userIds = $targetUsers->keys()->map(fn ($id) => (int) $id)->values()->all();
+        $packageId = $package?->id;
+        $adminId = auth('admin')->id();
+        $request->attributes->set('admin_audit_target_user_ids', $userIds);
+
+        try {
+            DB::transaction(function () use ($userIds, $creditAmount, $creditFcfa, $reason, $packageId, $markPromoters, $adminId) {
+                $accounts = User::query()
+                    ->whereIn('id', $userIds)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+                if ($accounts->count() !== count($userIds)) {
+                    throw new \DomainException('Un compte a changé pendant le traitement. Aucune action n’a été appliquée.');
+                }
+
+                $giftPackage = null;
+                if ($packageId) {
+                    $giftPackage = Package::query()
+                        ->where('category', 'product')
+                        ->where('status', 'active')
+                        ->whereKey($packageId)
+                        ->lockForUpdate()
+                        ->first();
+                    if (!$giftPackage || (int) $giftPackage->validity < 1) {
+                        throw new \DomainException('Le produit choisi n’est plus disponible. Aucune action n’a été appliquée.');
+                    }
+                }
+
+                foreach ($accounts as $account) {
+                    if ($creditAmount !== null) {
+                        $account->balance = round((float) ($account->balance ?? 0) + $creditAmount, 2);
+                        $account->save();
+
+                        $ledger = new UserLedger();
+                        $ledger->user_id = $account->id;
+                        $ledger->reason = 'admin_bulk_reward_credit';
+                        $ledger->perticulation = 'Crédit groupé : ' . $reason;
+                        $ledger->amount = $creditAmount;
+                        $ledger->credit = $creditAmount;
+                        $ledger->debit = 0;
+                        $ledger->status = 'approved';
+                        $ledger->save();
+                    }
+
+                    if ($giftPackage) {
+                        $validityDays = (int) $giftPackage->validity;
+                        $commissionTotal = ProductEarnings::cycleTotal((float) $giftPackage->commission_with_avg_amount);
+                        $dailyIncome = $commissionTotal / $validityDays;
+
+                        $purchase = new Purchase();
+                        $purchase->user_id = $account->id;
+                        $purchase->package_id = $giftPackage->id;
+                        $purchase->amount = 0;
+                        $purchase->daily_income = $dailyIncome;
+                        $purchase->hourly = $dailyIncome / 24;
+                        $purchase->total_income_snapshot = round($commissionTotal, 2);
+                        $purchase->paid_cycles = 0;
+                        $purchase->total_cycles_snapshot = $validityDays;
+                        $purchase->scheduleDailyEarningsFrom(now(), $validityDays);
+                        $purchase->status = 'active';
+                        $purchase->is_admin_gift = true;
+                        $purchase->gifted_by_admin_id = $adminId;
+                        $purchase->gift_reason = $reason;
+                        $purchase->note = 'Produit offert par un administrateur; aucune somme n’a été débitée.';
+                        $purchase->save();
+                    }
+
+                    if ($markPromoters && !(bool) $account->is_promoter) {
+                        $account->is_promoter = true;
+                        $account->save();
+                    }
+                }
+            }, 3);
+        } catch (\DomainException $exception) {
+            return back()->withErrors(['account_numbers' => $exception->getMessage()])->withInput();
+        }
+
+        $actions = [];
+        if ($creditFcfa !== null) {
+            $actions[] = number_format($creditFcfa, 0, ',', ' ') . ' FCFA crédités par compte';
+        }
+        if ($package) {
+            $actions[] = 'produit « ' . $package->name . ' » offert';
+        }
+        if ($markPromoters) {
+            $actions[] = 'statut Promoteur activé';
+        }
+
+        return redirect()
+            ->route('admin.console.users.index')
+            ->with('success', count($userIds) . ' compte(s) traité(s) : ' . implode(' · ', $actions) . '.');
+    }
+
     public function updateWithdrawalAccess(Request $request, int $user)
     {
         $data = $request->validate([
@@ -527,20 +776,6 @@ class AdminConsoleController extends Controller
         return back()->with('success', 'Le nouveau mot de passe a été enregistré.');
     }
 
-    public function resetUserWithdrawalPassword(Request $request, int $user)
-    {
-        $data = $request->validate([
-            'password' => ['required', 'string', 'min:12', 'confirmed'],
-            'reason' => ['required', 'string', 'max:1000'],
-        ]);
-
-        $account = User::findOrFail($user);
-        $account->trx_password = Hash::make($data['password']);
-        $account->save();
-
-        return back()->with('success', 'Le mot de passe de retrait a été réinitialisé.');
-    }
-
     public function updateUserBank(Request $request, int $user)
     {
         $account = User::findOrFail($user);
@@ -581,7 +816,7 @@ class AdminConsoleController extends Controller
                 throw new \DomainException('La durée de ce produit doit être configurée avant de l’attribuer.');
             }
 
-            $commissionTotal = max(0, (float) ($package->commission_with_avg_amount ?? 0));
+            $commissionTotal = ProductEarnings::cycleTotal((float) ($package->commission_with_avg_amount ?? 0));
             $dailyIncome = $validityDays > 0 ? $commissionTotal / $validityDays : 0;
             $purchase = new Purchase();
             $purchase->user_id = $account->id;
@@ -592,8 +827,7 @@ class AdminConsoleController extends Controller
             $purchase->total_income_snapshot = round($commissionTotal, 2);
             $purchase->paid_cycles = 0;
             $purchase->total_cycles_snapshot = $validityDays;
-            $purchase->date = now()->addHours(24);
-            $purchase->validity = now()->addDays($validityDays);
+            $purchase->scheduleDailyEarningsFrom(now(), $validityDays);
             $purchase->status = 'active';
             $purchase->is_admin_gift = true;
             $purchase->gifted_by_admin_id = auth('admin')->id();

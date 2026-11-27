@@ -30,8 +30,9 @@ test('Togo PPayPros channel is enabled when all three credentials are available'
     $this->actingAs($user)
         ->get(route('user.recharge'))
         ->assertOk()
-        ->assertSee('Paiement mobile PPayPros')
-        ->assertDontSee('Activation en attente de configuration PPayPros');
+        ->assertSee('Paiement mobile')
+        ->assertDontSee('PPayPros')
+        ->assertDontSee('fournisseur');
 });
 
 test('Ppaypros rejects recharge amounts below the FCFA minimum', function () {

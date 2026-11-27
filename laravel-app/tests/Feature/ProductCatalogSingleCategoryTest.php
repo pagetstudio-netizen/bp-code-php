@@ -3,8 +3,13 @@
 use App\Models\User;
 use App\Models\Package;
 use App\Models\Purchase;
-use App\Models\Rebate;
+use App\Services\DailyProductEarningService;
+use Carbon\Carbon;
 use Database\Seeders\PackageCatalogSeeder;
+
+afterEach(function () {
+    Carbon::setTestNow();
+});
 
 test('the product catalog omits the daily-credit notice from product cards', function () {
     $this->seed(PackageCatalogSeeder::class);
@@ -17,7 +22,8 @@ test('the product catalog omits the daily-credit notice from product cards', fun
         ->assertSee('Mes produits')
         ->assertSee('Cycle')
         ->assertSee('180 jours')
-        ->assertSee('42 FCFA')
+        ->assertSee('83 FCFA')
+        ->assertSee('15 000 FCFA')
         ->assertDontSee('Les gains sont crédités automatiquement toutes les 24 heures.')
         ->assertDontSee('Les arrondis respectent le total du cycle.')
         ->assertDontSee('Welfare Fund')
@@ -50,33 +56,90 @@ test('the purchased-products tab keeps the daily-credit notice', function () {
     $purchase->daily_income = 0.069444;
     $purchase->hourly = 0.0028935;
     $purchase->total_income_snapshot = 12.5;
-    $purchase->paid_cycles = 0;
+    $purchase->paid_cycles = 90;
     $purchase->total_cycles_snapshot = 180;
     $purchase->date = now()->addDay()->format('Y-m-d H:i:s');
     $purchase->validity = now()->addDays(180);
     $purchase->status = 'active';
     $purchase->save();
 
+    $response = $this->actingAs($user)
+        ->get(route('products', ['tab' => 'mine']));
+
+    $response->assertOk()
+        ->assertSee('Mes produits')
+        ->assertSee('Les gains sont crédités automatiquement toutes les 24 heures.')
+        ->assertDontSee('Les arrondis respectent le total du cycle.')
+        ->assertSee('Prix d’achat')
+        ->assertSee('Gains journaliers')
+        ->assertSee('Cycle')
+        ->assertSee('Revenu crédité')
+        ->assertSee('3 780 FCFA')
+        ->assertSee('Jours restants')
+        ->assertSee('Date et heure d’achat')
+        ->assertSee($purchase->created_at->format('d/m/Y à H:i'));
+
+    $html = $response->getContent();
+    $myProductsStart = strpos($html, 'id="my_products"');
+    expect($myProductsStart)->not->toBeFalse();
+
+    $myProductsHtml = substr($html, $myProductsStart);
+    $purchaseCardLink = '<a href="' . route('vip.details', $package->id) . '" class="product_card position">';
+    expect(substr_count($myProductsHtml, 'product-card-purchased'))->toBe(1)
+        ->and(str_contains($myProductsHtml, $purchaseCardLink))->toBeFalse();
+});
+
+test('admin-gifted products show the product value instead of a zero purchase price', function () {
+    $this->seed(PackageCatalogSeeder::class);
+    $user = User::factory()->create();
+    $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
+
+    $gift = new Purchase();
+    $gift->user_id = $user->id;
+    $gift->package_id = $package->id;
+    $gift->amount = 0;
+    $gift->daily_income = 25 / 180;
+    $gift->total_income_snapshot = 25;
+    $gift->total_cycles_snapshot = 180;
+    $gift->paid_cycles = 0;
+    $gift->date = now()->addDay();
+    $gift->validity = now()->addDays(180);
+    $gift->status = 'active';
+    $gift->is_admin_gift = true;
+    $gift->save();
+
     $this->actingAs($user)
         ->get(route('products', ['tab' => 'mine']))
         ->assertOk()
-        ->assertSee('Mes produits')
-        ->assertSee('Les gains sont crédités automatiquement toutes les 24 heures.')
-        ->assertSee('Les arrondis respectent le total du cycle.');
+        ->assertSee('Valeur du produit offert')
+        ->assertSee(price($package->price));
+});
+
+test('a product purchased today shows the full cycle days remaining', function () {
+    $this->seed(PackageCatalogSeeder::class);
+    $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
+    $user = User::factory()->create(['balance' => $package->price]);
+    Carbon::setTestNow(Carbon::parse('2026-11-27 12:34:56'));
+
+    $this->actingAs($user)
+        ->post(route('purchase.confirmation', $package->id))
+        ->assertRedirect()
+        ->assertSessionHas('success', 'Investment successful.');
+
+    $html = $this->actingAs($user)
+        ->get(route('products', ['tab' => 'mine']))
+        ->assertOk()
+        ->getContent();
+
+    expect(preg_match('/<p class="label">Jours restants<\/p>\s*<p class="value">180 jours<\/p>/', $html))->toBe(1);
 });
 
 test('a user can buy the same product repeatedly while they have enough balance', function () {
     $this->seed(PackageCatalogSeeder::class);
     $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
     $user = User::factory()->create(['balance' => 10]);
-    $rebate = new Rebate();
-    $rebate->team_commission1 = 0;
-    $rebate->team_commission2 = 0;
-    $rebate->team_commission3 = 0;
-    $rebate->interest_commission1 = 0;
-    $rebate->interest_commission2 = 0;
-    $rebate->interest_commission3 = 0;
-    $rebate->save();
+    $purchaseTime = Carbon::parse('2026-11-27 12:34:56');
+    Carbon::setTestNow($purchaseTime);
 
     $this->actingAs($user)
         ->post(route('purchase.confirmation', $package->id))
@@ -89,7 +152,23 @@ test('a user can buy the same product repeatedly while they have enough balance'
         ->assertSessionHas('success', 'Investment successful.');
 
     expect(Purchase::query()->where('user_id', $user->id)->where('package_id', $package->id)->count())->toBe(2)
-        ->and((float) $user->fresh()->balance)->toBe(0.0);
+        ->and((float) $user->fresh()->balance)->toBe(0.0)
+        ->and(Purchase::query()->where('user_id', $user->id)->where('package_id', $package->id)->pluck('total_income_snapshot')->map(fn ($total) => (float) $total)->all())->toBe([25.0, 25.0]);
+
+    $purchases = Purchase::query()->where('user_id', $user->id)->where('package_id', $package->id)->get();
+    foreach ($purchases as $purchase) {
+        expect(Carbon::parse($purchase->date)->equalTo($purchaseTime->copy()->addDay()))->toBeTrue()
+            ->and(Carbon::parse($purchase->created_at)->equalTo($purchaseTime))->toBeTrue();
+    }
+
+    Carbon::setTestNow($purchaseTime->copy()->addHours(24)->subSecond());
+    expect(app(DailyProductEarningService::class)->processDue())->toBe(0);
+
+    Carbon::setTestNow($purchaseTime->copy()->addDay());
+    expect(app(DailyProductEarningService::class)->processDue())->toBe(2);
+    foreach ($purchases as $purchase) {
+        expect(Carbon::parse($purchase->fresh()->date)->equalTo($purchaseTime->copy()->addDays(2)))->toBeTrue();
+    }
 
     $this->actingAs($user)
         ->get(route('vip.details', $package->id))

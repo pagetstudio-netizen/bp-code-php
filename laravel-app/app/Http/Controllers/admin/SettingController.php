@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Rebate;
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class SettingController extends Controller
@@ -13,7 +15,18 @@ class SettingController extends Controller
     public function index()
     {
         $data = Setting::query()->first();
-        return view('admin.pages.setting.index', compact('data'));
+        $rebate = Rebate::query()->first();
+        if (!$rebate) {
+            $rebate = new Rebate();
+            $rebate->team_commission1 = 30;
+            $rebate->team_commission2 = 3;
+            $rebate->team_commission3 = 2;
+            $rebate->interest_commission1 = 0;
+            $rebate->interest_commission2 = 0;
+            $rebate->interest_commission3 = 0;
+        }
+
+        return view('admin.pages.setting.index', compact('data', 'rebate'));
     }
 
     public function insert_or_update(Request $request)
@@ -27,6 +40,9 @@ class SettingController extends Controller
             'w_time_status' => ['required', 'in:active,inactive'],
             'checkin' => ['required', 'numeric', 'min:0', 'max:1000000000'],
             'registration_bonus' => ['required', 'numeric', 'min:0', 'max:1000000000'],
+            'team_commission1' => ['required', 'numeric', 'min:0', 'max:100'],
+            'team_commission2' => ['required', 'numeric', 'min:0', 'max:100'],
+            'team_commission3' => ['required', 'numeric', 'min:0', 'max:100'],
             'total_member_register_reword_amount' => ['required', 'numeric', 'min:0', 'max:1000000000'],
             'total_member_register_reword' => ['required', 'integer', 'min:0', 'max:1000000'],
             'minimum_recharge' => ['required', 'numeric', 'min:0', 'max:1000000000'],
@@ -46,6 +62,15 @@ class SettingController extends Controller
         ) {
             return back()->withErrors(['maximum_recharge' => 'Le maximum de dépôt doit être supérieur au minimum.'])->withInput();
         }
+        if (
+            (float) $data['team_commission1']
+            + (float) $data['team_commission2']
+            + (float) $data['team_commission3'] > 100
+        ) {
+            return back()->withErrors([
+                'team_commission1' => 'Le total des commissions de parrainage ne peut pas dépasser 100 %.',
+            ])->withInput();
+        }
 
         $model = $existingSetting ?? new Setting();
 
@@ -62,7 +87,7 @@ class SettingController extends Controller
         $model->maximum_withdraw = fcfa_to_usd((float) $data['maximum_withdraw']);
         $model->w_time_status = $data['w_time_status'];
         $model->checkin = fcfa_to_usd((float) $data['checkin']);
-        $model->registration_bonus = fcfa_to_usd((float) $data['registration_bonus']);
+        $model->registration_bonus = round(fcfa_to_usd((float) $data['registration_bonus']), 4);
         $model->total_member_register_reword_amount = fcfa_to_usd((float) $data['total_member_register_reword_amount']);
         $model->total_member_register_reword = $data['total_member_register_reword'];
         $model->minimum_recharge = fcfa_to_usd((float) $data['minimum_recharge']);
@@ -71,7 +96,19 @@ class SettingController extends Controller
         $model->channel = $data['channel'] ?? null;
         $model->telegram = $data['telegram'] ?? null;
 
-        $model->save();
+        DB::transaction(function () use ($model, $data) {
+            $model->save();
+
+            $rebate = Rebate::query()->first() ?? new Rebate();
+            $rebate->team_commission1 = $data['team_commission1'];
+            $rebate->team_commission2 = $data['team_commission2'];
+            $rebate->team_commission3 = $data['team_commission3'];
+            $rebate->interest_commission1 ??= 0;
+            $rebate->interest_commission2 ??= 0;
+            $rebate->interest_commission3 ??= 0;
+            $rebate->save();
+        }, 3);
+
         return redirect()->route($this->route.'.index')->with('success', 'Settings Updated Successfully.');
     }
 }

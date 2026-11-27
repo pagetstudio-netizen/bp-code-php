@@ -2,7 +2,9 @@
 
 use App\Models\Admin;
 use App\Models\Bonus;
+use App\Models\Package;
 use App\Models\PaymentMethod;
+use App\Models\Rebate;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\UserLedger;
@@ -105,7 +107,7 @@ test('payment method limits are entered and displayed in FCFA while fees stay pe
         ->assertSee('Frais de retrait (%)');
 });
 
-test('settings amounts are converted from FCFA and rendered back in FCFA', function () {
+test('settings amounts are converted and referral commissions are paid only on the first purchase', function () {
     $setting = new Setting();
     $setting->logo = 'logo.png';
     $setting->favicon = 'favicon.png';
@@ -119,7 +121,10 @@ test('settings amounts are converted from FCFA and rendered back in FCFA', funct
         'maximum_withdraw' => 120000,
         'w_time_status' => 'active',
         'checkin' => 300,
-        'registration_bonus' => 300,
+            'registration_bonus' => 800,
+            'team_commission1' => 25,
+            'team_commission2' => 5,
+            'team_commission3' => 5,
         'total_member_register_reword_amount' => 6000,
         'total_member_register_reword' => 2,
         'minimum_recharge' => 3000,
@@ -127,10 +132,14 @@ test('settings amounts are converted from FCFA and rendered back in FCFA', funct
     ])->assertRedirect();
 
     $updated = $setting->fresh();
+    $rebate = Rebate::query()->firstOrFail();
     expect((float) $updated->minimum_withdraw)->toBe(10.0)
         ->and((float) $updated->maximum_withdraw)->toBe(200.0)
         ->and((float) $updated->checkin)->toBe(0.5)
-        ->and((float) $updated->registration_bonus)->toBe(0.5)
+        ->and((float) $updated->registration_bonus)->toBe(1.3333)
+        ->and((float) $rebate->team_commission1)->toBe(25.0)
+        ->and((float) $rebate->team_commission2)->toBe(5.0)
+        ->and((float) $rebate->team_commission3)->toBe(5.0)
         ->and((float) $updated->total_member_register_reword_amount)->toBe(10.0)
         ->and((float) $updated->minimum_recharge)->toBe(5.0)
         ->and((float) $updated->maximum_recharge)->toBe(100.0);
@@ -138,7 +147,32 @@ test('settings amounts are converted from FCFA and rendered back in FCFA', funct
     $this->get(route('admin.setting.index'))
         ->assertOk()
         ->assertSee('value="6000"', false)
-        ->assertSee('value="300"', false);
+        ->assertSee('value="800"', false)
+        ->assertSee('value="25"', false)
+        ->assertSee('value="5"', false);
+
+    $this->seed(PackageCatalogSeeder::class);
+    $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
+    $levelOne = User::factory()->create(['ref_id' => 'SETTINGREF01', 'balance' => 0]);
+    $levelTwo = User::factory()->create(['ref_id' => 'SETTINGREF02', 'ref_by' => 'SETTINGREF01', 'balance' => 0]);
+    $levelThree = User::factory()->create(['ref_id' => 'SETTINGREF03', 'ref_by' => 'SETTINGREF02', 'balance' => 0]);
+    $buyer = User::factory()->create([
+        'ref_by' => 'SETTINGREF03',
+        'balance' => $package->price * 2,
+    ]);
+
+    $this->actingAs($buyer)
+        ->post(route('purchase.confirmation', $package->id))
+        ->assertSessionHas('success', 'Investment successful.');
+
+    $this->actingAs($buyer)
+        ->post(route('purchase.confirmation', $package->id))
+        ->assertSessionHas('success', 'Investment successful.');
+
+    expect((float) $levelThree->fresh()->balance)->toBe(round((float) $package->price * 0.25, 2))
+        ->and((float) $levelTwo->fresh()->balance)->toBe(round((float) $package->price * 0.05, 2))
+        ->and((float) $levelOne->fresh()->balance)->toBe(round((float) $package->price * 0.05, 2))
+        ->and(UserLedger::query()->where('reason', 'commission')->count())->toBe(3);
 });
 
 test('legacy product editor accepts FCFA for product price and cycle earnings', function () {
@@ -156,5 +190,5 @@ test('legacy product editor accepts FCFA for product price and cycle earnings', 
     ])->assertRedirect();
 
     expect((float) $product->fresh()->price)->toBe(30.0)
-        ->and((float) $product->fresh()->commission_with_avg_amount)->toBe(12.5);
+        ->and((float) $product->fresh()->commission_with_avg_amount)->toBe(6.25);
 });

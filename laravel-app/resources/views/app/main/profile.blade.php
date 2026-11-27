@@ -89,7 +89,7 @@
             background: linear-gradient( 180deg, #F7FDF9 0%, rgba(248,255,248,0) 100%);
             border-radius: 20px 20px 0px 0px;
             margin-bottom: 80px;
-            margin-top: 190px;
+            margin-top: 20px;
         }
         .item_card {
             background: #FFFFFF;
@@ -238,17 +238,20 @@
      </div> 
      <div class="layui-col-xs4"> 
       <div style="text-align: left"> 
-       <p class="value">{{price(user()->balance)}}</p> 
-       <p class="label">Recharge</p> 
+        <p class="value">{{price($referralCommissionTotal)}}</p>
+        <p class="label">Commission de parrainage</p>
       </div> 
      </div> 
      <div class="layui-col-xs4"> 
       <div style="text-align: left"> 
-       <p class="value">{{price(user()->balance)}}</p> 
-       <p class="label">Withdrawal</p> 
+        <p class="value">{{price($totalProductRevenue)}}</p>
+         <p class="label">Revenu total prévu</p>
       </div> 
      </div> 
     </div> 
+     <p class="label" style="margin: 5px 0 0; font-size: 11px; line-height: 1.35;">
+      Somme estimée des gains sur les cycles complets des produits, pas le montant déjà crédité.
+     </p>
     <div class="layui-row" style="margin-top: 15px;"> 
      <div class="layui-col-xs4"> 
       <div style="text-align: left"> 
@@ -348,12 +351,6 @@
       <a href="/my-personal-details" style="width: 100%"> <img src="/public/site/img/user/info.png" style="display: inline"> <p class="title">Info</p> </a> 
       <p class="right_icon"><i class="layui-icon layui-icon-right"></i></p> 
      </div>
-    </div> 
-    <div class="user_card"> 
-     <div class="item"> 
-      <a href="/setting" style="width: 100%"> <img src="/public/site/img/user/trade_password.png" style="display: inline"> <p class="title">Trade Password</p> </a> 
-      <p class="right_icon"><i class="layui-icon layui-icon-right"></i></p> 
-     </div> 
     </div> 
     <div class="user_card"> 
      <div class="item"> 

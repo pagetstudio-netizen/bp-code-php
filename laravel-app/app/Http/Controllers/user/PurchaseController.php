@@ -8,9 +8,10 @@ use App\Models\Purchase;
 use App\Models\Rebate;
 use App\Models\User;
 use App\Models\UserLedger;
-use Carbon\Carbon;
+use App\Support\ProductEarnings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class PurchaseController extends Controller
 {
@@ -31,7 +32,7 @@ class PurchaseController extends Controller
 
                 $price = (float) $package->price;
                 $validityDays = (int) $package->validity;
-                $totalCommission = (float) $package->commission_with_avg_amount;
+                $totalCommission = ProductEarnings::cycleTotal((float) $package->commission_with_avg_amount);
                 if (
                     !is_finite($price)
                     || !is_finite($totalCommission)
@@ -47,10 +48,12 @@ class PurchaseController extends Controller
                     return ['error' => 'You currently have low balance.'];
                 }
 
+                $isFirstPaidProductPurchase = ! Purchase::query()
+                    ->where('user_id', $user->id)
+                    ->where('amount', '>', 0)
+                    ->exists();
+
                 $rebate = Rebate::query()->lockForUpdate()->first();
-                if (!$rebate) {
-                    return ['error' => 'Commission settings are not configured.'];
-                }
 
                 $user->balance = round((float) $user->balance - $price, 2);
                 if ($price > 0) {
@@ -71,12 +74,13 @@ class PurchaseController extends Controller
                 $purchase->total_income_snapshot = round($totalCommission, 2);
                 $purchase->paid_cycles = 0;
                 $purchase->total_cycles_snapshot = $validityDays;
-                $purchase->date = now()->addHours(24);
-                $purchase->validity = Carbon::now()->addDays($validityDays);
+                $purchase->scheduleDailyEarningsFrom(now(), $validityDays);
                 $purchase->status = 'active';
                 $purchase->save();
 
-                $this->distributeCommission($user, $package, $rebate);
+                if ($isFirstPaidProductPurchase) {
+                    $this->distributeCommission($user, $package, $rebate);
+                }
 
                 return ['success' => true];
             }, 3);
@@ -93,13 +97,20 @@ class PurchaseController extends Controller
     }
 
     // Helper function to distribute commissions to the referral tree
-    protected function distributeCommission($user, $package, $rebate)
+    protected function distributeCommission($user, $package, ?Rebate $rebate)
     {
         $levels = [
-            ['rate' => (float) $rebate->team_commission1, 'step' => 'first', 'label' => 'First Level Commission'],
-            ['rate' => (float) $rebate->team_commission2, 'step' => 'second', 'label' => 'Second Level Commission'],
-            ['rate' => (float) $rebate->team_commission3, 'step' => 'third', 'label' => 'Third Level Commission'],
+            ['rate' => (float) ($rebate->team_commission1 ?? 0), 'step' => 'first', 'label' => 'First Level Commission'],
+            ['rate' => (float) ($rebate->team_commission2 ?? 0), 'step' => 'second', 'label' => 'Second Level Commission'],
+            ['rate' => (float) ($rebate->team_commission3 ?? 0), 'step' => 'third', 'label' => 'Third Level Commission'],
         ];
+        if (!$rebate && filled($user->ref_by)) {
+            Log::warning('Purchase completed without referral commission settings; referral payouts were skipped.', [
+                'user_id' => $user->id,
+                'package_id' => $package->id,
+            ]);
+        }
+
         $referrerCode = $user->ref_by;
         $visited = [$user->id => true];
 

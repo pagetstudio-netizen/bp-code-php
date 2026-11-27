@@ -111,11 +111,9 @@ class DailyProductEarningService
                 return 0;
             }
 
-            $totalCents = max(0, (int) round((float) $purchase->total_income_snapshot * 100));
-            $baseCentsPerCycle = intdiv($totalCents, $durationDays);
-            $remainderCents = $totalCents % $durationDays;
-            $amountCents = $baseCentsPerCycle + ($paidCycles < $remainderCents ? 1 : 0);
-            $amount = $amountCents / 100;
+            $creditedBeforeCents = $purchase->creditedIncomeCentsForCycles($paidCycles) ?? 0;
+            $creditedAfterCents = $purchase->creditedIncomeCentsForCycles($paidCycles + 1) ?? $creditedBeforeCents;
+            $amount = ($creditedAfterCents - $creditedBeforeCents) / 100;
             $purchase->paid_cycles = $paidCycles + 1;
         } else {
             // Keep the original cent-rounded behavior for subscriptions created before payout snapshots existed.

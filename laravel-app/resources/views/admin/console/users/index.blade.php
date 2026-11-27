@@ -16,6 +16,9 @@
         .console-user-card__stat strong { display:block; margin-top:.12rem; color:#26352b; font-weight:600; overflow-wrap:anywhere; }
         .console-user-filter { display:flex; gap:.5rem; overflow-x:auto; padding:.25rem 0 .6rem; }
         .console-user-filter .btn { white-space:nowrap; }
+        .console-bulk-reward > summary { display:inline-flex; align-items:center; cursor:pointer; }
+        .console-bulk-reward > summary::-webkit-details-marker { display:none; }
+        .console-bulk-reward__note { color:#68727d; font-size:.92rem; }
         @media(max-width:520px) {
             .console-user-card { padding:.9rem; }
             .console-user-card__top { flex-direction:column; }
@@ -27,6 +30,48 @@
     </header>
     @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Une erreur empêche l’enregistrement.</strong><ul class="mb-0 mt-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+
+    @if($canManageUsers)
+        <details class="console-bulk-reward mb-3" @if(old('account_numbers')) open @endif>
+            <summary class="btn btn-primary">Récompenses groupées</summary>
+            <section class="card console-card mt-2" aria-label="Créditer, offrir un produit et marquer des promoteurs">
+                <div class="card-body">
+                    <p class="console-bulk-reward__note">Les actions choisies s’appliquent à chaque numéro valide. Si un compte est introuvable ou ambigu, aucune action n’est appliquée.</p>
+                    <form method="POST" action="{{ route('admin.console.users.bulk-reward') }}" onsubmit="return confirm('Confirmer les actions choisies pour tous les comptes indiqués ?');">
+                        @csrf
+                        <div class="form-group">
+                            <label class="console-form-label" for="bulk-account-numbers">Numéros des comptes</label>
+                            <textarea id="bulk-account-numbers" class="form-control" name="account_numbers" rows="4" required placeholder="Un numéro par ligne, avec ou sans indicatif">{{ old('account_numbers') }}</textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-6">
+                                <label class="console-form-label" for="bulk-amount">Montant à créditer par compte (FCFA)</label>
+                                <input id="bulk-amount" class="form-control" type="number" name="amount_fcfa" min="1" max="1000000000" step="1" value="{{ old('amount_fcfa') }}">
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label class="console-form-label" for="bulk-reason">Motif du crédit</label>
+                                <input id="bulk-reason" class="form-control" type="text" name="reason" maxlength="1000" value="{{ old('reason', 'Récompense de promotion') }}">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="console-form-label" for="bulk-product">Produit à offrir à chaque compte</label>
+                            <select id="bulk-product" class="form-control" name="product_id">
+                                <option value="">Ne pas offrir de produit</option>
+                                @foreach($bulkRewardProducts as $product)
+                                    <option value="{{ $product->id }}" @selected((string) old('product_id') === (string) $product->id)>{{ $product->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input id="bulk-mark-promoters" class="form-check-input" type="checkbox" name="mark_promoters" value="1" @checked(old('mark_promoters'))>
+                            <label class="form-check-label" for="bulk-mark-promoters">Marquer tous ces comptes comme Promoteurs</label>
+                        </div>
+                        <button class="btn btn-success" type="submit">Appliquer à tous les comptes</button>
+                    </form>
+                </div>
+            </section>
+        </details>
+    @endif
 
     <section class="card console-card mb-2">
         <div class="card-body">
