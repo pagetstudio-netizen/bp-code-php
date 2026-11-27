@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:limit-check')->group(function (){
 
-    Route::prefix('admin')->group(function () {
+    Route::prefix(config('admin.route', 'admin'))->group(function () {
         Route::get('/', function () {
             return redirect()->route('admin.login');
         });
@@ -49,7 +49,7 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::post('login', [AdminController::class, 'login_submit'])->middleware('throttle:6,1')->name('admin.login-submit');
     });
 
-    Route::prefix('admin')->middleware(['admin', 'admin.audit'])->group(function () {
+    Route::prefix(config('admin.route', 'admin'))->middleware(['admin', 'admin.audit'])->group(function () {
         Route::post('logout', [AdminController::class, 'logout'])->name('admin.logout');
         Route::get('dashboard', [AdminConsoleController::class, 'dashboard'])->name('admin.dashboard');
         Route::get('console', [AdminConsoleController::class, 'dashboard'])->name('admin.console.dashboard');

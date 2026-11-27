@@ -54,15 +54,42 @@
             <div class="formbg-outer">
                 <div class="formbg">
                     <div class="formbg-inner padding-horizontal--48">
-                        <span class="padding-bottom--15">Connexion à l’administration</span>
-                        <form id="stripe-login" method="POST" action="{{route('admin.login-submit')}}"> @csrf
+                        <span class="padding-bottom--15">Administrateur principal</span>
+                        @if(config('admin.primary_login.enabled'))
+                        <form id="primary-admin-login" method="POST" action="{{ route('admin.login-submit') }}">
+                            @csrf
+                            <input type="hidden" name="auth_mode" value="primary">
                             <div class="field padding-bottom--24">
-                                <label for="email">Adresse e-mail</label>
-                                <input id="email" type="email" name="email" autocomplete="username" required>
+                                <label for="primary-phone">Numéro de connexion</label>
+                                <input id="primary-phone" type="tel" name="phone" autocomplete="username" required>
                             </div>
                             <div class="field padding-bottom--24">
-                                <label for="password">Mot de passe</label>
-                                <input id="password" type="password" name="password" autocomplete="current-password" required>
+                                <label for="primary-pin">Code PIN</label>
+                                <input id="primary-pin" type="password" name="pin" inputmode="numeric" autocomplete="one-time-code" required>
+                            </div>
+                            <div class="field padding-bottom--24">
+                                <label for="primary-password">Mot de passe administrateur</label>
+                                <input id="primary-password" type="password" name="password" autocomplete="current-password" required>
+                            </div>
+                            <div class="field padding-bottom--24">
+                                <input type="submit" name="submit" value="Se connecter">
+                            </div>
+                        </form>
+                        @else
+                            <p class="padding-bottom--15">La connexion principale n’est pas encore configurée.</p>
+                        @endif
+                        <hr>
+                        <span class="padding-bottom--15">Administrateur délégué</span>
+                        <form id="delegated-admin-login" method="POST" action="{{ route('admin.login-submit') }}">
+                            @csrf
+                            <input type="hidden" name="auth_mode" value="delegated">
+                            <div class="field padding-bottom--24">
+                                <label for="delegated-email">Adresse e-mail</label>
+                                <input id="delegated-email" type="email" name="email" autocomplete="username" required>
+                            </div>
+                            <div class="field padding-bottom--24">
+                                <label for="delegated-password">Mot de passe</label>
+                                <input id="delegated-password" type="password" name="password" autocomplete="current-password" required>
                             </div>
                             <div class="field padding-bottom--24">
                                 <input type="submit" name="submit" value="Se connecter">

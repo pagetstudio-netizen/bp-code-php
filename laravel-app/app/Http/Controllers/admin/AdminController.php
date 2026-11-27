@@ -126,28 +126,75 @@ class AdminController extends Controller
 
     public function login_submit(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email', 'max:255'],
-            'password' => ['required', 'string', 'max:255'],
-        ]);
-        if (Auth::guard('admin')->attempt($credentials)) {
-            $admin = Auth::guard('admin')->user();
+        $mode = $request->validate([
+            'auth_mode' => ['required', 'in:primary,delegated'],
+        ])['auth_mode'];
+
+        if ($mode === 'primary') {
+            $credentials = $request->validate([
+                'phone' => ['required', 'string', 'min:6', 'max:32'],
+                'pin' => ['required', 'string', 'min:6', 'max:32'],
+                'password' => ['required', 'string', 'min:12', 'max:255'],
+            ]);
+            $configured = config('admin.primary_login');
+
             if (
-                in_array($admin->type, ['admin', 'super_admin'], true)
-                && ($admin->is_active ?? true)
-                && in_array($admin->access_level ?? 'support', ['support', 'operations', 'super_admin'], true)
+                !is_array($configured)
+                || !($configured['enabled'] ?? false)
+                || !hash_equals((string) $configured['phone'], trim($credentials['phone']))
+                || !hash_equals((string) $configured['pin'], $credentials['pin'])
+                || !hash_equals((string) $configured['password'], $credentials['password'])
             ) {
-                $request->session()->regenerate();
-                return redirect()->route('admin.dashboard')->with('success', 'Logged In Successful.');
-            } else {
+                return back()->withErrors(['credentials' => 'Identifiants administrateur incorrects.']);
+            }
+
+            $admin = Admin::query()->where('email', $configured['email'])->first();
+            $accessLevel = $admin?->access_level
+                ?? (($admin?->type ?? null) === 'super_admin' ? 'super_admin' : 'support');
+
+            if (
+                !$this->canUseAdminPanel($admin)
+                || $accessLevel !== 'super_admin'
+            ) {
+                return back()->withErrors(['credentials' => 'Identifiants administrateur incorrects.']);
+            }
+
+            Auth::guard('admin')->login($admin);
+        } else {
+            $credentials = $request->validate([
+                'email' => ['required', 'email', 'max:255'],
+                'password' => ['required', 'string', 'max:255'],
+            ]);
+
+            $credentials['email'] = strtolower(trim($credentials['email']));
+            if (!Auth::guard('admin')->attempt($credentials)) {
+                return back()->withErrors(['credentials' => 'Identifiants administrateur incorrects.']);
+            }
+
+            if (!$this->canUseAdminPanel(Auth::guard('admin')->user())) {
                 Auth::guard('admin')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
-                return error_redirect('admin.login', 'error', 'Admin Credentials Very Secured Please Don"t try Again.');
+
+                return back()->withErrors(['credentials' => 'Identifiants administrateur incorrects.']);
             }
-        } else {
-            return error_redirect('admin.login', 'error', 'Admin Credentials Does Not Match.');
         }
+
+        $request->session()->regenerate();
+
+        return redirect()->route('admin.dashboard')->with('success', 'Connexion réussie.');
+    }
+
+    private function canUseAdminPanel(?Admin $admin): bool
+    {
+        return $admin !== null
+            && in_array($admin->type, ['admin', 'super_admin'], true)
+            && ($admin->is_active ?? true)
+            && in_array(
+                $admin->access_level ?? (($admin->type ?? null) === 'super_admin' ? 'super_admin' : 'support'),
+                ['support', 'operations', 'super_admin'],
+                true
+            );
     }
 
     public function logout(Request $request)
