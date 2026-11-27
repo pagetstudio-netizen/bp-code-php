@@ -54,6 +54,15 @@
             <div class="formbg-outer">
                 <div class="formbg">
                     <div class="formbg-inner padding-horizontal--48">
+                        @if ($errors->any() || session('error'))
+                            <div role="alert" style="margin-bottom:16px;padding:12px;border-radius:6px;background:#FFF1F0;color:#A93226;">
+                                @if (session('error'))
+                                    {{ session('error') }}
+                                @else
+                                    {{ $errors->first() }}
+                                @endif
+                            </div>
+                        @endif
                         <span class="padding-bottom--15">Administrateur principal</span>
                         @if(config('admin.primary_login.enabled'))
                         <form id="primary-admin-login" method="POST" action="{{ route('admin.login-submit') }}">

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Admin;
+use Database\Seeders\PrimaryAdminSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -38,6 +39,22 @@ test('the primary admin signs in only with the configured secrets and linked acc
 
     $response->assertRedirect(route('admin.dashboard'));
     expect(Auth::guard('admin')->id())->toBe($admin->id);
+});
+
+test('the primary admin seeder safely creates the secret-bound super-admin', function () {
+    $this->seed(PrimaryAdminSeeder::class);
+
+    $admin = Admin::query()->where('email', 'owner@example.invalid')->first();
+
+    expect($admin)->not->toBeNull()
+        ->and($admin->type)->toBe('admin')
+        ->and($admin->access_level)->toBe('super_admin')
+        ->and($admin->is_active)->toBeTrue()
+        ->and(Hash::check('StrongAdminPassword123', $admin->password))->toBeTrue();
+
+    $this->seed(PrimaryAdminSeeder::class);
+
+    expect(Admin::query()->where('email', 'owner@example.invalid')->count())->toBe(1);
 });
 
 test('delegated administrators can still sign in with their own database account', function () {

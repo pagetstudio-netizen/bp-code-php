@@ -132,9 +132,9 @@ class AdminController extends Controller
 
         if ($mode === 'primary') {
             $credentials = $request->validate([
-                'phone' => ['required', 'string', 'min:6', 'max:32'],
-                'pin' => ['required', 'string', 'min:6', 'max:32'],
-                'password' => ['required', 'string', 'min:12', 'max:255'],
+                'phone' => ['required', 'string', 'max:255'],
+                'pin' => ['required', 'string', 'max:255'],
+                'password' => ['required', 'string', 'max:255'],
             ]);
             $configured = config('admin.primary_login');
 
