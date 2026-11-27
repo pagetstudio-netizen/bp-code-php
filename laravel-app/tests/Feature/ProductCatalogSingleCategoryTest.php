@@ -115,6 +115,32 @@ test('admin-gifted products show the product value instead of a zero purchase pr
         ->assertSee(price($package->price));
 });
 
+test('legacy free admin gifts show the product value even without the gift flag', function () {
+    $this->seed(PackageCatalogSeeder::class);
+    $user = User::factory()->create();
+    $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
+
+    $gift = new Purchase();
+    $gift->user_id = $user->id;
+    $gift->package_id = $package->id;
+    $gift->amount = 0;
+    $gift->daily_income = 25 / 180;
+    $gift->total_income_snapshot = 25;
+    $gift->total_cycles_snapshot = 180;
+    $gift->paid_cycles = 0;
+    $gift->date = now()->addDay();
+    $gift->validity = now()->addDays(180);
+    $gift->status = 'active';
+    $gift->save();
+
+    $this->actingAs($user)
+        ->get(route('products', ['tab' => 'mine']))
+        ->assertOk()
+        ->assertSee('Valeur du produit offert')
+        ->assertSee(price($package->price))
+        ->assertDontSee('Prix d’achat');
+});
+
 test('a product purchased today shows the full cycle days remaining', function () {
     $this->seed(PackageCatalogSeeder::class);
     $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();

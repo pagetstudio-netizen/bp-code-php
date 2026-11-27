@@ -8,8 +8,7 @@
   <link rel="stylesheet" href="/public/site/css/common.css"> 
   <style>
         .header{
-            height: 220px;
-
+            height: auto;
         }
         .info_card{
             height: 50px;
@@ -89,7 +88,7 @@
             background: linear-gradient( 180deg, #F7FDF9 0%, rgba(248,255,248,0) 100%);
             border-radius: 20px 20px 0px 0px;
             margin-bottom: 80px;
-            margin-top: 20px;
+            margin-top: 0;
         }
         .item_card {
             background: #FFFFFF;
@@ -205,11 +204,12 @@
             z-index: 112;
             border: 1px solid rgba(15, 122, 90, 0.06);
             box-shadow: 0 0 0 3px rgba(15, 122, 90, 0.03);
+            margin-bottom: 0;
         }
     </style> 
  </head> 
  <body style="background-image: url(/public/site/img/user/bg.png);background-size: 100%;background-repeat: no-repeat"> 
-  <div class="header" style="height: 290px"> 
+  <div class="header">
    <div class="info_card flex_space" style="margin-top: 0"> 
     <div class="flex_left"> 
      <a href="/my-personal-details"><img src="/public/uploads/user/avatar.png" class="avatar"></a> 

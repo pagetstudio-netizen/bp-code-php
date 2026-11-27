@@ -17,6 +17,10 @@ test('profile page is displayed', function () {
     $response->assertOk()
         ->assertSee('account-summary-card', false)
         ->assertSee('rgba(15, 122, 90, 0.03)', false)
+        ->assertSee('height: auto;', false)
+        ->assertSee('margin-top: 0;', false)
+        ->assertSee('margin-bottom: 0;', false)
+        ->assertSee('Application service')
         ->assertSee('Aucun compte bancaire')
         ->assertDontSee('class="layui-progress"', false)
         ->assertDontSee('demo-filter-progress', false);

@@ -10,7 +10,7 @@
     $purchasePriceLabel = 'Prix d’achat';
 
     if ($isPurchased) {
-        $isAdminGift = (bool) ($purchase->is_admin_gift ?? false);
+        $isAdminGift = (bool) ($purchase->is_admin_gift ?? false) || (float) $purchase->amount <= 0;
         $displayPrice = $isAdminGift ? $package->price : $purchase->amount;
         $purchasePriceLabel = $isAdminGift ? 'Valeur du produit offert' : 'Prix d’achat';
         $displayDailyIncome = (float) $purchase->daily_income;
