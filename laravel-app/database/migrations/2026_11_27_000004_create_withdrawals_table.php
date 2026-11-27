@@ -17,7 +17,7 @@ return new class extends Migration
             $table->text('account_info')->nullable();
             $table->string('number')->nullable();
             $table->decimal('amount', 20, 2)->default(0);
-            $table->string('currency', 8)->default('NGN');
+            $table->string('currency', 8)->default('FCFA');
             $table->decimal('charge', 20, 2)->default(0);
             $table->string('oid')->nullable()->index();
             $table->decimal('final_amount', 20, 2)->default(0);

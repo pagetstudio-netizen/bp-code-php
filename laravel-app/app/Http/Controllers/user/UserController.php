@@ -11,6 +11,7 @@ use App\Models\Package;
 use App\Models\PaymentMethod;
 use App\Models\PaymentCountry;
 use App\Models\Purchase;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\UserLedger;
 use App\Models\Withdrawal;
@@ -518,7 +519,7 @@ class UserController extends Controller
             return back()->with('error', 'Ce moyen de paiement n’est pas disponible pour le pays de votre compte.');
         }
 
-        $amount = round((float) fcfa_to_usd($data['amount']), 2);
+        $amount = round((float) $data['amount'], 4);
         if (
             $amount <= 0
             || ($method->minimum_recharge > 0 && $amount < (float) $method->minimum_recharge)
@@ -559,7 +560,7 @@ class UserController extends Controller
             return redirect()->back()->with('message', 'Incorrect Deposit');
         }
 
-        $amount = fcfa_to_usd($request->input('amount'));
+        $amount = round((float) $request->input('amount'), 4);
         $user_id = \auth()->id();
         $model = new Deposit();
         $model->user_id = $user_id;
@@ -743,7 +744,11 @@ class UserController extends Controller
 
     public function service()
     {
-        return view('app.main.service');
+        $setting = Setting::query()->first();
+        $telegramSupportUrl = $setting?->telegram;
+        $telegramChannelUrl = $setting?->channel;
+
+        return view('app.main.service', compact('telegramSupportUrl', 'telegramChannelUrl'));
     }
     public function add_bank()
     {

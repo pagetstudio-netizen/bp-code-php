@@ -41,7 +41,7 @@ class AdminCatalogController extends Controller
             'reason' => ['required', 'string', 'max:1000'],
         ]);
 
-        $price = fcfa_to_usd((float) $data['price']);
+        $price = round((float) $data['price'], 4);
         if ($this->hasDuplicateDisplayedPrice($price)) {
             return back()->withErrors([
                 'price' => 'Un autre produit affiche déjà ce prix en FCFA.',
@@ -86,7 +86,7 @@ class AdminCatalogController extends Controller
         ]);
 
         $product = Package::findOrFail($package);
-        $price = fcfa_to_usd((float) $data['price']);
+        $price = round((float) $data['price'], 4);
         if ($this->hasDuplicateDisplayedPrice($price, $product->id)) {
             return back()->withErrors([
                 'price' => 'Un autre produit affiche déjà ce prix en FCFA.',
@@ -143,12 +143,12 @@ class AdminCatalogController extends Controller
 
     private function hasDuplicateDisplayedPrice(float $price, ?int $exceptId = null): bool
     {
-        $displayPrice = (int) round(usd_to_fcfa($price));
+        $displayPrice = (int) round($price);
 
         return Package::query()
             ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
             ->get(['price'])
-            ->contains(fn ($package) => (int) round(usd_to_fcfa((float) $package->price)) === $displayPrice);
+            ->contains(fn ($package) => (int) round((float) $package->price) === $displayPrice);
     }
 
     public function paymentMethods()
@@ -278,7 +278,7 @@ class AdminCatalogController extends Controller
         $bonus->counter = 0;
         $bonus->set_service_counter = $data['set_service_counter'];
         $bonus->code = $data['code'];
-        $bonus->amount = fcfa_to_usd((float) $data['amount']);
+        $bonus->amount = round((float) $data['amount'], 4);
         $bonus->status = $data['status'] ?? 'inactive';
         $bonus->save();
 
@@ -345,11 +345,11 @@ class AdminCatalogController extends Controller
         }
         $method->status = $data['status'];
         $method->number = $data['number'] ?? '';
-        $method->minimum_recharge = fcfa_to_usd((float) ($data['minimum_recharge'] ?? 0));
-        $method->maximum_recharge = fcfa_to_usd((float) ($data['maximum_recharge'] ?? 0));
+        $method->minimum_recharge = round((float) ($data['minimum_recharge'] ?? 0), 4);
+        $method->maximum_recharge = round((float) ($data['maximum_recharge'] ?? 0), 4);
         $method->recharge_charge = $data['recharge_charge'] ?? 0;
-        $method->minimum_withdraw = fcfa_to_usd((float) ($data['minimum_withdraw'] ?? 0));
-        $method->maximum_withdraw = fcfa_to_usd((float) ($data['maximum_withdraw'] ?? 0));
+        $method->minimum_withdraw = round((float) ($data['minimum_withdraw'] ?? 0), 4);
+        $method->maximum_withdraw = round((float) ($data['maximum_withdraw'] ?? 0), 4);
         $method->withdraw_charge = $data['withdraw_charge'] ?? 0;
         $method->photo = $method->photo ?: '';
     }

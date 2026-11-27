@@ -23,8 +23,8 @@ test('product catalog seeder upgrades the six offers and adds G and H idempotent
     $packages = DB::table('packages')->orderBy('name')->get()->keyBy('name');
 
     expect($packages)->toHaveCount(8)
-        ->and($packages->get('Revenus de produits A')->price)->toEqual(5.0)
-        ->and($packages->get('Revenus de produits A')->commission_with_avg_amount)->toEqual(12.5)
+        ->and($packages->get('Revenus de produits A')->price)->toEqual(3000.0)
+        ->and($packages->get('Revenus de produits A')->commission_with_avg_amount)->toEqual(7500.0)
         ->and($packages->get('Revenus de produits A')->validity)->toBe('180')
         ->and($packages->every(fn ($package) => (string) $package->validity === '180'))->toBeTrue()
         ->and($packages->get('Revenus de produits B')->price)->toEqual(21.0)
@@ -34,9 +34,9 @@ test('product catalog seeder upgrades the six offers and adds G and H idempotent
             '/public/upload/package/revenus-produits-d.jpeg',
             '/public/upload/package/revenus-produits-e.jpeg',
         ], true)))->toBeTrue()
-        ->and((int) round((float) $packages->get('Revenus de produits G')->price * 600))->toBe(220000)
+        ->and((int) round((float) $packages->get('Revenus de produits G')->price))->toBe(220000)
         ->and($packages->get('Revenus de produits G')->commission_with_avg_amount)->toEqual($packages->get('Revenus de produits F')->commission_with_avg_amount)
-        ->and((int) round((float) $packages->get('Revenus de produits H')->price * 600))->toBe(350000)
+        ->and((int) round((float) $packages->get('Revenus de produits H')->price))->toBe(350000)
         ->and($packages->get('Revenus de produits H')->commission_with_avg_amount)->toEqual($packages->get('Revenus de produits F')->commission_with_avg_amount)
-        ->and($packages->pluck('price')->map(fn ($price) => (int) round((float) $price * 600))->unique()->count())->toBe(8);
+        ->and($packages->pluck('price')->map(fn ($price) => (int) round((float) $price))->unique()->count())->toBe(8);
 });

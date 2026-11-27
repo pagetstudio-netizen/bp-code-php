@@ -81,7 +81,7 @@
                                         <label for="price">Prix du produit (FCFA)</label>
                                         <input type="number" class="form-control is-valid"
                                                name="price" id="price"
-                                               placeholder="Prix en FCFA" value="{{old('price', $data ? number_format(usd_to_fcfa((float)$data->price),0,'.','') : '')}}" required>
+                                               placeholder="Prix en FCFA" value="{{old('price', $data ? number_format((float)$data->price,0,'.','') : '')}}" required>
                                         <div class="valid-feedback">
                                             <i class="bx bx-radio-circle"></i>
                                             Note: This is filed is required
@@ -103,7 +103,7 @@
                                         <label for="commission_with_avg_amount">Gain total du cycle (FCFA)</label>
                                         <input type="number" class="form-control is-valid"
                                                name="commission_with_avg_amount" id="commission_with_avg_amount"
-                                               placeholder="Montant en FCFA" value="{{old('commission_with_avg_amount', $data ? number_format(usd_to_fcfa(\App\Support\ProductEarnings::cycleTotal((float)$data->commission_with_avg_amount)),0,'.','') : '')}}" required>
+                                               placeholder="Montant en FCFA" value="{{old('commission_with_avg_amount', $data ? number_format(\App\Support\ProductEarnings::cycleTotal((float)$data->commission_with_avg_amount),0,'.','') : '')}}" required>
                                         <div class="valid-feedback">
                                             <i class="bx bx-radio-circle"></i>
                                             Note: This is filed is required

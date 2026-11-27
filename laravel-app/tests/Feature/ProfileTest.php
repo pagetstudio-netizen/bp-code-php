@@ -108,8 +108,10 @@ test('account card shows referral commission and only credited product income wi
         ->assertSee('Revenu total')
         ->assertDontSee('Revenu total prévu')
         ->assertDontSee('Somme estimée des gains sur les cycles complets des produits, pas le montant déjà crédité.')
-        ->assertSee('900 FCFA')
-        ->assertSee('3 750 FCFA')
+        ->assertSee('6 FCFA')
+        ->assertSee('2 FCFA')
+        ->assertSee('9 000 FCFA')
+        ->assertDontSee('3 750 FCFA')
         ->assertDontSee('12 000 FCFA')
         ->assertSee('href="/user/recharge"', false)
         ->assertSee('href="/withdraw"', false);

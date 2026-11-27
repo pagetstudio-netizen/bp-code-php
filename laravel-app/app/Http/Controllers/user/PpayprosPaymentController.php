@@ -64,9 +64,9 @@ class PpayprosPaymentController extends Controller
 
         $amountFcfa = (int) $request->input('amount');
         $amountMinor = PpayprosClient::amountToMinorUnits($amountFcfa);
-        $internalAmount = round(fcfa_to_usd($amountFcfa), 2);
+        $storedAmountFcfa = $amountFcfa;
 
-        if ($amountMinor < 1 || $internalAmount <= 0) {
+        if ($amountMinor < 1 || $storedAmountFcfa <= 0) {
             return redirect()->back()->with('error', 'Le montant du dépôt est invalide.');
         }
 
@@ -78,8 +78,8 @@ class PpayprosPaymentController extends Controller
         $deposit->order_id = $merchantOrderNo;
         $deposit->transaction_id = $merchantOrderNo;
         $deposit->number = $phone;
-        $deposit->amount = $internalAmount;
-        $deposit->final_amount = $internalAmount;
+        $deposit->amount = $storedAmountFcfa;
+        $deposit->final_amount = $storedAmountFcfa;
         $deposit->date = now()->format('d-m-Y H:i:s');
         $deposit->status = 'pending';
         $deposit->provider = 'ppaypros';

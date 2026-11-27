@@ -36,7 +36,7 @@ if (! function_exists('admin')) {
 if (! function_exists('price')) {
     function price($price)
     {
-        return format_fcfa(usd_to_fcfa($price));
+        return format_fcfa($price);
     }
 }
 
@@ -51,27 +51,6 @@ if (! function_exists('currency')) {
     function currency()
     {
         return config('currency.display_code', 'FCFA');
-    }
-}
-
-if (! function_exists('currency_rate')) {
-    function currency_rate()
-    {
-        return (float) config('currency.usd_to_fcfa', 600);
-    }
-}
-
-if (! function_exists('usd_to_fcfa')) {
-    function usd_to_fcfa($amount)
-    {
-        return (float) $amount * currency_rate();
-    }
-}
-
-if (! function_exists('fcfa_to_usd')) {
-    function fcfa_to_usd($amount)
-    {
-        return (float) $amount / currency_rate();
     }
 }
 
@@ -313,7 +292,7 @@ if(! function_exists('registration_bonus')){
     {
         $amount = \App\Models\Setting::query()->value('registration_bonus');
 
-        return is_numeric($amount) ? max(0, (float) $amount) : fcfa_to_usd(800);
+        return is_numeric($amount) ? max(0, (float) $amount) : 800;
     }
 }
 if(! function_exists('registration_reword')){

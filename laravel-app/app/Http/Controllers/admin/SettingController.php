@@ -50,7 +50,7 @@ class SettingController extends Controller
             'total_member_register_reword' => ['required', 'integer', 'min:0', 'max:1000000'],
             'minimum_recharge' => ['required', 'numeric', 'min:0', 'max:1000000000'],
             'maximum_recharge' => ['required', 'numeric', 'min:0', 'max:1000000000'],
-            'channel' => ['nullable', 'string', 'max:255'],
+            'channel' => ['nullable', 'url', 'max:255'],
             'telegram' => ['nullable', 'url', 'max:255'],
         ]);
         if (
@@ -91,18 +91,18 @@ class SettingController extends Controller
         }
 
         $model->withdraw_charge = $data['withdraw_charge'];
-        $model->minimum_withdraw = fcfa_to_usd((float) $data['minimum_withdraw']);
-        $model->maximum_withdraw = fcfa_to_usd((float) $data['maximum_withdraw']);
+        $model->minimum_withdraw = round((float) $data['minimum_withdraw'], 4);
+        $model->maximum_withdraw = round((float) $data['maximum_withdraw'], 4);
         $model->w_time_status = $data['w_time_status'];
         $model->withdrawal_start_time = $data['withdrawal_start_time'];
         $model->withdrawal_end_time = $data['withdrawal_end_time'];
         $model->withdrawal_daily_limit = $data['withdrawal_daily_limit'];
-        $model->checkin = fcfa_to_usd((float) $data['checkin']);
-        $model->registration_bonus = round(fcfa_to_usd((float) $data['registration_bonus']), 4);
-        $model->total_member_register_reword_amount = fcfa_to_usd((float) $data['total_member_register_reword_amount']);
+        $model->checkin = round((float) $data['checkin'], 4);
+        $model->registration_bonus = round((float) $data['registration_bonus'], 4);
+        $model->total_member_register_reword_amount = round((float) $data['total_member_register_reword_amount'], 4);
         $model->total_member_register_reword = $data['total_member_register_reword'];
-        $model->minimum_recharge = fcfa_to_usd((float) $data['minimum_recharge']);
-        $model->maximum_recharge = fcfa_to_usd((float) $data['maximum_recharge']);
+        $model->minimum_recharge = round((float) $data['minimum_recharge'], 4);
+        $model->maximum_recharge = round((float) $data['maximum_recharge'], 4);
 
         $model->channel = $data['channel'] ?? null;
         $model->telegram = $data['telegram'] ?? null;

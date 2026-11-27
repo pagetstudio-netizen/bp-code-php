@@ -23,7 +23,7 @@ function createWithdrawalRulesSetting(array $overrides = []): Setting
         'withdrawal_end_time' => '17:00',
         'withdrawal_daily_limit' => 1,
         'minimum_withdraw' => 0,
-        'maximum_withdraw' => 1000,
+        'maximum_withdraw' => 600000,
         'withdraw_charge' => 0,
     ], $overrides);
 
@@ -49,7 +49,7 @@ function createWithdrawalEligibleUser(array $overrides = []): User
         'gateway_method' => 'tg_flooz',
         'gateway_address' => '90123456',
         'bank_name' => 'Flooz',
-        'balance' => 20,
+        'balance' => 20000,
         'income' => 0,
     ], $overrides));
 
@@ -66,7 +66,7 @@ function createWithdrawalEligibleUser(array $overrides = []): User
 
 test('withdrawals use the available balance and the page shows current admin rules', function () {
     createWithdrawalRulesSetting([
-        'minimum_withdraw' => 5,
+        'minimum_withdraw' => 3000,
         'withdraw_charge' => 2.5,
     ]);
     $this->seed(PackageCatalogSeeder::class);
@@ -77,7 +77,7 @@ test('withdrawals use the available balance and the page shows current admin rul
         ->get(route('user.withdraw'))
         ->assertOk()
         ->assertSee('Solde disponible')
-        ->assertSee(price(20), false)
+        ->assertSee(price(20000), false)
         ->assertSee('Retraits disponibles de 11h00 à 17h00 (heure du Togo).')
         ->assertSee('1 retrait maximum par jour.')
         ->assertSee('Montant minimum : 3 000 FCFA.')
@@ -90,17 +90,17 @@ test('withdrawals use the available balance and the page shows current admin rul
         ->assertSessionHas('success', 'Votre retrait a été effectué avec succès.');
 
     $withdrawal = Withdrawal::query()->where('user_id', $user->id)->firstOrFail();
-    expect((float) $user->fresh()->balance)->toBe(15.0)
+    expect((float) $user->fresh()->balance)->toBe(17000.0)
         ->and((float) $user->fresh()->income)->toBe(0.0)
         ->and($withdrawal->payment_method_id)->toBeNull()
         ->and($withdrawal->method_name)->toBe('Flooz')
-        ->and((float) $withdrawal->charge)->toBe(0.13);
+        ->and((float) $withdrawal->charge)->toBe(75.0);
 
     $this->get(route('withdraw.history'))
         ->assertOk()
         ->assertSee('Historique des retraits')
         ->assertSee('En attente')
-        ->assertSee(price(5), false);
+        ->assertSee(price(3000), false);
 });
 
 test('withdrawal requests outside the configured hours are refused', function () {
@@ -114,7 +114,7 @@ test('withdrawal requests outside the configured hours are refused', function ()
         ->assertRedirect()
         ->assertSessionHas('error', 'Les retraits sont disponibles de 11:00 à 17:00 (heure du Togo).');
 
-    expect((float) $user->fresh()->balance)->toBe(20.0)
+    expect((float) $user->fresh()->balance)->toBe(20000.0)
         ->and(Withdrawal::query()->where('user_id', $user->id)->count())->toBe(0);
 });
 
@@ -138,7 +138,7 @@ test('the daily withdrawal limit includes a request already submitted that day',
         ->assertRedirect()
         ->assertSessionHas('error', 'Une seule demande de retrait est autorisée par jour.');
 
-    expect((float) $user->fresh()->balance)->toBe(20.0)
+    expect((float) $user->fresh()->balance)->toBe(20000.0)
         ->and(Withdrawal::query()->where('user_id', $user->id)->count())->toBe(1);
 });
 
@@ -182,6 +182,6 @@ test('Benin withdrawal requests use the one-hour-ahead schedule for enforcement'
             'Les retraits sont disponibles de 12:00 à 18:00 (heure du Bénin).'
         );
 
-    expect((float) $user->fresh()->balance)->toBe(20.0)
+    expect((float) $user->fresh()->balance)->toBe(20000.0)
         ->and(Withdrawal::query()->where('user_id', $user->id)->count())->toBe(0);
 });

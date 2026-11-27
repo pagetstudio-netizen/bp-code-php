@@ -81,7 +81,7 @@ test('the purchased-products tab omits the daily-credit notice', function () {
         ->assertSee('Gains journaliers')
         ->assertSee('Cycle')
         ->assertSee('Revenu crédité')
-        ->assertSee('3 780 FCFA')
+        ->assertSee('6 FCFA')
         ->assertSee('Jours restants')
         ->assertSee('Date et heure d’achat')
         ->assertSee($purchase->created_at->format('d/m/Y à H:i'));
@@ -184,7 +184,7 @@ test('a product purchased today shows the full cycle days remaining', function (
 test('a user can buy the same product repeatedly while they have enough balance', function () {
     $this->seed(PackageCatalogSeeder::class);
     $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
-    $user = User::factory()->create(['balance' => 10]);
+    $user = User::factory()->create(['balance' => 6000]);
     $purchaseTime = Carbon::parse('2026-11-27 12:34:56');
     Carbon::setTestNow($purchaseTime);
 
@@ -200,7 +200,7 @@ test('a user can buy the same product repeatedly while they have enough balance'
 
     expect(Purchase::query()->where('user_id', $user->id)->where('package_id', $package->id)->count())->toBe(2)
         ->and((float) $user->fresh()->balance)->toBe(0.0)
-        ->and(Purchase::query()->where('user_id', $user->id)->where('package_id', $package->id)->pluck('total_income_snapshot')->map(fn ($total) => (float) $total)->all())->toBe([25.0, 25.0]);
+        ->and(Purchase::query()->where('user_id', $user->id)->where('package_id', $package->id)->pluck('total_income_snapshot')->map(fn ($total) => (float) $total)->all())->toBe([15000.0, 15000.0]);
 
     $purchases = Purchase::query()->where('user_id', $user->id)->where('package_id', $package->id)->get();
     foreach ($purchases as $purchase) {

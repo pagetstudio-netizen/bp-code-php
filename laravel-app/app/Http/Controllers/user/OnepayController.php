@@ -41,7 +41,6 @@ class OnepayController extends Controller
             return redirect()->route('user.recharge')->with('error', $this->minimumRechargeMessage());
         }
 
-        $amount = fcfa_to_usd($amount);
         $payment_method = $this->methodsForCurrentCountry('deposit')
             ->where('name', $payment_method)
             ->inRandomOrder()
@@ -63,7 +62,7 @@ class OnepayController extends Controller
         ]);
 
         $amount = round((float) $data['amount'], 2);
-        $minimumAmount = (float) fcfa_to_usd((int) config('currency.minimum_recharge_fcfa', 3000));
+        $minimumAmount = (float) config('currency.minimum_recharge_fcfa', 3000);
         if ($amount < $minimumAmount) {
             return back()->with('error', $this->minimumRechargeMessage());
         }
@@ -163,7 +162,7 @@ class OnepayController extends Controller
             return back()->with('error', 'Ce moyen de paiement n’est pas disponible pour le pays de votre compte.');
         }
         $amount = round((float) $data['amount'], 2);
-        $minimumAmount = (float) fcfa_to_usd((int) config('currency.minimum_recharge_fcfa', 3000));
+        $minimumAmount = (float) config('currency.minimum_recharge_fcfa', 3000);
         if ($amount < $minimumAmount) {
             return $this->minimumRechargeMessage();
         }

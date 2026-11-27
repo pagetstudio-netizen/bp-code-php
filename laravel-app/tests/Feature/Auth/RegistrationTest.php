@@ -21,7 +21,7 @@ test('registration link pre-fills only its supplied invitation code', function (
         ->assertSee('name="ref_by" value="INVITER001"', false);
 });
 
-test('new users receive the default signup bonus and it is recorded', function () {
+test('new users receive the FCFA signup bonus and it is recorded', function () {
     User::factory()->create(['ref_id' => 'INVITER001']);
 
     $response = $this->post('/register', [
@@ -38,15 +38,15 @@ test('new users receive the default signup bonus and it is recorded', function (
     $this->assertDatabaseHas('users', [
         'phone' => '90123456',
         'type' => 'user',
-        'balance' => 1.3333,
-        'register_bonus' => 1.3333,
+        'balance' => 800,
+        'register_bonus' => 800,
     ]);
 
     $user = User::query()->where('phone', '90123456')->firstOrFail();
     expect($user->ref_by)->toBe('INVITER001')
-        ->and((float) BonusLedger::query()->where('user_id', $user->id)->value('amount'))->toBe(1.3333)
+        ->and((float) BonusLedger::query()->where('user_id', $user->id)->value('amount'))->toBe(800.0)
         ->and(BonusLedger::query()->where('user_id', $user->id)->value('bonus_code'))->toBe('REGISTRATION')
-        ->and((float) UserLedger::query()->where('user_id', $user->id)->where('reason', 'registration_bonus')->value('credit'))->toBe(1.3333);
+        ->and((float) UserLedger::query()->where('user_id', $user->id)->where('reason', 'registration_bonus')->value('credit'))->toBe(800.0);
 });
 
 test('new users receive the signup bonus configured by the administrator', function () {
@@ -57,7 +57,7 @@ test('new users receive the signup bonus configured by the administrator', funct
     $setting->favicon = 'favicon.png';
     $setting->site_name = 'Test';
     $setting->site_title = 'Test';
-    $setting->registration_bonus = 2.25;
+    $setting->registration_bonus = 2250;
     $setting->save();
 
     $this->post('/register', [
@@ -68,9 +68,9 @@ test('new users receive the signup bonus configured by the administrator', funct
     ])->assertRedirect(RouteServiceProvider::HOME);
 
     $user = User::query()->where('phone', '91112223')->firstOrFail();
-    expect((float) $user->balance)->toBe(2.25)
-        ->and((float) $user->register_bonus)->toBe(2.25)
-        ->and((float) UserLedger::query()->where('user_id', $user->id)->where('reason', 'registration_bonus')->value('credit'))->toBe(2.25);
+    expect((float) $user->balance)->toBe(2250.0)
+        ->and((float) $user->register_bonus)->toBe(2250.0)
+        ->and((float) UserLedger::query()->where('user_id', $user->id)->where('reason', 'registration_bonus')->value('credit'))->toBe(2250.0);
 });
 
 test('registration succeeds without an invitation code', function () {

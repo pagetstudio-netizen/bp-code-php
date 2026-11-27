@@ -12,7 +12,7 @@
             'withdrawal_end_time' => '17:00',
             'withdrawal_daily_limit' => 1,
             'checkin' => 0,
-            'registration_bonus' => fcfa_to_usd(800),
+            'registration_bonus' => 800,
             'telegram' => '',
             'channel' => '',
             'total_member_register_reword' => 0,
@@ -21,7 +21,7 @@
         $settingValue = fn ($key) => old($key, data_get($data, $key, $settingDefaults[$key] ?? ''));
         $settingMoneyValue = fn ($key) => old(
             $key,
-            number_format(usd_to_fcfa((float) data_get($data, $key, $settingDefaults[$key] ?? 0)), 0, '.', '')
+            number_format((float) data_get($data, $key, $settingDefaults[$key] ?? 0), 0, '.', '')
         );
         $commissionValue = fn ($key, $default) => old($key, data_get($rebate, $key, $default));
     @endphp
@@ -229,26 +229,24 @@
                                             </div>
 
                                             <div class="col-sm-6">
-                                                <label for="telegram">telegram</label>
-                                                <input type="text" class="form-control is-valid"
+                                                <label for="telegram">Lien du support Telegram</label>
+                                                <input type="url" class="form-control is-valid"
                                                        name="telegram" id="telegram"
-                                                       placeholder="telegram"
+                                                       placeholder="https://t.me/nom_du_support"
                                                         value="{{$settingValue('telegram')}}">
                                                 <div class="valid-feedback">
-                                                    <i class="bx bx-radio-circle"></i>
-                                                    Note: This is filed is optional
+                                                    Lien facultatif utilisé pour contacter l’assistance.
                                                 </div>
                                             </div>
 
                                             <div class="col-sm-6">
-                                                <label for="channel">channel</label>
-                                                <input type="text" class="form-control is-valid"
+                                                <label for="channel">Lien de la chaîne Telegram</label>
+                                                <input type="url" class="form-control is-valid"
                                                        name="channel" id="channel"
-                                                       placeholder="channel"
+                                                       placeholder="https://t.me/nom_de_la_chaine"
                                                         value="{{$settingValue('channel')}}">
                                                 <div class="valid-feedback">
-                                                    <i class="bx bx-radio-circle"></i>
-                                                    Note: This is filed is optional
+                                                    Lien facultatif affiché pour suivre la chaîne.
                                                 </div>
                                             </div>
 

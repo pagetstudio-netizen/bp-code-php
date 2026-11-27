@@ -34,8 +34,8 @@ function pendingPpayprosDeposit(User $user): Deposit
     $deposit->order_id = $reference;
     $deposit->transaction_id = $reference;
     $deposit->number = '90123456';
-    $deposit->amount = '5.00';
-    $deposit->final_amount = 5;
+    $deposit->amount = '3000.00';
+    $deposit->final_amount = 3000;
     $deposit->date = now()->format('d-m-Y H:i:s');
     $deposit->status = 'pending';
     $deposit->provider = 'ppaypros';
@@ -244,7 +244,7 @@ test('admin can query a pending PPayPros deposit and credit it only after provid
     expect($deposit->fresh()->status)->toBe('approved')
         ->and($deposit->fresh()->provider_status)->toBe('paid')
         ->and($deposit->fresh()->transaction_id)->toBe('P202611270000123456')
-        ->and((float) $user->fresh()->balance)->toBe(5.0)
+        ->and((float) $user->fresh()->balance)->toBe(3000.0)
         ->and(UserLedger::query()->where('user_id', $user->id)->where('reason', 'payment_approved')->count())->toBe(1);
 
     Http::assertSent(fn (HttpRequest $request) => str_ends_with($request->url(), '/api/pay/query')
@@ -286,7 +286,7 @@ test('admin can check a timed-out PPayPros deposit and credit it if the provider
 
     expect($deposit->fresh()->status)->toBe('approved')
         ->and($deposit->fresh()->provider_status)->toBe('paid')
-        ->and((float) $user->fresh()->balance)->toBe(5.0)
+        ->and((float) $user->fresh()->balance)->toBe(3000.0)
         ->and(UserLedger::query()->where('user_id', $user->id)->where('reason', 'payment_approved')->count())->toBe(1);
 });
 
@@ -391,8 +391,8 @@ test('admin can manually approve a failed non-provider deposit after review', fu
     $deposit->order_id = 'MANUAL-FAILED-' . uniqid();
     $deposit->transaction_id = $deposit->order_id;
     $deposit->number = '90123456';
-    $deposit->amount = '5.00';
-    $deposit->final_amount = 5;
+    $deposit->amount = '3000.00';
+    $deposit->final_amount = 3000;
     $deposit->date = now()->format('d-m-Y H:i:s');
     $deposit->status = 'failed';
     $deposit->save();
@@ -405,7 +405,7 @@ test('admin can manually approve a failed non-provider deposit after review', fu
         ->assertSessionHas('success');
 
     expect($deposit->fresh()->status)->toBe('approved')
-        ->and((float) $user->fresh()->balance)->toBe(5.0)
+        ->and((float) $user->fresh()->balance)->toBe(3000.0)
         ->and(UserLedger::query()->where('user_id', $user->id)->where('reason', 'payment_approved')->count())->toBe(1);
 });
 
@@ -448,7 +448,7 @@ test('admin can manually approve a PPayPros deposit while the provider is still 
 
     expect($deposit->fresh()->status)->toBe('approved')
         ->and($deposit->fresh()->provider_status)->toBe('processing')
-        ->and((float) $user->fresh()->balance)->toBe(5.0)
+        ->and((float) $user->fresh()->balance)->toBe(3000.0)
         ->and(UserLedger::query()->where('user_id', $user->id)->where('reason', 'payment_approved')->count())->toBe(1);
 
     $this->actingAs($admin, 'admin')
@@ -458,7 +458,7 @@ test('admin can manually approve a PPayPros deposit while the provider is still 
         ->assertRedirect()
         ->assertSessionHas('error');
 
-    expect((float) $user->fresh()->balance)->toBe(5.0)
+    expect((float) $user->fresh()->balance)->toBe(3000.0)
         ->and(UserLedger::query()->where('user_id', $user->id)->where('reason', 'payment_approved')->count())->toBe(1);
 });
 

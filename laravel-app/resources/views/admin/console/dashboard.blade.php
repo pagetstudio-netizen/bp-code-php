@@ -4,7 +4,7 @@
     @include('admin.console._styles')
 
     @php
-        $money = fn ($amount) => number_format(usd_to_fcfa((float) $amount), 0, ',', ' ') . ' F';
+        $money = fn ($amount) => number_format((float) $amount, 0, ',', ' ') . ' FCFA';
         $overviewCards = [
             [
                 'title' => 'Utilisateurs totaux',

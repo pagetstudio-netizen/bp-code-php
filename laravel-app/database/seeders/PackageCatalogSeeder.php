@@ -17,9 +17,9 @@ class PackageCatalogSeeder extends Seeder
                     'legacy_name' => 'SkyNest Technologies',
                     'name' => 'Revenus de produits A',
                     'photo' => '/public/upload/package/revenus-produits-a.jpeg',
-                    'price' => 5,
+                    'price' => 3000,
                     'validity' => '180',
-                    'commission_with_avg_amount' => 12.5,
+                    'commission_with_avg_amount' => 7500,
                     'category' => 'product',
                 ],
                 [
@@ -27,9 +27,9 @@ class PackageCatalogSeeder extends Seeder
                     'legacy_name' => 'GreenWave Solutions',
                     'name' => 'Revenus de produits B',
                     'photo' => '/public/upload/package/revenus-produits-d.jpeg',
-                    'price' => 20,
+                    'price' => 12000,
                     'validity' => '180',
-                    'commission_with_avg_amount' => 50,
+                    'commission_with_avg_amount' => 30000,
                     'category' => 'product',
                 ],
                 [
@@ -37,9 +37,9 @@ class PackageCatalogSeeder extends Seeder
                     'legacy_name' => 'Quantum Nexus',
                     'name' => 'Revenus de produits C',
                     'photo' => '/public/upload/package/revenus-produits-e.jpeg',
-                    'price' => 50,
+                    'price' => 30000,
                     'validity' => '180',
-                    'commission_with_avg_amount' => 100,
+                    'commission_with_avg_amount' => 60000,
                     'category' => 'product',
                 ],
                 [
@@ -47,9 +47,9 @@ class PackageCatalogSeeder extends Seeder
                     'legacy_name' => 'AeroVista Dynamics',
                     'name' => 'Revenus de produits D',
                     'photo' => '/public/upload/package/revenus-produits-d.jpeg',
-                    'price' => 150,
+                    'price' => 90000,
                     'validity' => '180',
-                    'commission_with_avg_amount' => 200,
+                    'commission_with_avg_amount' => 120000,
                     'category' => 'product',
                 ],
                 [
@@ -57,9 +57,9 @@ class PackageCatalogSeeder extends Seeder
                     'legacy_name' => 'BlueOcean Ventures',
                     'name' => 'Revenus de produits E',
                     'photo' => '/public/upload/package/revenus-produits-e.jpeg',
-                    'price' => 200,
+                    'price' => 120000,
                     'validity' => '180',
-                    'commission_with_avg_amount' => 220,
+                    'commission_with_avg_amount' => 132000,
                     'category' => 'product',
                 ],
                 [
@@ -67,9 +67,9 @@ class PackageCatalogSeeder extends Seeder
                     'legacy_name' => 'SolarEdge Power',
                     'name' => 'Revenus de produits F',
                     'photo' => '/public/upload/package/revenus-produits-a.jpeg',
-                    'price' => 300,
+                    'price' => 180000,
                     'validity' => '180',
-                    'commission_with_avg_amount' => 550,
+                    'commission_with_avg_amount' => 330000,
                     'category' => 'product',
                 ],
             ];
@@ -135,7 +135,7 @@ class PackageCatalogSeeder extends Seeder
 
             foreach ($pricesInFcfa as $letter => $priceInFcfa) {
                 $name = "Revenus de produits {$letter}";
-                $price = fcfa_to_usd($priceInFcfa);
+                $price = $priceInFcfa;
                 $photo = $letter === 'G'
                     ? '/public/upload/package/revenus-produits-d.jpeg'
                     : '/public/upload/package/revenus-produits-e.jpeg';

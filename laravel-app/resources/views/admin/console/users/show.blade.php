@@ -62,7 +62,7 @@
                 <h4>Modifier le solde</h4>
                 <p>Le montant remplace le solde principal. Chaque différence est inscrite au journal du compte.</p>
                 <form method="POST" action="{{ route('admin.console.users.balance',$user->id) }}" onsubmit="return confirm('Confirmer la mise à jour du solde ?')">@csrf
-                    <div class="form-group"><label class="console-form-label" for="account-balance">Nouveau solde (FCFA)</label><input id="account-balance" name="balance" type="number" min="0" max="1000000000" step="1" class="form-control" value="{{ old('balance', number_format(usd_to_fcfa((float)($user->balance ?? 0)),0,'.','')) }}" required></div>
+                    <div class="form-group"><label class="console-form-label" for="account-balance">Nouveau solde (FCFA)</label><input id="account-balance" name="balance" type="number" min="0" max="1000000000" step="1" class="form-control" value="{{ old('balance', number_format((float)($user->balance ?? 0),0,'.','')) }}" required></div>
                     <div class="form-group"><label class="console-form-label" for="balance-reason">Motif</label><textarea id="balance-reason" name="reason" class="form-control" minlength="8" maxlength="1000" required></textarea></div>
                     <button class="btn btn-primary" type="submit">Enregistrer le solde</button>
                 </form>

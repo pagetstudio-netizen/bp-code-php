@@ -456,7 +456,7 @@ class AdminConsoleController extends Controller
         DB::transaction(function () use ($user, $data) {
             $account = User::query()->lockForUpdate()->findOrFail($user);
             $oldBalance = round((float) ($account->balance ?? 0), 2);
-            $newBalance = round(fcfa_to_usd((float) $data['balance']), 2);
+            $newBalance = round((float) $data['balance'], 4);
             $difference = round($newBalance - $oldBalance, 2);
 
             if ($difference === 0.0) {
@@ -502,7 +502,7 @@ class AdminConsoleController extends Controller
 
         $reason = trim((string) ($data['reason'] ?? '')) ?: 'Récompense de promotion';
         $creditFcfa = filled($data['amount_fcfa'] ?? null) ? (int) $data['amount_fcfa'] : null;
-        $creditAmount = $creditFcfa !== null ? round((float) fcfa_to_usd($creditFcfa), 2) : null;
+        $creditAmount = $creditFcfa !== null ? (float) $creditFcfa : null;
         $markPromoters = $request->boolean('mark_promoters');
         $package = null;
         if (filled($data['product_id'] ?? null)) {

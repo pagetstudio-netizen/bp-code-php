@@ -7,7 +7,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $rate = max(1, (float) config('currency.usd_to_fcfa', 600));
+        // This migration runs before the one-time legacy money conversion.
+        $rate = 600;
 
         DB::table('settings')->update([
             'registration_bonus' => round(800 / $rate, 4),

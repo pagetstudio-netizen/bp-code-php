@@ -27,7 +27,8 @@ return new class extends Migration
             throw new RuntimeException("Unsupported database driver for reward precision migration: {$driver}");
         }
 
-        $rate = max(1, (float) config('currency.usd_to_fcfa', 600));
+        // This migration runs before the one-time legacy money conversion.
+        $rate = 600;
         DB::table('settings')
             ->where('registration_bonus', 0)
             ->update(['registration_bonus' => 800 / $rate]);

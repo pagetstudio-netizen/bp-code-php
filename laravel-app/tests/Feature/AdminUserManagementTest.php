@@ -65,7 +65,7 @@ test('admin can update country and the single displayed balance with an audit le
     $this->get(route('admin.console.users.show', $user->id))
         ->assertOk()
         ->assertSee('Nouveau solde (FCFA)')
-        ->assertSee('value="6000"', false);
+        ->assertSee('value="10"', false);
 
     $this->post(route('admin.console.users.country', $user->id), [
         'country' => 'CM',
@@ -78,8 +78,8 @@ test('admin can update country and the single displayed balance with an audit le
         'reason' => 'Correction autorisée',
     ])->assertRedirect();
 
-    expect((float) $user->fresh()->balance)->toBe(20.0)
-        ->and((float) UserLedger::query()->where('user_id', $user->id)->sum('credit'))->toBe(10.0)
+    expect((float) $user->fresh()->balance)->toBe(12000.0)
+        ->and((float) UserLedger::query()->where('user_id', $user->id)->sum('credit'))->toBe(11990.0)
         ->and(UserLedger::query()->where('user_id', $user->id)->value('reason'))->toBe('admin_balance_adjustment')
         ->and(UserLedger::query()->where('user_id', $user->id)->value('perticulation'))->toBe('Correction autorisée');
 

@@ -18,6 +18,6 @@ final class ProductEarnings
 
     public static function storedTotalFromFcfa(float $displayedFcfa): float
     {
-        return round(fcfa_to_usd($displayedFcfa) / self::MULTIPLIER, 2);
+        return round($displayedFcfa / self::MULTIPLIER, 4);
     }
 }

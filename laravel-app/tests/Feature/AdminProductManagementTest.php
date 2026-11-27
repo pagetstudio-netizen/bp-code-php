@@ -55,8 +55,8 @@ test('admin can create and edit products only in the single product category', f
     $editResponse->assertRedirect();
     expect($createdProduct->fresh()->category)->toBe('product')
         ->and($createdProduct->fresh()->name)->toBe('Produit modifié')
-        ->and((float) $createdProduct->fresh()->price)->toBe(20.0)
-        ->and((float) $createdProduct->fresh()->commission_with_avg_amount)->toBe(12.5);
+        ->and((float) $createdProduct->fresh()->price)->toBe(12000.0)
+        ->and((float) $createdProduct->fresh()->commission_with_avg_amount)->toBe(7500.0);
 
     $this->actingAs($admin, 'admin')
         ->get(route('admin.console.products.index'))
@@ -96,7 +96,7 @@ test('admin cannot create or edit products with the same displayed FCFA price', 
         ->assertSessionHasErrors('price');
 
     expect(Package::query()->count())->toBe(8)
-        ->and((float) $productB->fresh()->price)->toBe(20.0);
+        ->and((float) $productB->fresh()->price)->toBe(12000.0);
 });
 
 test('admin can delete a product that has no attached purchase history', function () {

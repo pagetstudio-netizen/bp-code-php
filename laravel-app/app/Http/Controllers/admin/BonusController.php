@@ -73,7 +73,7 @@ class BonusController extends Controller
         $model->bonus_name = $data['bonus_name'];
         $model->set_service_counter = $data['set_service_counter'];
         $model->code = $data['code'];
-        $model->amount = fcfa_to_usd((float) $data['amount']);
+        $model->amount = round((float) $data['amount'], 4);
         $model->save();
         return redirect()->route($this->route.'.index')->with('success', !empty($data['id']) ? 'Bonus Updated Successful.' : 'Bonus Created Successful.');
     }

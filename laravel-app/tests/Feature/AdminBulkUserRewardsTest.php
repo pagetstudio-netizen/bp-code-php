@@ -55,13 +55,13 @@ test('admin can credit, gift a product and mark multiple phone accounts as promo
     ])->assertRedirect(route('admin.console.users.index'))
         ->assertSessionHas('success');
 
-    expect((float) $first->fresh()->balance)->toBe(10.5)
-        ->and((float) $second->fresh()->balance)->toBe(4.5)
+    expect((float) $first->fresh()->balance)->toBe(310.0)
+        ->and((float) $second->fresh()->balance)->toBe(304.0)
         ->and((bool) $first->fresh()->is_promoter)->toBeTrue()
         ->and((bool) $second->fresh()->is_promoter)->toBeTrue()
         ->and(Purchase::query()->whereIn('user_id', [$first->id, $second->id])->where('is_admin_gift', true)->count())->toBe(2)
         ->and(UserLedger::query()->whereIn('user_id', [$first->id, $second->id])->where('reason', 'admin_bulk_reward_credit')->count())->toBe(2)
-        ->and((float) UserLedger::query()->where('user_id', $first->id)->where('reason', 'admin_bulk_reward_credit')->value('credit'))->toBe(0.5)
+        ->and((float) UserLedger::query()->where('user_id', $first->id)->where('reason', 'admin_bulk_reward_credit')->value('credit'))->toBe(300.0)
         ->and(UserLedger::query()->where('user_id', $first->id)->where('reason', 'admin_bulk_reward_credit')->value('perticulation'))->toBe('Récompense de promotion');
 });
 

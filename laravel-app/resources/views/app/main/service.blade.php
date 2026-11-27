@@ -55,8 +55,9 @@
      </div> 
     </div> 
    </div> 
-   <div class="help_card"> 
-    <a href="https://t.me/JayDinTech" class="flex_left"> 
+    @if ($telegramChannelUrl)
+    <div class="help_card">
+     <a href="{{ $telegramChannelUrl }}" class="flex_left" target="_blank" rel="noopener noreferrer">
      <div class="logo"> 
       <img src="/public/site/img/user/telegram.png"> 
      </div> 
@@ -65,8 +66,10 @@
       <p class="describe">Follow our official telegram channel for the latest news and discounts.</p> 
      </div> </a> 
    </div> 
+    @endif
+    @if ($telegramSupportUrl)
    <div class="help_card"> 
-    <a href="https://t.me/JayDinTech" class="flex_left"> 
+     <a href="{{ $telegramSupportUrl }}" class="flex_left" target="_blank" rel="noopener noreferrer">
      <div class="logo"> 
       <img src="/public/site/img/help/recharge.png"> 
      </div> 
@@ -75,9 +78,12 @@
       <p class="describe"> After successfully charging your account, if the balance has not been entered into your account, please provide it here and customer service personnel will assist you in handling it!</p> 
      </div> </a> 
    </div> 
+    @endif
   </div> 
   <!--	底部内容-开始	  --> 
-  <a href="https://t.me/JayDinTech" id="service"> <img src="/public/site/img/common/service.png" style="width: 40px;height: 40px"> </a> 
+   @if ($telegramSupportUrl)
+   <a href="{{ $telegramSupportUrl }}" id="service" target="_blank" rel="noopener noreferrer"> <img src="/public/site/img/common/service.png" style="width: 40px;height: 40px"> </a>
+   @endif
   <!--	底部内容-结束	  --> 
   <!-- body 末尾处引入 layui --> 
   <!-- --> 

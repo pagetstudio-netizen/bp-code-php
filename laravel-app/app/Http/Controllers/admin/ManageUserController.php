@@ -357,7 +357,7 @@ class ManageUserController extends Controller
 
         DB::transaction(function () use ($data) {
             $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
-            $amount = round(fcfa_to_usd((float) $data['balance']), 2);
+            $amount = round((float) $data['balance'], 4);
             $user->balance = round((float) $user->balance + $amount, 2);
             $user->save();
 
@@ -385,7 +385,7 @@ class ManageUserController extends Controller
 
         $sufficient = DB::transaction(function () use ($data) {
             $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
-            $amount = round(fcfa_to_usd((float) $data['balance']), 2);
+            $amount = round((float) $data['balance'], 4);
             if ($amount > (float) $user->balance) {
                 return false;
             }

@@ -56,7 +56,7 @@
                                         <label for="amount">Montant du cadeau (FCFA)</label>
                                         <input type="number" class="form-control is-valid"
                                                name="amount" id="amount"
-                                               placeholder="Montant en FCFA" value="{{old('amount', $data ? number_format(usd_to_fcfa((float)$data->amount),0,'.','') : '')}}" required>
+                                               placeholder="Montant en FCFA" value="{{old('amount', $data ? number_format((float)$data->amount,0,'.','') : '')}}" required>
                                         <div class="valid-feedback">
                                             <i class="bx bx-radio-circle"></i>
                                             Note: This is filed is required

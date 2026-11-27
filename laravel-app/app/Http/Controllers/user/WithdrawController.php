@@ -56,8 +56,8 @@ class WithdrawController extends Controller
                     'end_time' => $schedule['end_time'],
                     'timezone_label' => $schedule['timezone_label'],
                     'daily_limit' => max(1, (int) ($setting->withdrawal_daily_limit ?? 1)),
-                    'minimum_fcfa' => (int) round(usd_to_fcfa($minimumWithdraw)),
-                    'maximum_fcfa' => $maximumWithdraw > 0 ? (int) round(usd_to_fcfa($maximumWithdraw)) : 0,
+                    'minimum_fcfa' => (int) round($minimumWithdraw),
+                    'maximum_fcfa' => $maximumWithdraw > 0 ? (int) round($maximumWithdraw) : 0,
                     'fee_percent' => max(0, min(100, (float) ($setting->withdraw_charge ?? 0))),
                 ],
             ]);
@@ -95,7 +95,7 @@ class WithdrawController extends Controller
             return redirect()->back()->with('error', 'Les retraits sont temporairement indisponibles dans le pays de votre compte.');
         }
 
-        $amount = round((float) fcfa_to_usd($data['amount']), 2);
+        $amount = round((float) $data['amount'], 4);
         $setting = Setting::first();
         if (!$setting || ($setting->w_time_status ?? 'inactive') !== 'active') {
             return redirect()->back()->with('error', 'Service de retrait indisponible pour le moment.');

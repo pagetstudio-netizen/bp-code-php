@@ -62,7 +62,7 @@ class PpayprosWithdrawalController extends Controller
                 : 'L’opérateur de ce compte n’est plus disponible dans ce pays. Choisissez un autre moyen avant tout nouvel envoi.');
         }
 
-        $amountFcfa = (int) round(usd_to_fcfa((float) $withdrawal->final_amount));
+        $amountFcfa = (int) round((float) $withdrawal->final_amount);
         $amountMinor = PpayprosClient::amountToMinorUnits($amountFcfa);
         if ($amountMinor < 1) {
             return redirect()->back()->with('error', 'Le montant du retrait est invalide.');

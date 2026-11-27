@@ -51,7 +51,7 @@ class PackageController extends Controller
         ]);
 
         $existingId = $request->filled('id') ? (int) $request->id : null;
-        $price = fcfa_to_usd((float) $request->price);
+        $price = round((float) $request->price, 4);
         if ($this->hasDuplicateDisplayedPrice($price, $existingId)) {
             return back()->withErrors([
                 'price' => 'Un autre produit affiche déjà ce prix en FCFA.',
@@ -119,11 +119,11 @@ class PackageController extends Controller
 
     private function hasDuplicateDisplayedPrice(float $price, ?int $exceptId = null): bool
     {
-        $displayPrice = (int) round(usd_to_fcfa($price));
+        $displayPrice = (int) round($price);
 
         return Package::query()
             ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
             ->get(['price'])
-            ->contains(fn ($package) => (int) round(usd_to_fcfa((float) $package->price)) === $displayPrice);
+            ->contains(fn ($package) => (int) round((float) $package->price) === $displayPrice);
     }
 }

@@ -59,7 +59,7 @@
                                                     </div>
                                                 @endforeach
                                             </td>
-                                            <td>{{number_format($row->balance, 2)}}</td>
+                                            <td>{{price($row->balance)}}</td>
                                             <td>{{$row->status}}</td>
                                             <td>
                                                 @if($row->ban_unban == 'unban')

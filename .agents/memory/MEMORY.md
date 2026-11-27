@@ -5,3 +5,4 @@
 - [Withdrawal wallet accounting](withdrawal-wallet-accounting.md) — debit and refund the spendable `balance`, not the separate `income` field.
 - [Withdrawal schedule time zones](withdrawal-schedule-timezones.md) — configure hours in Togo/Côte d’Ivoire time; display and enforce Benin/Cameroon one hour ahead.
 - [Failed deposit recovery](failed-deposit-recovery.md) — admins may resolve nonterminal provider deposits; never override a provider-reported rejection.
+- [FCFA storage decision](fcfa-storage-decision.md) — store application money directly in FCFA; keep provider-specific minor units at the API boundary.

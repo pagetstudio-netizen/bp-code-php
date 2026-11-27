@@ -73,7 +73,7 @@
                                     </div>
 
                                     <div class="col-sm-6">
-                                        <label for="price">Minimum Investment</label>
+                                        <label for="price">Investissement minimum (FCFA)</label>
                                         <input type="number" class="form-control is-valid"
                                                name="minimum_invest" id="minimum_invest"
                                                placeholder="Minimum investment" value="{{$data ? $data->minimum_invest : ''}}" required>
@@ -95,7 +95,7 @@
                                     </div>
 
                                     <div class="col-sm-6">
-                                        <label for="commission">Fund return amount</label>
+                                        <label for="commission">Montant total du rendement (FCFA)</label>
                                         <input type="number" class="form-control is-valid"
                                                name="commission" id="commission"
                                                placeholder="Fund commission" value="{{$data ? $data->commission : ''}}" required>

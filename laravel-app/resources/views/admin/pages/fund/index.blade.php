@@ -246,8 +246,8 @@
                 @forelse($funds as $key => $row)
                     <tr>
                         <td>{{ $key + 1 }}</td><td>{{ $row->name }}</td>
-                        <td>{{ $row->minimum_invest }}</td><td>{{ $row->validity }} jours</td>
-                        <td>{{ $row->commission }}%</td><td>{{ $row->status }}</td>
+                        <td>{{ price($row->minimum_invest ?? $row->price ?? 0) }}</td><td>{{ $row->validity }} jours</td>
+                        <td>{{ price($row->commission ?? 0) }}</td><td>{{ $row->status }}</td>
                         <td>
                             <a href="{{ route('admin.fund.create', $row->id) }}" class="btn btn-warning btn-sm" aria-label="Modifier {{ $row->name }}"><i class="bx bx-pencil"></i></a>
                             <form method="POST" action="{{ route('admin.fund.delete', $row->id) }}" class="d-inline">
