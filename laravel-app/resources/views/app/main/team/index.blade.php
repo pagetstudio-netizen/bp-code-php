@@ -889,8 +889,10 @@
 
         .team-page__level-name {
             flex: 0 0 auto;
+            color: #ffffff;
             font-size: 17px;
             font-weight: 700;
+            white-space: nowrap;
         }
 
         .team-page__level-stats {

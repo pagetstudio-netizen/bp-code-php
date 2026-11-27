@@ -18,3 +18,17 @@ test('team tab uses a bounded mobile layout without forcing horizontal overflow'
         ->assertSee('grid-template-columns: 1fr;', false)
         ->assertSee('Votre code d’invitation');
 });
+
+test('team level names remain readable on colored level headers', function () {
+    $user = User::factory()->create(['ref_id' => 'TEAMHEADER001']);
+
+    $this->actingAs($user)
+        ->get(route('team'))
+        ->assertOk()
+        ->assertSee('Niveau 1')
+        ->assertSee('Niveau 2')
+        ->assertSee('Niveau 3')
+        ->assertSee('.team-page__level-name {', false)
+        ->assertSee('color: #ffffff;', false)
+        ->assertSee('white-space: nowrap;', false);
+});
