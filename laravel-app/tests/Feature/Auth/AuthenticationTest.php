@@ -34,3 +34,12 @@ test('users can not authenticate with invalid password', function () {
 
     $this->assertGuest();
 });
+
+test('users can log out through the post logout route', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->post(route('logout'));
+
+    $response->assertRedirect('/login');
+    $this->assertGuest();
+});

@@ -179,6 +179,17 @@
             color: #FF6F47;
             line-height: 30px;
         }
+        .logout button{
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            font-family: Arial, Arial;
+            font-weight: 700;
+            font-size: 16px;
+            color: #FF6F47;
+            line-height: 30px;
+            padding: 0;
+        }
         .logout img{
             height: 24px;
             width: 24px;
@@ -386,9 +397,12 @@
     </div>
     @endif
    </div> 
-   <div class="logout" style="border-radius:20px;text-align: center;"> 
-    <a href="/logout" style="line-height: 20px;font-size: 18px"><i class="layui-icon layui-icon-logout layui-font-18"></i> Logout</a> 
-   </div> 
+    <div class="logout" style="border-radius:20px;text-align: center;">
+     <form method="POST" action="{{ route('logout') }}">
+      @csrf
+      <button type="submit" style="line-height: 20px;font-size: 18px"><i class="layui-icon layui-icon-logout layui-font-18"></i> Déconnexion</button>
+     </form>
+    </div>
   </div>
   @include('app.layout.menu')
   <!--	底部内容-开始	  -
