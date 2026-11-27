@@ -102,3 +102,63 @@ test('registration rejects an invitation code that does not belong to a user', f
     $this->assertGuest();
     $this->assertDatabaseMissing('users', ['phone' => '93334445']);
 });
+
+test('registration accepts documented local phone formats', function (string $phoneCode, string $phone) {
+    $this->post('/register', [
+        'phone' => $phone,
+        'phone_code' => $phoneCode,
+        'password' => 'StrongPassword123',
+    ])->assertRedirect(RouteServiceProvider::HOME);
+
+    $this->assertAuthenticated();
+})->with([
+    'Togo' => ['+228', '90123456'],
+    'Bénin' => ['+229', '0198765432'],
+    'Côte d’Ivoire' => ['+225', '0701234567'],
+    'Cameroun with nine digits' => ['+237', '612345678'],
+    'Cameroun with ten digits' => ['+237', '0671234567'],
+]);
+
+test('registration refuses phone numbers outside the selected country format without naming a provider', function (
+    string $phoneCode,
+    string $phone,
+    string $expectedMessage
+) {
+    $this->from('/register')->post('/register', [
+        'phone' => $phone,
+        'phone_code' => $phoneCode,
+        'password' => 'StrongPassword123',
+    ])->assertRedirect('/register')->assertSessionHasErrors(['phone']);
+
+    $this->assertGuest();
+    $this->get('/register')
+        ->assertOk()
+        ->assertSee($expectedMessage)
+        ->assertDontSee('PPayPros');
+})->with([
+    'Togo number too short' => [
+        '+228',
+        '9012345',
+        'Le numéro du Togo doit contenir exactement 8 chiffres.',
+    ],
+    'Bénin number with wrong prefix' => [
+        '+229',
+        '0212345678',
+        'Le numéro du Bénin doit contenir 10 chiffres et commencer par 01.',
+    ],
+    'Côte d’Ivoire number without leading zero' => [
+        '+225',
+        '1234567890',
+        'Le numéro de Côte d’Ivoire doit contenir 10 chiffres et commencer par 0.',
+    ],
+    'Cameroun nine digits with leading zero' => [
+        '+237',
+        '012345678',
+        'Le numéro du Cameroun doit contenir 9 chiffres sans zéro initial, ou 10 chiffres commençant par 0.',
+    ],
+    'Cameroun ten digits without leading zero' => [
+        '+237',
+        '6123456789',
+        'Le numéro du Cameroun doit contenir 9 chiffres sans zéro initial, ou 10 chiffres commençant par 0.',
+    ],
+]);

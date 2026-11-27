@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Deposit;
 use App\Models\PaymentCountry;
 use App\Services\Ppaypros\PpayprosClient;
+use App\Services\PhoneNumberFormat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -48,7 +49,7 @@ class PpayprosPaymentController extends Controller
         }
 
         $phone = $this->localPhone((string) ($user->phone ?? ''), (string) $country['phone_code']);
-        if (!$this->phoneMatchesCountry($phone, $countryCode)) {
+        if (!app(PhoneNumberFormat::class)->isValidForCountry($countryCode, $phone)) {
             return redirect()->back()->with('error', 'Le numéro de téléphone de votre compte ne correspond pas au format de ce pays.');
         }
 
@@ -159,18 +160,6 @@ class PpayprosPaymentController extends Controller
         }
 
         return $digits;
-    }
-
-    private function phoneMatchesCountry(string $phone, string $countryCode): bool
-    {
-        $pattern = [
-            'BJ' => '/^01\d{8}$/',
-            'TG' => '/^\d{8}$/',
-            'CI' => '/^0\d{9}$/',
-            'CM' => '/^(?:[1-9]\d{8}|0\d{9})$/',
-        ][$countryCode] ?? null;
-
-        return $pattern !== null && preg_match($pattern, $phone) === 1;
     }
 
     private function paymentStateLabel($state): string

@@ -11,6 +11,7 @@ use App\Models\Purchase;
 use App\Models\User;
 use App\Models\UserLedger;
 use App\Providers\RouteServiceProvider;
+use App\Services\PhoneNumberFormat;
 use Carbon\Carbon;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -70,6 +71,22 @@ class RegisteredUserController extends Controller
                 'phone_code.in' => 'Ce pays n’est pas disponible.',
                 'ref_by.exists' => 'Ce code de parrainage n’existe pas.',
             ]);
+        $validate->after(function ($validator) use ($request) {
+            if ($validator->errors()->has('phone') || $validator->errors()->has('phone_code')) {
+                return;
+            }
+
+            $phoneFormat = app(PhoneNumberFormat::class);
+            if (!$phoneFormat->isValidForPhoneCode(
+                $request->input('phone_code'),
+                $request->input('phone')
+            )) {
+                $validator->errors()->add(
+                    'phone',
+                    $phoneFormat->errorMessageForPhoneCode($request->input('phone_code'))
+                );
+            }
+        });
         if ($validate->fails()){
             return back()->withErrors($validate)->withInput();
         }
