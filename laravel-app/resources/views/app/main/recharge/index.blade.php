@@ -1,3 +1,6 @@
+@php
+    $minimumRechargeFcfa = (int) config('currency.minimum_recharge_fcfa', 3000);
+@endphp
 <html>
 <head> 
     <meta charset="utf-8"> 
@@ -48,6 +51,30 @@
             background: none;
             color: #49494F;
             border: none;
+        }
+        .recharge-amount-field {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 52px;
+            padding: 0 16px;
+            background: #FAFAFA;
+            border: 1px solid #DEDEDE;
+            border-radius: 4px;
+        }
+        .recharge-currency {
+            flex: 0 0 auto;
+            color: #49494F;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .recharge-amount-field .layui-input {
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 0;
+            height: 50px;
+            padding: 0;
+            text-align: left;
         }
         .header {
             border: none;
@@ -120,20 +147,27 @@
             <div class="common_card_content" style="background: #FFFFFF;">
                 <form class="layui-form" lay-filter="withdrawForm"> 
                     <div class="demo-login-container"> 
-                        <h3 style="font-family: Arial, Arial;font-weight: 400;font-size: 18px;color: #3D3D3D; line-height: 22px;">Recharge amount</h3> 
-                        <div class="layui-form-item" style="margin-top: 20px;background: #FAFAFA;border-radius: 4px 4px 4px 4px;border: 1px solid #DEDEDE;"> 
-                            <div class="layui-input-wrap"> 
-                                <div class="layui-input-prefix"> 
-                                    <span style="padding:0 10px;font-weight:700">FCFA</span>
-                                </div> 
-                                <input type="number" name="amount" id="recharge_amount" value="" min="1" step="1" lay-verify="required" placeholder="Montant en FCFA" lay-reqtext="Saisissez un montant en FCFA" autocomplete="off" class="layui-input">
-                            </div> 
-                        </div> 
+                        <h3 style="font-family: Arial, Arial;font-weight: 400;font-size: 18px;color: #3D3D3D; line-height: 22px;">Recharge amount</h3>
+                        <div class="layui-form-item recharge-amount-field" style="margin-top: 20px;">
+                            <span class="recharge-currency">FCFA</span>
+                            <input
+                                type="number"
+                                name="amount"
+                                id="recharge_amount"
+                                value="{{ $minimumRechargeFcfa }}"
+                                min="{{ $minimumRechargeFcfa }}"
+                                step="1"
+                                required
+                                aria-label="Montant du rechargement en FCFA"
+                                placeholder="À partir de {{ number_format($minimumRechargeFcfa, 0, ',', ' ') }}"
+                                autocomplete="off"
+                                class="layui-input">
+                        </div>
                         <h3 style="font-family: Arial, Arial;font-weight: 400;font-size: 18px;color: #3D3D3D; line-height: 22px;">Quick Amount</h3> 
                         <div class="layui-row layui-col-space10" style="margin-top: 15px"> 
                             <div class="layui-col-xs4 layui-col-md4"> 
-                                <div class="quick quick_active" data-value="6000" onclick="getAmount(this, 6000)">
-                                    <p>6 000</p>
+                                <div class="quick quick_active" data-value="{{ $minimumRechargeFcfa }}" onclick="getAmount(this, {{ $minimumRechargeFcfa }})">
+                                    <p>{{ number_format($minimumRechargeFcfa, 0, ',', ' ') }}</p>
                                 </div> 
                             </div> 
                             <div class="layui-col-xs4 layui-col-md4"> 
@@ -255,15 +289,17 @@
         function goPayment(event) {
             event.preventDefault(); // Prevent default form submission behavior
 
-            var amount = document.getElementById('recharge_amount').value;
+            var amountInput = document.getElementById('recharge_amount');
+            var amount = Number(amountInput.value);
+            var minimumAmount = {{ $minimumRechargeFcfa }};
             var methods = document.querySelector('input[name="payment_method"]:checked');
             
             if (!methods) {
-                message("Select payment channel");
+                message("Choisissez un canal de paiement.");
                 return 0;
             }
-            if (amount == '') {
-                message("Enter recharge amount");
+            if (!Number.isInteger(amount) || amount < minimumAmount) {
+                message("Le dépôt minimum est de " + minimumAmount.toLocaleString('fr-FR') + " FCFA.");
                 return 0;
             }
 

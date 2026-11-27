@@ -194,16 +194,6 @@
             height: 24px;
             width: 24px;
         }
-        .layui-progress-text {
-            position: relative;
-            top: 10px;
-            line-height: 18px;
-            font-size: 12px;
-            color: #5f5f5f;
-            width: 200px;
-            display: block;
-            font-weight: 700;
-        }
         .common_card .value{
             font-family: Arial, Arial;font-weight: 700;font-size: 14px;color: #0F7A5A;line-height: 24px
         }
@@ -284,17 +274,6 @@
       <a href="/withdraw" class="layui-btn layui-btn-lg layui-btn-fluid layui-btn-radius" style="background: #349B59;"> Withdrawal </a> 
      </div> 
     </div> 
-   </div> 
-   <div class="balance_card flex_space" style="margin-top: 5px;"> 
-    <div class="my_vip">
-     <img src="/public/site/img/vip/lv0.png" style="width: 30px;height: 30px;margin-right: 10px">
-    </div> 
-    <div class="layui-progress" lay-showpercent="true" lay-filter="demo-filter-progress" style="width: 90%;height: 10px;margin-top: 5px"> 
-     <div class="layui-progress-bar" lay-percent="0 / 320.00" style="width: 0%; height: 10px; background: linear-gradient(102deg, rgb(36, 161, 150) 0%, rgb(39, 200, 93) 100%);"></div> 
-    </div> 
-    <div class="next_vip">
-     <img src="/public/site/img/vip/lv1.png" style="width: 30px;height: 30px;margin-left: 10px;">
-    </div>
    </div> 
   </div>
   <div class="user_main" style="background: linear-gradient( 180deg, #F7FDF9 0%, rgba(248,255,248,0) 100%);">
@@ -421,8 +400,6 @@
         var  $= layui.jquery;
         var  layer= layui.layer;
         var flow = layui.flow;
-        // 渲染进度条组件
-        element.render('progress', 'demo-filter-progress');
         $('#copy').click(function () {
             var copyText = document.getElementById("copyTxt");
             copyText.select(); // 选择对象

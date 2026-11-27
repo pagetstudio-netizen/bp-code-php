@@ -19,7 +19,9 @@ class PpayprosPaymentController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'country' => 'required|in:BJ,TG,CI,CM',
-            'amount' => ['required', 'numeric', 'min:1', 'regex:/^\d+$/'],
+            'amount' => ['required', 'numeric', 'min:' . (int) config('currency.minimum_recharge_fcfa', 3000), 'regex:/^\d+$/'],
+        ], [
+            'amount.min' => 'Le dépôt minimum est de ' . number_format((int) config('currency.minimum_recharge_fcfa', 3000), 0, ',', ' ') . ' FCFA.',
         ]);
 
         if ($validator->fails()) {

@@ -28,11 +28,19 @@ class OnepayController extends Controller
 
     public function paymentMethod($amount)
     {
+        if ((int) $amount < (int) config('currency.minimum_recharge_fcfa', 3000)) {
+            return redirect()->route('user.recharge')->with('error', $this->minimumRechargeMessage());
+        }
+
         return view('app.main.recharge.payment-method', compact('amount'));
     }
 
     public function payment_confirm($amount, $payment_method)
     {
+        if ((int) $amount < (int) config('currency.minimum_recharge_fcfa', 3000)) {
+            return redirect()->route('user.recharge')->with('error', $this->minimumRechargeMessage());
+        }
+
         $amount = fcfa_to_usd($amount);
         $payment_method = $this->methodsForCurrentCountry('deposit')
             ->where('name', $payment_method)
@@ -54,13 +62,18 @@ class OnepayController extends Controller
             'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
         ]);
 
+        $amount = round((float) $data['amount'], 2);
+        $minimumAmount = (float) fcfa_to_usd((int) config('currency.minimum_recharge_fcfa', 3000));
+        if ($amount < $minimumAmount) {
+            return back()->with('error', $this->minimumRechargeMessage());
+        }
+
         $selectedMethod = $this->methodsForCurrentCountry('deposit')
             ->where('name', $data['payment_method'])
             ->first();
         if (!$selectedMethod) {
             return back()->with('error', 'Ce moyen de paiement n’est pas disponible pour le pays de votre compte.');
         }
-        $amount = round((float) $data['amount'], 2);
         if (
             ($selectedMethod->minimum_recharge > 0 && $amount < (float) $selectedMethod->minimum_recharge)
             || ($selectedMethod->maximum_recharge > 0 && $amount > (float) $selectedMethod->maximum_recharge)
@@ -150,6 +163,10 @@ class OnepayController extends Controller
             return back()->with('error', 'Ce moyen de paiement n’est pas disponible pour le pays de votre compte.');
         }
         $amount = round((float) $data['amount'], 2);
+        $minimumAmount = (float) fcfa_to_usd((int) config('currency.minimum_recharge_fcfa', 3000));
+        if ($amount < $minimumAmount) {
+            return $this->minimumRechargeMessage();
+        }
         if ($method->minimum_recharge > 0 && $amount < (float) $method->minimum_recharge){
             return "Recharge amount must be greater then ".$method->minimum_recharge;
         }
@@ -212,6 +229,13 @@ class OnepayController extends Controller
         $model->amount = $request->usdt_amount;
         $model->save();
         return redirect()->route('user.onepay')->with('success', 'Success.');
+    }
+
+    private function minimumRechargeMessage(): string
+    {
+        $minimum = (int) config('currency.minimum_recharge_fcfa', 3000);
+
+        return 'Le dépôt minimum est de ' . number_format($minimum, 0, ',', ' ') . ' FCFA.';
     }
 
     private function methodsForCurrentCountry(string $operation)

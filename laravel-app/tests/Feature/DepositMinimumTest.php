@@ -1,0 +1,64 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+
+uses(RefreshDatabase::class);
+
+test('recharge page separates FCFA and defaults to the configured minimum', function () {
+    $minimum = (int) config('currency.minimum_recharge_fcfa', 3000);
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->get(route('user.recharge'));
+
+    $response->assertOk()
+        ->assertSee('class="recharge-currency">FCFA</span>', false)
+        ->assertSee('value="' . $minimum . '"', false)
+        ->assertSee('min="' . $minimum . '"', false)
+        ->assertSee('onclick="getAmount(this, ' . $minimum . ')"', false);
+});
+
+test('Ppaypros rejects recharge amounts below the FCFA minimum', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->post(route('ppaypros.payment.initiate'), [
+        'country' => 'TG',
+        'amount' => 2999,
+    ]);
+
+    $response->assertSessionHasErrors('amount');
+});
+
+test('manual deposit confirmation rejects amounts below the FCFA minimum', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->post(route('deposit_confirm'), [
+        'amount' => 2999,
+        'paymethod' => 'Test channel',
+        'transaction_id' => 'minimum-recharge-test',
+        'phone_number' => '',
+    ]);
+
+    $response->assertSessionHasErrors('amount');
+});
+
+test('legacy payment steps reject amounts below the FCFA minimum', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get('/user/payment/2999')
+        ->assertRedirect(route('user.recharge'))
+        ->assertSessionHas('error', 'Le dépôt minimum est de 3 000 FCFA.');
+
+    $this->actingAs($user)
+        ->from(route('user.recharge'))
+        ->post(route('depositSubmit'), [
+            'amount' => 4.99,
+            'payment_method' => 'Test channel',
+            'transaction_id' => 'minimum-recharge-legacy-test',
+            'photo' => UploadedFile::fake()->create('receipt.jpg', 100, 'image/jpeg'),
+        ])
+        ->assertRedirect(route('user.recharge'))
+        ->assertSessionHas('error', 'Le dépôt minimum est de 3 000 FCFA.');
+});

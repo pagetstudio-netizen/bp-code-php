@@ -10,7 +10,9 @@ test('profile page is displayed', function () {
         ->actingAs($user)
         ->get('/profile');
 
-    $response->assertOk();
+    $response->assertOk()
+        ->assertDontSee('class="layui-progress"', false)
+        ->assertDontSee('demo-filter-progress', false);
 });
 
 test('profile information can be updated', function () {

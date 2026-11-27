@@ -385,11 +385,14 @@ class UserController extends Controller
     }
 
     public function deposit_confirm(Request $request){
+        $minimumRechargeFcfa = (int) config('currency.minimum_recharge_fcfa', 3000);
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+            'amount' => ['required', 'numeric', 'min:' . $minimumRechargeFcfa, 'max:1000000000'],
             'paymethod' => ['required', 'string', 'max:150'],
             'transaction_id' => ['required', 'string', 'max:128', 'unique:deposits,transaction_id'],
             'phone_number' => ['nullable', 'string', 'max:40'],
+        ], [
+            'amount.min' => 'Le dépôt minimum est de ' . number_format($minimumRechargeFcfa, 0, ',', ' ') . ' FCFA.',
         ]);
 
         $countryCode = app(PpayprosClient::class)->countryCodeForPhoneCode(Auth::user()->phone_code ?? null);
