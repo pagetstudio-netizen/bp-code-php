@@ -13,9 +13,6 @@ return [
             ['code' => 'tg_flooz', 'name' => 'Flooz'],
         ],
         '+225' => [
-            ['code' => 'ci_orange_money', 'name' => 'Orange Money'],
-            ['code' => 'ci_mtn_momo', 'name' => 'MTN MoMo'],
-            ['code' => 'ci_moov_money', 'name' => 'Moov Money'],
             ['code' => 'ci_wave', 'name' => 'Wave'],
         ],
         '+237' => [

@@ -49,6 +49,19 @@
     </style> 
   </head> 
   <body class="common_body"> 
+    @php
+      $withdrawalRules = $withdrawalRules ?? [
+        'start_time' => '11:00',
+        'end_time' => '17:00',
+        'daily_limit' => 1,
+        'minimum_fcfa' => 0,
+        'maximum_fcfa' => 0,
+        'fee_percent' => 0,
+        'timezone_label' => 'heure locale',
+      ];
+      $formatWithdrawalTime = fn ($time) => str_replace(':', 'h', $time);
+      $feeLabel = rtrim(rtrim(number_format((float) $withdrawalRules['fee_percent'], 2, ',', ' '), '0'), ',');
+    @endphp
     <div class="common_header common_header_order" style=" "> 
       <a href="javascript:history.back(-1)" class="back position"> 
         <p class="btn"><i class="layui-icon layui-icon-left layui-font-20"></i></p> withdraw 
@@ -57,8 +70,8 @@
     <div style="position:relative;top: -80px;margin: 15px"> 
       <div class="common_card"> 
         <div class="common_card_content" style="background: #FFFFFF;"> 
-          <p class="value" style="font-family: Arial, Arial;font-weight: 700;font-size: 18px;color: #0F7A5A;line-height: 21px;">{{price(\auth()->user()->income)}}</p> 
-          <p class="label" style="font-family: Arial, Arial;font-weight: 400;font-size: 14px;color: #888888;line-height: 21px;">Account balance</p> 
+          <p class="value" style="font-family: Arial, Arial;font-weight: 700;font-size: 18px;color: #0F7A5A;line-height: 21px;">{{price(\auth()->user()->balance)}}</p>
+          <p class="label" style="font-family: Arial, Arial;font-weight: 400;font-size: 14px;color: #888888;line-height: 21px;">Solde disponible</p>
         </div> 
       </div> 
       <div class="common_card position"> 
@@ -78,7 +91,7 @@
             <div class="demo-login-container"> 
               <div class="layui-form-item"> 
                 <div class="layui-input-wrap"> 
-                  <input style="background: none" type="number" name="amount" id="withdrawal_amount" min="{{ number_format(usd_to_fcfa((float) setting('minimum_withdraw')), 0, '.', '') }}" max="{{ number_format(usd_to_fcfa((float) setting('maximum_withdraw')), 0, '.', '') }}" value="" lay-verify="required" placeholder="Saisissez le montant en FCFA" autocomplete="off" class="layui-input" @disabled($withdrawalsBlocked ?? false)>
+                  <input style="background: none" type="number" name="amount" id="withdrawal_amount" min="{{ $withdrawalRules['minimum_fcfa'] }}" @if($withdrawalRules['maximum_fcfa'] > 0) max="{{ $withdrawalRules['maximum_fcfa'] }}" @endif value="" lay-verify="required" placeholder="Saisissez le montant en FCFA" autocomplete="off" class="layui-input" @disabled($withdrawalsBlocked ?? false)>
                 </div> 
               </div> 
              <!-- <div class="layui-form-item"> 
@@ -103,7 +116,7 @@
                 <button class="layui-btn layui-btn-lg layui-btn-fluid layui-btn-radius" id="withdraw" style="background: linear-gradient( 102deg, #27C85D 0%, #16baaa 100%);border: none;color: #FFFFFF!important;" lay-submit="" lay-filter="withdraw" @disabled($withdrawalsBlocked ?? false)>Apply Withdrawal</button>
               </div> 
               <div class="layui-form-item" style="margin-top: 30px"> 
-                <a href="/withdrawRecord" class="layui-btn layui-btn-primary layui-btn-lg layui-btn-fluid layui-btn-radius" id="withdraw" style="">Withdrawal Record</a> 
+                <a href="{{ route('withdraw.history') }}" class="layui-btn layui-btn-primary layui-btn-lg layui-btn-fluid layui-btn-radius" style="">Historique des retraits</a>
               </div> 
             </div> 
           </form> 
@@ -112,12 +125,15 @@
       <div class="common_card position"> 
         <div class="common_card_content"> 
           <div class="demo-login-container" style=""> 
-            <p class="common_explain">Explain</p> 
+            <p class="common_explain">Règles de retrait</p>
             <div class="common_content"> 
-              <p> 1. The daily market promotion time is from 11:00:00 to 18:00:00 </p> 
-              <p> 2. Single withdrawal amount between 60 and 80000 </p> 
-              <p> 3. For the convenience of financial settlement, you can only apply for withdrawal 1 time a day </p> 
-              <p> 4. Withdrawal tax rate: 2% </p> 
+              <p>Retraits disponibles de {{ $formatWithdrawalTime($withdrawalRules['start_time']) }} à {{ $formatWithdrawalTime($withdrawalRules['end_time']) }} ({{ $withdrawalRules['timezone_label'] }}).</p>
+              <p>{{ $withdrawalRules['daily_limit'] }} retrait{{ $withdrawalRules['daily_limit'] > 1 ? 's' : '' }} maximum par jour.</p>
+              <p>Montant minimum : {{ number_format($withdrawalRules['minimum_fcfa'], 0, ',', ' ') }} FCFA.</p>
+              @if($withdrawalRules['maximum_fcfa'] > 0)
+                <p>Montant maximum : {{ number_format($withdrawalRules['maximum_fcfa'], 0, ',', ' ') }} FCFA.</p>
+              @endif
+              <p>Frais de retrait : {{ $feeLabel }} %.</p>
             </div> 
           </div> 
         </div> 

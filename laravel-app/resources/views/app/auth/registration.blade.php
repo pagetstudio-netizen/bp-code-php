@@ -43,11 +43,11 @@
                   </div>
                 </div>
                 <div class="label">
-                  Code de parrainage
+                  Code de parrainage (facultatif)
                 </div>
                 <div class="layui-form-item">
                   <div class="layui-input-wrap">
-                    <input type="text" style="border-radius: 100px;" name="ref_by" value="{{ old('ref_by', $ref_by ?? '') }}" lay-verify="required" placeholder="Saisissez le code de parrainage" autocomplete="off" class="layui-input" required>
+                    <input type="text" style="border-radius: 100px;" name="ref_by" value="{{ old('ref_by', $ref_by ?? '') }}" placeholder="Laissez vide si vous n’en avez pas" autocomplete="off" class="layui-input">
                   </div>
                 </div>
                 <div class="label">

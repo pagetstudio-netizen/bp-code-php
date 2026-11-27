@@ -61,7 +61,8 @@ test('admin can credit, gift a product and mark multiple phone accounts as promo
         ->and((bool) $second->fresh()->is_promoter)->toBeTrue()
         ->and(Purchase::query()->whereIn('user_id', [$first->id, $second->id])->where('is_admin_gift', true)->count())->toBe(2)
         ->and(UserLedger::query()->whereIn('user_id', [$first->id, $second->id])->where('reason', 'admin_bulk_reward_credit')->count())->toBe(2)
-        ->and((float) UserLedger::query()->where('user_id', $first->id)->where('reason', 'admin_bulk_reward_credit')->value('credit'))->toBe(0.5);
+        ->and((float) UserLedger::query()->where('user_id', $first->id)->where('reason', 'admin_bulk_reward_credit')->value('credit'))->toBe(0.5)
+        ->and(UserLedger::query()->where('user_id', $first->id)->where('reason', 'admin_bulk_reward_credit')->value('perticulation'))->toBe('Récompense de promotion');
 });
 
 test('bulk rewards make no changes when any supplied account number cannot be resolved', function () {

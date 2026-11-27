@@ -418,7 +418,7 @@
                 <li class="nav-item {{ $route === 'admin.rebate.index' ? 'active' : '' }}">
                     <a href="{{ route('admin.rebate.index') }}"><i class="bx bx-git-branch"></i><span class="menu-title">Commissions</span></a>
                 </li>
-                <li class="nav-item {{ in_array($route, ['admin.fund.index', 'admin.vipslider.index'], true) ? 'active' : '' }}">
+                <li class="nav-item {{ in_array($route, ['admin.fund.index', 'admin.fund.create', 'admin.fund.view', 'admin.vipslider.index'], true) ? 'active' : '' }}">
                     <a href="{{ route('admin.fund.index') }}"><i class="bx bx-layer"></i><span class="menu-title">Fonds</span></a>
                 </li>
             @endif

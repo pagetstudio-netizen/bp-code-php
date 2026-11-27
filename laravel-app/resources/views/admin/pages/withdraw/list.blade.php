@@ -129,11 +129,12 @@
                     'closed' => 'Clôturé',
                     default => $row->provider_status,
                 };
-                $ppayprosCountry = collect(config('ppaypros.countries', []))
-                    ->first(function ($country) use ($row, $phoneCode) {
-                        return ($country['phone_code'] ?? null) === $phoneCode
-                            || strtoupper((string) ($country['country_code'] ?? '')) === strtoupper((string) $row->provider_country);
-                    });
+                $ppayprosCountryCode = filled($row->provider_country)
+                    ? strtoupper((string) $row->provider_country)
+                    : ($countryCodes[$phoneCode] ?? null);
+                $ppayprosCountry = $ppayprosCountryCode
+                    ? config('ppaypros.countries.' . $ppayprosCountryCode)
+                    : null;
                 $ppayprosReady = $ppayprosCountry
                     && filled($ppayprosCountry['mch_no'] ?? null)
                     && filled($ppayprosCountry['app_id'] ?? null)
@@ -196,6 +197,17 @@
                                 <div class="withdrawal-detail">
                                     <span>Statut fournisseur</span>
                                     <strong>{{ $providerStatusLabel }}</strong>
+                                </div>
+                            @endif
+                            @if(filled($row->provider_error))
+                                <div class="withdrawal-detail provider-error-detail">
+                                    <span>Motif réel de l’erreur API</span>
+                                    <strong>{{ $row->provider_error }}</strong>
+                                </div>
+                            @elseif(in_array($row->provider_status, ['failed', 'closed'], true))
+                                <div class="withdrawal-detail provider-error-detail">
+                                    <span>Motif réel de l’erreur API</span>
+                                    <strong>Aucun détail supplémentaire n’a été renvoyé par le fournisseur.</strong>
                                 </div>
                             @endif
                         </div>
@@ -336,6 +348,8 @@
     .withdrawal-detail strong { display:block; color:#252c37; font-size:.96rem; font-weight:500; line-height:1.4; overflow-wrap:anywhere; }
     .withdrawal-detail strong.withdrawal-net { color:#4a7100; }
     .withdrawal-detail strong.withdrawal-fee { color:#d64c58; }
+    .provider-error-detail { padding:.65rem .75rem; border-radius:9px; background:#fff0f0; }
+    .provider-error-detail strong { color:#9c3840; }
     .withdrawal-provider-references {
         display:grid; gap:.65rem; padding:.8rem .9rem; border-radius:12px; background:#fff7e9;
     }

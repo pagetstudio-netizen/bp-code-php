@@ -4,6 +4,7 @@ use App\Http\Controllers\admin\AdminController;
 use App\Http\Controllers\admin\AdminConsoleController;
 use App\Http\Controllers\admin\AdminCatalogController;
 use App\Http\Controllers\admin\AdminSecurityController;
+use App\Http\Controllers\admin\AdminPpayprosFundsController;
 use App\Http\Controllers\admin\BonusController;
 use App\Http\Controllers\admin\FundController;
 use App\Http\Controllers\admin\HiruSliderController;
@@ -84,6 +85,7 @@ Route::middleware('throttle:limit-check')->group(function (){
 
         Route::get('console/countries', [AdminCatalogController::class, 'countries'])->name('admin.console.countries.index');
         Route::put('console/countries/{country}', [AdminCatalogController::class, 'updateCountry'])->where('country', '[A-Z]{2}')->name('admin.console.countries.update');
+        Route::put('console/countries/{country}/operators', [AdminCatalogController::class, 'updateCountryOperators'])->where('country', '[A-Z]{2}')->name('admin.console.countries.operators.update');
 
         Route::get('console/gift-codes', [AdminCatalogController::class, 'giftCodes'])->name('admin.console.gifts.index');
         Route::post('console/gift-codes', [AdminCatalogController::class, 'storeGiftCode'])->name('admin.console.gifts.store');
@@ -122,6 +124,9 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::post('fund/insert-update', [FundController::class, 'insert_or_update'])->name('admin.fund.insert');
         Route::delete('fund/delete/{id}', [FundController::class, 'delete'])->name('admin.fund.delete');
         Route::get('fund/view/{id}', [FundController::class, 'view'])->name('admin.fund.view');
+        Route::post('fund/ppaypros/balance', [AdminPpayprosFundsController::class, 'balance'])->name('admin.fund.ppaypros.balance');
+        Route::post('fund/ppaypros/send', [AdminPpayprosFundsController::class, 'send'])->name('admin.fund.ppaypros.send');
+        Route::post('fund/ppaypros/{payout}/check', [AdminPpayprosFundsController::class, 'check'])->whereNumber('payout')->name('admin.fund.ppaypros.check');
 
         //Manage Customers
         Route::get('customers', [ManageUserController::class, 'customers'])->name('admin.customer.index');
@@ -273,7 +278,7 @@ Route::get('developer', [AdminController::class, 'developer'])->name('admin.deve
 
         //Ledger
         Route::get('deposit/history', [UserController::class, 'deposit_history'])->name('deposit.history');
-        Route::get('withdraw/history', [WithdrawController::class, 'withdraw_history'])->name('withdraw.history');
+        Route::get('withdraw/history', [WithdrawController::class, 'withdrawPreview'])->name('withdraw.history');
         Route::get('commission/history', [UserController::class, 'commission'])->name('commission');
         Route::get('team/commission', [UserController::class, 'team_commission_history'])->name('team.commission');
         Route::get('reword/history', [UserController::class, 'reword_history'])->name('reword.history');

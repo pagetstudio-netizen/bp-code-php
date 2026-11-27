@@ -14,12 +14,16 @@ test('registration screen can be rendered', function () {
 });
 
 test('registration link pre-fills only its supplied invitation code', function () {
+    User::factory()->create(['ref_id' => 'INVITER001']);
+
     $this->get('/register?shareCode=INVITER001')
         ->assertStatus(200)
         ->assertSee('name="ref_by" value="INVITER001"', false);
 });
 
 test('new users receive the default signup bonus and it is recorded', function () {
+    User::factory()->create(['ref_id' => 'INVITER001']);
+
     $response = $this->post('/register', [
         'phone' => '90123456',
         'phone_code' => '+228',
@@ -39,12 +43,15 @@ test('new users receive the default signup bonus and it is recorded', function (
     ]);
 
     $user = User::query()->where('phone', '90123456')->firstOrFail();
-    expect((float) BonusLedger::query()->where('user_id', $user->id)->value('amount'))->toBe(1.3333)
+    expect($user->ref_by)->toBe('INVITER001')
+        ->and((float) BonusLedger::query()->where('user_id', $user->id)->value('amount'))->toBe(1.3333)
         ->and(BonusLedger::query()->where('user_id', $user->id)->value('bonus_code'))->toBe('REGISTRATION')
         ->and((float) UserLedger::query()->where('user_id', $user->id)->where('reason', 'registration_bonus')->value('credit'))->toBe(1.3333);
 });
 
 test('new users receive the signup bonus configured by the administrator', function () {
+    User::factory()->create(['ref_id' => 'INVITER001']);
+
     $setting = new Setting();
     $setting->logo = 'logo.png';
     $setting->favicon = 'favicon.png';
@@ -64,4 +71,34 @@ test('new users receive the signup bonus configured by the administrator', funct
     expect((float) $user->balance)->toBe(2.25)
         ->and((float) $user->register_bonus)->toBe(2.25)
         ->and((float) UserLedger::query()->where('user_id', $user->id)->where('reason', 'registration_bonus')->value('credit'))->toBe(2.25);
+});
+
+test('registration succeeds without an invitation code', function () {
+    $response = $this->post('/register', [
+        'phone' => '92223334',
+        'phone_code' => '+228',
+        'password' => 'StrongPassword123',
+    ]);
+
+    $response->assertRedirect(RouteServiceProvider::HOME);
+    $this->assertAuthenticated();
+    $this->assertDatabaseHas('users', [
+        'phone' => '92223334',
+        'ref_by' => '',
+        'type' => 'user',
+    ]);
+});
+
+test('registration rejects an invitation code that does not belong to a user', function () {
+    $response = $this->from('/register')->post('/register', [
+        'phone' => '93334445',
+        'phone_code' => '+228',
+        'ref_by' => 'NOTAREALCODE',
+        'password' => 'StrongPassword123',
+    ]);
+
+    $response->assertRedirect('/register')
+        ->assertSessionHasErrors(['ref_by']);
+    $this->assertGuest();
+    $this->assertDatabaseMissing('users', ['phone' => '93334445']);
 });

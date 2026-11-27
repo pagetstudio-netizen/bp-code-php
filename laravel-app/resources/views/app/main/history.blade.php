@@ -141,15 +141,17 @@
             <div id="Balance_details">
                 <!-- All Transactions -->
                 <div class="record">
-                    @foreach(\App\Models\UserLedger::where('user_id', auth()->id())->orderByDesc('id')->get() as $element)
+                    @foreach($allTransactions as $element)
                             <div class="right">
                                 <div class="item">
-                                    <p class="label">{{$element->perticulation}}</p>
-                                    <p class="value in">+ {{price($element->amount)}}</p>
+                                    <p class="label">{{ $element['label'] }}</p>
+                                    <p class="value {{ $element['direction'] === 'out' ? 'out' : 'in' }}">
+                                        {{ $element['direction'] === 'out' ? '-' : '+' }} {{ price($element['amount']) }}
+                                    </p>
                                 </div>
                                 <div class="item" style="margin-top: 5px;">
-                                    <p class="date">{{$element->created_at}}</p>
-                                    <p class="date">{{$element->status}}</p>
+                                    <p class="date">{{ $element['created_at']?->format('d/m/Y H:i') ?? '—' }}</p>
+                                    <p class="date">{{ $element['status'] }}</p>
                                 </div>
                             </div>
                         @endforeach

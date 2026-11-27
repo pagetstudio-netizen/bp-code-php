@@ -52,7 +52,7 @@
                     <div data-v-a53c4a36="" class="back" onclick="window.location.href='{{route('user.withdraw')}}'"><img data-v-a53c4a36=""
                                                                                                                      src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAABYlAAAWJQFJUiTwAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAALkSURBVHgB7ZnPThNBHMd/v9lpK6XFJrWlG5DsoYeqkNSbN/UN8AmEJ9A3EJ/A+ATi0ZMc9YTePFbgwIHDJqBZMDEDLGvTf+NvhBVKgENnZnvZT9J0822y+/3u7Mzvt1OAlJSUlBQNEMbAzMz9Zpc5L6SUh92QrwjREjAiHBJGme8xvk53roSIkCkMAAS8hBFhkCC1WsMj8x/psBRryOAxaJBYAGVeZrLrdOhd1JmUb0GDRB6h68yjhNfB3uYqaGB9BEolr3S9+Y0V0MTqKqTMZwtT6zRXm5cu+j7Y3VgCA1h9hHLF4jv6ag6ruBbsfl8CQ1gLUL27QOZx8aImEVodhstgECtzoDo3/woBl4ZEBL/D2FPhj160rsJ4gH/mJVsZEsk8WjB/emqD3GQ+8Fs+WMBYgHGYP72EASpzD54z6axeOrMg8w9tmldoz4Gqu7B4lXlu+c6fX0qDCnWWiFxVWeosz3UJ8tnB7uYaJIDeCKDzBs46SynPJJDLSZlXmF1GJX7pdaUPCaIVwOHOslpp6LBNn8/06HxlnD2pVJpNSAgHNAhFIPK5uQ/AB4c0BYJYRy4b+ZwroigIwDJaARRR9DOcyrt7ksnhu84H3mTuzk4U/QrBItoBFGFII1F0BaJsxBr1Qhw4ztsOYSSAIjoOgkJxuk3O67GmQkiH1bOOu91uB22wgLEAipPj/b3ilKvqgBdrVB9uYUY2bIUwGkARHgV+kiGMB1DcFKJanmgJIXpgCCsBFCrE5O0qVWmsxZoK0e1n6pVyfstUCGsBFCdHB9uXQ1CKQqefnY2OD1pgAOvbKnmn/IlajKGCRluKnupiwQBWR0AhhN+rlO9tdfvtOq2rhf8/MKzlJ6dvReH+DmhgPYDiNIS70+tToaN5EOu0Lzqbo9rxh5ZfGJHE9kZ9eqGfyLBV2pEberHnMNBq/BLdnb4qhETmgwZj+YPD85qlk17nUV9y8fvHxjdISUlJSRkXfwFHSxhpEL4NbwAAAABJRU5ErkJggg=="
                                                                                                                      alt=""></div>
-                    <div data-v-a53c4a36="" class="name tac"> Withdraw History</div>
+                    <div data-v-a53c4a36="" class="name tac">Historique des retraits</div>
                     <div data-v-a53c4a36="" class="flex1"></div>
                 </div>
                 <div data-v-a53c4a36=""></div>
@@ -64,15 +64,23 @@
                     <div data-v-443ea612="" data-v-6e534c71="" class="itemBox">
                         <div data-v-443ea612="" data-v-6e534c71="" class="list" style="margin-top: 60px;">
 
-                            @foreach(\App\Models\Withdrawal::where('user_id', auth()->id())->orderByDesc('id')->get() as $element)
+                            @forelse($withdraws as $element)
+                                @php
+                                    $statusLabel = match ($element->status) {
+                                        'approved' => 'Approuvé',
+                                        'rejected' => 'Refusé',
+                                        'processing' => 'En traitement',
+                                        default => 'En attente',
+                                    };
+                                @endphp
                                 <div data-v-443ea612="" data-v-6e534c71="" class="it">
                                     <div data-v-443ea612="" data-v-6e534c71="" class="flexs">
-                                        <div data-v-443ea612="" data-v-6e534c71="" class="n oid">Order ID:  {{$element->oid}}</div>
+                                        <div data-v-443ea612="" data-v-6e534c71="" class="n oid">Commande : {{$element->oid ?: '—'}}</div>
                                     </div>
                                     <div data-v-443ea612="" data-v-6e534c71="" class="db">
                                         <div data-v-443ea612="" data-v-6e534c71="" class="flexs">
-                                            <div data-v-443ea612="" data-v-6e534c71="" class="n">Withdraw Output</div>
-                                            <div data-v-443ea612="" data-v-6e534c71="" class="time">{{$element->created_at}}</div>
+                                            <div data-v-443ea612="" data-v-6e534c71="" class="n">Montant demandé</div>
+                                            <div data-v-443ea612="" data-v-6e534c71="" class="time">{{$element->created_at?->format('d/m/Y à H:i')}}</div>
                                         </div>
                                         <div data-v-443ea612="" data-v-6e534c71="" class="str">
                                             <div>{{price($element->amount)}}</div>
@@ -81,20 +89,20 @@
                                                  style="background: #c4ffc7 !important;"
                                                  @elseif($element->status == 'rejected')
                                                  style="background: #ff4c03c7 !important;"
+                                                 @elseif($element->status == 'processing')
+                                                 style="background: #dbeafe !important;"
                                                     @endif
                                                     >
-                                                @if($element->status == 'approved')
-                                                    Paid
-                                                @elseif($element->status == 'rejected')
-                                                    failed
-                                                @else
-                                                    Processing
-                                                @endif
+                                                {{$statusLabel}}
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            @endforeach
+                            @empty
+                                <div class="it" style="padding: 20px; text-align: center; color: #777;">
+                                    Aucune demande de retrait pour le moment.
+                                </div>
+                            @endforelse
                         </div>
                     </div>
                 </div>
@@ -105,10 +113,10 @@
                 <div data-v-443ea612="" data-v-6e534c71="" class="container">
                     <ul data-v-443ea612="" data-v-6e534c71="" class="db">
                         <li data-v-443ea612="" data-v-6e534c71="">
-                            <button data-v-443ea612="" data-v-6e534c71="" class="b1" onclick="window.location.href='{{route('recharge')}}'"> Recharge</button>
+                            <button data-v-443ea612="" data-v-6e534c71="" class="b1" onclick="window.location.href='{{route('user.recharge')}}'">Recharger</button>
                         </li>
                         <li data-v-443ea612="" data-v-6e534c71="">
-                            <button data-v-443ea612="" data-v-6e534c71="" class="b2" onclick="window.location.href='{{route('user.withdraw')}}'"> Withdrawal</button>
+                            <button data-v-443ea612="" data-v-6e534c71="" class="b2" onclick="window.location.href='{{route('user.withdraw')}}'">Retrait</button>
                         </li>
                     </ul>
                 </div>

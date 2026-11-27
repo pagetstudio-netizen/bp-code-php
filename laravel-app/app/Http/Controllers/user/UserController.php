@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 use App\Services\Ppaypros\PpayprosClient;
+use App\Services\WithdrawalOperatorCatalog;
 
 class UserController extends Controller
 {
@@ -101,7 +102,75 @@ class UserController extends Controller
 
     public function history()
     {
-        return view('app.main.history');
+        $userId = Auth::id();
+        $statusLabel = static fn (string $status): string => match ($status) {
+            'pending' => 'En attente',
+            'processing' => 'En traitement',
+            'approved' => 'Approuvé',
+            'rejected' => 'Refusé',
+            'failed' => 'Échoué',
+            'inactive' => 'Inactif',
+            default => ucfirst($status),
+        };
+
+        $ledgerTransactions = UserLedger::query()
+            ->where('user_id', $userId)
+            ->whereNotIn('reason', ['withdraw_request', 'user_deposit', 'payment_approved'])
+            ->get()
+            ->map(function (UserLedger $ledger) use ($statusLabel) {
+                $reason = (string) $ledger->perticulation;
+                if ($ledger->reason === 'admin_balance_adjustment') {
+                    $reason = preg_replace(
+                        '/^(?:Solde défini par l’administration\s*:\s*|Admin credit\s*:\s*|Admin debit\s*:\s*)/iu',
+                        '',
+                        $reason
+                    );
+                } elseif ($ledger->reason === 'admin_bulk_reward_credit') {
+                    $reason = preg_replace('/^Crédit groupé\s*:\s*/iu', '', $reason);
+                }
+
+                $debit = (float) $ledger->debit;
+                $credit = (float) $ledger->credit;
+                $isDebit = $debit > 0 && $credit <= 0;
+
+                return [
+                    'label' => filled($reason) ? $reason : 'Transaction',
+                    'amount' => $isDebit ? $debit : ($credit > 0 ? $credit : (float) $ledger->amount),
+                    'direction' => $isDebit ? 'out' : 'in',
+                    'created_at' => $ledger->created_at,
+                    'status' => $statusLabel((string) $ledger->status),
+                ];
+            });
+
+        $depositTransactions = Deposit::query()
+            ->where('user_id', $userId)
+            ->get()
+            ->map(fn (Deposit $deposit) => [
+                'label' => 'Dépôt',
+                'amount' => (float) ($deposit->final_amount ?? $deposit->amount),
+                'direction' => 'in',
+                'created_at' => $deposit->created_at,
+                'status' => $statusLabel((string) $deposit->status),
+            ]);
+
+        $withdrawalTransactions = Withdrawal::query()
+            ->where('user_id', $userId)
+            ->get()
+            ->map(fn (Withdrawal $withdrawal) => [
+                'label' => 'Retrait',
+                'amount' => (float) $withdrawal->amount,
+                'direction' => 'out',
+                'created_at' => $withdrawal->created_at,
+                'status' => $statusLabel((string) $withdrawal->status),
+            ]);
+
+        $allTransactions = $ledgerTransactions
+            ->concat($depositTransactions)
+            ->concat($withdrawalTransactions)
+            ->sortByDesc(fn (array $transaction) => $transaction['created_at']?->getTimestamp() ?? 0)
+            ->values();
+
+        return view('app.main.history', compact('allTransactions'));
     }
 
     public function fund()
@@ -322,6 +391,18 @@ class UserController extends Controller
     public function profile()
     {
         $user = Auth::user();
+        $withdrawalAccountNumber = trim((string) ($user->gateway_address ?? ''));
+        $hasWithdrawalAccount = $withdrawalAccountNumber !== '';
+        $withdrawalOperator = $hasWithdrawalAccount
+            ? app(WithdrawalOperatorCatalog::class)->findForPhoneAndCode(
+                $user->phone_code ?? null,
+                (string) ($user->gateway_method ?? '')
+            )
+            : null;
+        $withdrawalAccountLabel = $withdrawalOperator['name'] ?? 'Compte enregistré';
+        $maskedWithdrawalAccount = $hasWithdrawalAccount
+            ? '•••• ' . substr($withdrawalAccountNumber, -4)
+            : null;
         $referralCommissionTotal = UserLedger::query()
             ->where('user_id', $user->id)
             ->where('reason', 'commission')
@@ -334,7 +415,13 @@ class UserController extends Controller
             ->where('status', 'approved')
             ->sum('credit');
 
-        return view('app.main.profile', compact('referralCommissionTotal', 'totalProductRevenue'));
+        return view('app.main.profile', compact(
+            'referralCommissionTotal',
+            'totalProductRevenue',
+            'hasWithdrawalAccount',
+            'withdrawalAccountLabel',
+            'maskedWithdrawalAccount'
+        ));
     }
 
     public function team()
@@ -621,7 +708,7 @@ class UserController extends Controller
     {
         $user = Auth::user();
         $countryName = config('countries.phone_codes.' . $user->phone_code, '');
-        $operators = config('countries.withdrawal_operators.' . $user->phone_code, []);
+        $operators = app(WithdrawalOperatorCatalog::class)->forPhoneCode($user->phone_code);
 
         return view('app.main.bank.index', compact('user', 'countryName', 'operators'));
     }
@@ -633,8 +720,8 @@ class UserController extends Controller
     public function add_bank_setup_confirm(Request $request)
     {
         $user = Auth::user();
-        $operators = collect(config('countries.withdrawal_operators.' . $user->phone_code, []));
-        $operator = $operators->firstWhere('code', (string) $request->input('gateway_method'));
+        $operator = app(WithdrawalOperatorCatalog::class)
+            ->findForPhoneAndCode($user->phone_code, (string) $request->input('gateway_method'));
 
         $validate = Validator::make($request->all(), [
             'realname' => 'required|string|max:150',

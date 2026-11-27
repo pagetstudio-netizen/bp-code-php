@@ -46,7 +46,9 @@ test('legacy balance credit and debit forms accept FCFA and write internal amoun
 
     expect((float) $user->fresh()->balance)->toBe(0.2)
         ->and((float) UserLedger::query()->where('user_id', $user->id)->sum('credit'))->toBe(0.5)
-        ->and((float) UserLedger::query()->where('user_id', $user->id)->sum('debit'))->toBe(0.3);
+        ->and((float) UserLedger::query()->where('user_id', $user->id)->sum('debit'))->toBe(0.3)
+        ->and(UserLedger::query()->where('user_id', $user->id)->orderBy('id')->value('perticulation'))->toBe('Crédit en FCFA')
+        ->and(UserLedger::query()->where('user_id', $user->id)->orderByDesc('id')->value('perticulation'))->toBe('Débit en FCFA');
 });
 
 test('gift code values are converted from FCFA in both admin screens', function () {
@@ -120,6 +122,9 @@ test('settings amounts are converted and referral commissions are paid only on t
         'minimum_withdraw' => 6000,
         'maximum_withdraw' => 120000,
         'w_time_status' => 'active',
+        'withdrawal_start_time' => '12:30',
+        'withdrawal_end_time' => '16:15',
+        'withdrawal_daily_limit' => 2,
         'checkin' => 300,
             'registration_bonus' => 800,
             'team_commission1' => 25,
@@ -135,6 +140,9 @@ test('settings amounts are converted and referral commissions are paid only on t
     $rebate = Rebate::query()->firstOrFail();
     expect((float) $updated->minimum_withdraw)->toBe(10.0)
         ->and((float) $updated->maximum_withdraw)->toBe(200.0)
+        ->and($updated->withdrawal_start_time)->toBe('12:30')
+        ->and($updated->withdrawal_end_time)->toBe('16:15')
+        ->and((int) $updated->withdrawal_daily_limit)->toBe(2)
         ->and((float) $updated->checkin)->toBe(0.5)
         ->and((float) $updated->registration_bonus)->toBe(1.3333)
         ->and((float) $rebate->team_commission1)->toBe(25.0)
@@ -147,6 +155,9 @@ test('settings amounts are converted and referral commissions are paid only on t
     $this->get(route('admin.setting.index'))
         ->assertOk()
         ->assertSee('value="6000"', false)
+        ->assertSee('value="12:30"', false)
+        ->assertSee('value="16:15"', false)
+        ->assertSee('value="2"', false)
         ->assertSee('value="800"', false)
         ->assertSee('value="25"', false)
         ->assertSee('value="5"', false);

@@ -80,7 +80,26 @@ test('admin can update country and the single displayed balance with an audit le
 
     expect((float) $user->fresh()->balance)->toBe(20.0)
         ->and((float) UserLedger::query()->where('user_id', $user->id)->sum('credit'))->toBe(10.0)
-        ->and(UserLedger::query()->where('user_id', $user->id)->value('reason'))->toBe('admin_balance_adjustment');
+        ->and(UserLedger::query()->where('user_id', $user->id)->value('reason'))->toBe('admin_balance_adjustment')
+        ->and(UserLedger::query()->where('user_id', $user->id)->value('perticulation'))->toBe('Correction autorisée');
+
+    $legacyEntry = new UserLedger();
+    $legacyEntry->user_id = $user->id;
+    $legacyEntry->reason = 'admin_balance_adjustment';
+    $legacyEntry->perticulation = 'Admin credit: Ancien motif';
+    $legacyEntry->amount = 1;
+    $legacyEntry->credit = 1;
+    $legacyEntry->debit = 0;
+    $legacyEntry->status = 'approved';
+    $legacyEntry->save();
+
+    $this->actingAs($user)
+        ->get(route('history'))
+        ->assertOk()
+        ->assertSee('Correction autorisée')
+        ->assertSee('Ancien motif')
+        ->assertDontSee('Admin credit:')
+        ->assertDontSee('Solde défini par l’administration');
 });
 
 test('admin can ban the account and assign then revoke an administrative product', function () {

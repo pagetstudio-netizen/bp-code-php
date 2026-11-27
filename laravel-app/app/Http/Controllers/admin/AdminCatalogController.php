@@ -10,6 +10,7 @@ use App\Models\PaymentCountry;
 use App\Models\PaymentMethod;
 use App\Models\Purchase;
 use App\Support\ProductEarnings;
+use App\Services\WithdrawalOperatorCatalog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -213,6 +214,46 @@ class AdminCatalogController extends Controller
         return back()->with('success', 'La disponibilité du pays a été mise à jour.');
     }
 
+    public function updateCountryOperators(Request $request, string $country)
+    {
+        $data = $request->validate([
+            'country_code' => ['required', 'string', 'size:2', Rule::in(['BJ', 'TG', 'CI', 'CM'])],
+            'operators_present' => ['required', 'accepted'],
+            'operators' => ['nullable', 'array', 'max:20'],
+            'operators.*.code' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9_]+$/', 'distinct'],
+            'operators.*.name' => ['required', 'string', 'max:80'],
+            'operators.*.provider_code' => ['required', 'string', 'max:64'],
+            'reason' => ['required', 'string', 'min:8', 'max:1000'],
+        ]);
+
+        if (
+            !Schema::hasTable('payment_countries')
+            || !Schema::hasColumn('payment_countries', 'withdrawal_operators')
+        ) {
+            return back()->withErrors([
+                'operators' => 'La migration des opérateurs de retrait doit être appliquée avant cette modification.',
+            ])->withInput();
+        }
+
+        $countryCode = strtoupper($country);
+        if ($countryCode !== strtoupper($data['country_code'])) {
+            return back()->withErrors(['country_code' => 'Le pays du formulaire ne correspond pas à la page.'])->withInput();
+        }
+
+        $record = PaymentCountry::query()->where('country_code', $countryCode)->firstOrFail();
+        $record->withdrawal_operators = collect($data['operators'] ?? [])
+            ->map(fn (array $operator) => [
+                'code' => trim($operator['code']),
+                'name' => trim($operator['name']),
+                'provider_code' => trim($operator['provider_code']),
+            ])
+            ->values()
+            ->all();
+        $record->save();
+
+        return back()->with('success', 'Les opérateurs de retrait de ' . $record->name . ' ont été mis à jour.');
+    }
+
     public function giftCodes()
     {
         $bonuses = Bonus::orderByDesc('id')->paginate(25);
@@ -326,17 +367,21 @@ class AdminCatalogController extends Controller
             ? PaymentCountry::all()->keyBy('country_code')
             : collect();
 
-        return collect($defaults)->map(function (array $default) use ($saved) {
+        $operatorCatalog = app(WithdrawalOperatorCatalog::class);
+
+        return collect($defaults)->map(function (array $default) use ($saved, $operatorCatalog) {
             $record = $saved->get($default['country_code']);
             $active = $record ? (bool) $record->is_active : true;
+            $phoneCode = $record->phone_code ?? $default['phone_code'];
             return (object) array_merge($default, [
                 'id' => $default['country_code'],
                 'code' => $default['country_code'],
                 'name' => $record->name ?? $default['name'],
-                'phone_code' => $record->phone_code ?? $default['phone_code'],
+                'phone_code' => $phoneCode,
                 'currency' => $record->currency ?? $default['currency'],
                 'is_active' => $active,
                 'status' => $active ? 'active' : 'inactive',
+                'withdrawal_operators' => $operatorCatalog->forPhoneCode($phoneCode),
             ]);
         });
     }

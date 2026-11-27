@@ -127,7 +127,7 @@ class ManageWithdrawController extends Controller
                 if (!is_finite($refundAmount) || $refundAmount <= 0) {
                     return 'invalid_amount';
                 }
-                $user->income = (float) $user->income + $refundAmount;
+                $user->balance = round((float) $user->balance + $refundAmount, 2);
                 $user->save();
 
                 $ledger = new UserLedger();

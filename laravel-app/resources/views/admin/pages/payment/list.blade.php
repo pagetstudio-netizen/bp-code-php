@@ -8,7 +8,7 @@
     $tabs = [
         ['key' => 'pending', 'label' => 'En attente', 'route' => 'admin.payment.pending'],
         ['key' => 'approved', 'label' => 'Approuvés', 'route' => 'admin.payment.approved'],
-        ['key' => 'rejected', 'label' => 'Rejetés', 'route' => 'admin.payment.rejected'],
+        ['key' => 'rejected', 'label' => 'Échoués / rejetés', 'route' => 'admin.payment.rejected'],
         ['key' => 'all', 'label' => 'Tous', 'route' => 'admin.payment.all'],
     ];
     $countryCodes = ['+229' => 'BJ', '+228' => 'TG', '+225' => 'CI', '+237' => 'CM'];
@@ -75,7 +75,11 @@
         @forelse($payments as $row)
             @php
                 $isPpaypros = $row->provider === 'ppaypros';
-                $isPending = in_array($row->status, ['pending', 'inactive'], true);
+                $isPending = in_array($row->status, ['pending', 'inactive', 'processing'], true);
+                $isFailed = $row->status === 'failed';
+                $providerRejected = $isPpaypros
+                    && \App\Services\Ppaypros\PpayprosPaymentStatusService::isProviderRejected($row->provider_status);
+                $providerPaid = $isPpaypros && $row->provider_status === 'paid';
                 $userName = $row->user->name ?? $row->user->username ?? 'Utilisateur';
                 $isPromoter = (bool) ($row->user->is_promoter ?? false);
                 $phone = $row->number ?: ($row->user->phone ?? $row->method_number ?? '—');
@@ -86,6 +90,8 @@
                 $statusLabel = match ($row->status) {
                     'approved', 'active' => 'Approuvé',
                     'rejected' => 'Rejeté',
+                    'failed' => 'Échoué',
+                    'processing' => 'En traitement',
                     default => 'En attente',
                 };
                 $providerStatusLabel = match ($row->provider_status) {
@@ -111,7 +117,7 @@
                          <h3>{{ $userName }} @if($isPromoter)<span class="admin-promoter-badge">Promoteur</span>@endif</h3>
                         <p>{{ $phone }}@if($country) <span class="deposit-country">· {{ $country }}</span>@endif</p>
                     </div>
-                    <span class="deposit-status-badge status-{{ $isPending ? 'pending' : ($row->status === 'rejected' ? 'rejected' : 'approved') }}">
+                    <span class="deposit-status-badge status-{{ $isPending ? 'pending' : (in_array($row->status, ['rejected', 'failed'], true) ? 'rejected' : 'approved') }}">
                         {{ $statusLabel }}
                     </span>
                 </header>
@@ -152,6 +158,17 @@
                                 <strong>{{ $providerStatusLabel }}</strong>
                             </div>
                         @endif
+                        @if(filled($row->provider_error))
+                            <div class="deposit-detail-item deposit-detail-wide provider-error-detail">
+                                <span>Motif réel de l’erreur API</span>
+                                <strong>{{ $row->provider_error }}</strong>
+                            </div>
+                        @elseif(in_array($row->provider_status, ['failed', 'cancelled', 'refunded', 'closed'], true))
+                            <div class="deposit-detail-item deposit-detail-wide provider-error-detail">
+                                <span>Motif réel de l’erreur API</span>
+                                <strong>Aucun détail supplémentaire n’a été renvoyé par le fournisseur.</strong>
+                            </div>
+                        @endif
                     @else
                         <div class="deposit-detail-item deposit-detail-wide">
                             <span>Référence de transaction</span>
@@ -160,17 +177,48 @@
                     @endif
                 </div>
 
-                @if($isPending)
+                @if($isPending || $isFailed)
                     <div class="deposit-card-actions">
-                        @if($isPpaypros && $canOperate)
+                        @if($isPpaypros && $canOperate && !$providerRejected)
                             <form method="POST" action="{{ route('admin.payment.ppaypros.check', $row->id) }}">
                                 @csrf
                                 <button class="deposit-action-button action-check" type="submit">
                                     <i class="bx bx-refresh" aria-hidden="true"></i> Vérifier PPayPros
                                 </button>
                             </form>
-                            <span class="provider-action-note">La confirmation du paiement vient du fournisseur.</span>
-                        @elseif(!$isPpaypros && $canOperate)
+                            @if(!$providerPaid)
+                                <form method="POST" action="{{ route('payment.status.change.approved', $row->id) }}"
+                                      onsubmit="return confirm('La validation manuelle créditera le compte. Confirmez seulement après vérification de la réception du paiement.')">
+                                    @csrf
+                                    <input type="hidden" name="reason" value="Validation manuelle après vérification de la réception du paiement">
+                                    <button class="deposit-action-button action-approve" type="submit">
+                                        <i class="bx bx-check" aria-hidden="true"></i> Valider manuellement
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('payment.status.change.rejected', $row->id) }}"
+                                      onsubmit="return confirm('Annuler ce dépôt ? Aucun solde ne sera crédité.')">
+                                    @csrf
+                                    <input type="hidden" name="reason" value="Annulation manuelle par l’administrateur">
+                                    <button class="deposit-action-button action-reject" type="submit">
+                                        <i class="bx bx-x" aria-hidden="true"></i> Annuler
+                                    </button>
+                                </form>
+                                <span class="provider-action-note">La validation manuelle est désactivée si le fournisseur a rejeté le paiement.</span>
+                            @else
+                                <span class="provider-action-note">Le fournisseur indique un paiement reçu; vérifiez son statut avant toute action manuelle.</span>
+                            @endif
+                        @elseif($isPpaypros && $canOperate && $providerRejected)
+                            <span class="provider-action-note">Le fournisseur a rejeté le dépôt; les actions manuelles sont désactivées.</span>
+                        @elseif(!$isPpaypros && $canOperate && $isFailed)
+                            <form method="POST" action="{{ route('payment.status.change.approved', $row->id) }}"
+                                  onsubmit="return confirm('Valider ce dépôt échoué et créditer le compte ? Vérifiez la preuve du paiement avant de confirmer.')">
+                                @csrf
+                                <input type="hidden" name="reason" value="Validation manuelle après vérification par l’administrateur">
+                                <button class="deposit-action-button action-approve" type="submit">
+                                    <i class="bx bx-check" aria-hidden="true"></i> Valider après vérification
+                                </button>
+                            </form>
+                        @elseif(!$isPpaypros && $canOperate && $isPending)
                             <form method="POST" action="{{ route('payment.status.change.approved', $row->id) }}"
                                   onsubmit="return confirm('Approuver ce dépôt et créditer le compte ?')">
                                 @csrf
@@ -310,6 +358,8 @@
     .deposit-detail-item span { display:block; margin-bottom:.15rem; color:#707782; font-size:.84rem; line-height:1.3; }
     .deposit-detail-item strong { display:block; color:#252c37; font-size:.95rem; font-weight:500; line-height:1.4; overflow-wrap:anywhere; }
     .deposit-detail-item strong.deposit-amount { color:#4a7100; font-size:1.1rem; font-weight:700; }
+    .provider-error-detail { padding:.65rem .75rem; border-radius:9px; background:#fff0f0; }
+    .provider-error-detail strong { color:#9c3840; }
     .deposit-card-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin-top:.8rem; }
     .deposit-card-actions form { margin:0; }
     .deposit-action-button {

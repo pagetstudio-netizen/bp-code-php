@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Withdrawal;
 use App\Services\Ppaypros\PpayprosClient;
 use App\Services\Ppaypros\PpayprosWithdrawalStatusService;
+use App\Services\WithdrawalOperatorCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -17,7 +18,8 @@ class PpayprosWithdrawalController extends Controller
         Request $request,
         int $id,
         PpayprosClient $client,
-        PpayprosWithdrawalStatusService $statusService
+        PpayprosWithdrawalStatusService $statusService,
+        WithdrawalOperatorCatalog $operatorCatalog
     ) {
         $request->validate(['reason' => ['required', 'string', 'max:1000']]);
         $withdrawal = Withdrawal::with('user')->findOrFail($id);
@@ -47,14 +49,17 @@ class PpayprosWithdrawalController extends Controller
         $country = $client->country($countryCode);
         $accountInfo = json_decode((string) $withdrawal->account_info, true) ?: [];
         $operatorCode = (string) ($accountInfo['bank_code'] ?? $user->gateway_method ?? '');
-        $accountCode = $country['payout_account_codes'][$operatorCode] ?? null;
+        $operator = $operatorCatalog->findForCountryAndCode($countryCode, $operatorCode);
+        $accountCode = $operator['provider_code'] ?? null;
         $accountNumber = trim((string) ($accountInfo['bank_account'] ?? $withdrawal->number ?? ''));
         $accountName = trim((string) ($accountInfo['full_name'] ?? $user->realname ?? $user->name ?? ''));
         $accountEmail = trim((string) $user->email);
         $accountPhone = $this->internationalPhone((string) ($user->phone_code ?? ''), (string) ($user->phone ?? ''));
 
         if (!$accountCode || $accountNumber === '' || $accountName === '' || !filter_var($accountEmail, FILTER_VALIDATE_EMAIL) || $accountPhone === '') {
-            return redirect()->back()->with('error', 'Les informations du bénéficiaire ne sont pas complètes pour PPayPros.');
+            return redirect()->back()->with('error', $operator
+                ? 'Les informations du bénéficiaire ne sont pas complètes pour PPayPros.'
+                : 'L’opérateur de ce compte n’est plus disponible dans ce pays. Choisissez un autre moyen avant tout nouvel envoi.');
         }
 
         $amountFcfa = (int) round(usd_to_fcfa((float) $withdrawal->final_amount));
@@ -101,7 +106,12 @@ class PpayprosWithdrawalController extends Controller
                 'extParam' => 'withdrawal:' . $withdrawal->id,
             ]);
 
-            $statusService->apply($withdrawal->id, $countryCode, $response['data'] ?? []);
+            $statusService->apply(
+                $withdrawal->id,
+                $countryCode,
+                $response['data'] ?? [],
+                $response['provider_error'] ?? null
+            );
 
             return redirect()->back()->with('success', 'La demande a été envoyée à PPayPros. Son statut sera confirmé par notification ou vérification.');
         } catch (Throwable $exception) {
@@ -110,10 +120,11 @@ class PpayprosWithdrawalController extends Controller
                 'country' => $countryCode,
             ]);
 
-            DB::transaction(function () use ($withdrawal) {
+            DB::transaction(function () use ($withdrawal, $exception) {
                 $locked = Withdrawal::query()->lockForUpdate()->find($withdrawal->id);
                 if ($locked && $locked->status === 'processing') {
                     $locked->provider_status = 'unknown';
+                    $locked->provider_error = PpayprosClient::failureDetail($exception);
                     $locked->save();
                 }
             });
@@ -138,7 +149,12 @@ class PpayprosWithdrawalController extends Controller
             }
 
             $response = $client->post('/api/payout/query', $countryCode, $query);
-            $statusService->apply((int) $withdrawal->id, $countryCode, $response['data'] ?? []);
+            $statusService->apply(
+                (int) $withdrawal->id,
+                $countryCode,
+                $response['data'] ?? [],
+                $response['provider_error'] ?? null
+            );
 
             return redirect()->back()->with('success', 'Le statut PPayPros a été actualisé.');
         } catch (Throwable $exception) {
@@ -146,6 +162,11 @@ class PpayprosWithdrawalController extends Controller
                 'withdrawal_id' => $withdrawal->id,
                 'country' => $countryCode,
             ]);
+            $withdrawal->refresh();
+            if ($withdrawal->status !== 'approved') {
+                $withdrawal->provider_error = PpayprosClient::failureDetail($exception);
+                $withdrawal->save();
+            }
 
             return redirect()->back()->with('error', 'Le statut PPayPros n’est pas encore disponible. Réessayez plus tard.');
         }

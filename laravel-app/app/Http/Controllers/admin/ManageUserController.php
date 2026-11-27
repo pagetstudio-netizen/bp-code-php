@@ -10,6 +10,7 @@ use App\Models\Mining;
 use App\Models\Purchase;
 use App\Models\User;
 use App\Models\UserLedger;
+use App\Services\Ppaypros\PpayprosPaymentStatusService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -141,9 +142,9 @@ class ManageUserController extends Controller
     private function paymentStatusValues(string $status): ?array
     {
         return match ($status) {
-            'pending' => ['pending', 'inactive'],
+            'pending' => ['pending', 'inactive', 'processing'],
             'approved' => ['approved', 'active'],
-            'rejected' => ['rejected'],
+            'rejected' => ['rejected', 'failed'],
             default => null,
         };
     }
@@ -248,9 +249,14 @@ class ManageUserController extends Controller
             $payment = Deposit::query()->lockForUpdate()->findOrFail($id);
 
             if ($payment->provider === 'ppaypros') {
-                return 'provider';
+                if (PpayprosPaymentStatusService::isProviderRejected($payment->provider_status)) {
+                    return 'provider_rejected';
+                }
+                if ($payment->provider_status === 'paid') {
+                    return 'provider_paid';
+                }
             }
-            if (!in_array($payment->status, ['pending', 'inactive'], true)) {
+            if (!in_array($payment->status, ['pending', 'inactive', 'failed', 'processing'], true)) {
                 return 'not_pending';
             }
 
@@ -261,8 +267,11 @@ class ManageUserController extends Controller
             return 'rejected';
         });
 
-        if ($result === 'provider') {
-            return back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
+        if ($result === 'provider_rejected') {
+            return back()->with('error', 'Le fournisseur a rejeté ce dépôt; il ne peut pas être annulé une seconde fois depuis le panel.');
+        }
+        if ($result === 'provider_paid') {
+            return back()->with('error', 'Le fournisseur indique que le paiement est reçu; vérifiez son statut avant toute action manuelle.');
         }
         if ($result !== 'rejected') {
             return back()->with('error', 'Seul un dépôt en attente peut être refusé. Aucun solde n’a été modifié.');
@@ -284,9 +293,14 @@ class ManageUserController extends Controller
             $payment = Deposit::query()->lockForUpdate()->findOrFail($id);
 
             if ($payment->provider === 'ppaypros') {
-                return 'provider';
+                if (PpayprosPaymentStatusService::isProviderRejected($payment->provider_status)) {
+                    return 'provider_rejected';
+                }
+                if ($payment->provider_status === 'paid') {
+                    return 'provider_paid';
+                }
             }
-            if (!in_array($payment->status, ['pending', 'inactive'], true)) {
+            if (!in_array($payment->status, ['pending', 'inactive', 'failed', 'processing'], true)) {
                 return 'not_pending';
             }
 
@@ -302,7 +316,9 @@ class ManageUserController extends Controller
             $ledger = new UserLedger();
             $ledger->user_id = $user->id;
             $ledger->reason = 'payment_approved';
-            $ledger->perticulation = 'Dépôt approuvé : ' . $data['reason'];
+            $ledger->perticulation = ($payment->provider === 'ppaypros'
+                ? 'Dépôt approuvé manuellement : '
+                : 'Dépôt approuvé : ') . $data['reason'];
             $ledger->amount = $amount;
             $ledger->credit = $amount;
             $ledger->status = 'approved';
@@ -315,8 +331,11 @@ class ManageUserController extends Controller
             return 'approved';
         });
 
-        if ($result === 'provider') {
-            return back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
+        if ($result === 'provider_rejected') {
+            return back()->with('error', 'Le fournisseur a rejeté ce dépôt; aucune validation manuelle n’est possible.');
+        }
+        if ($result === 'provider_paid') {
+            return back()->with('error', 'Le fournisseur indique que le paiement est reçu; vérifiez son statut avant toute action manuelle.');
         }
         if ($result === 'invalid_amount') {
             return back()->with('error', 'Le montant du dépôt est invalide. Aucun crédit n’a été ajouté.');
@@ -345,7 +364,7 @@ class ManageUserController extends Controller
             $ledger = new UserLedger();
             $ledger->user_id = $user->id;
             $ledger->reason = 'admin_balance_adjustment';
-            $ledger->perticulation = 'Admin credit: ' . $data['reason'];
+            $ledger->perticulation = $data['reason'];
             $ledger->amount = $amount;
             $ledger->credit = $amount;
             $ledger->debit = 0;
@@ -377,7 +396,7 @@ class ManageUserController extends Controller
             $ledger = new UserLedger();
             $ledger->user_id = $user->id;
             $ledger->reason = 'admin_balance_adjustment';
-            $ledger->perticulation = 'Admin debit: ' . $data['reason'];
+            $ledger->perticulation = $data['reason'];
             $ledger->amount = $amount;
             $ledger->credit = 0;
             $ledger->debit = $amount;

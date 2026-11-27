@@ -3,18 +3,48 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminPpayprosPayout;
 use App\Models\Fund;
 use App\Models\Package;
+use App\Services\Ppaypros\PpayprosClient;
+use App\Services\WithdrawalOperatorCatalog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class FundController extends Controller
 {
     public $route = 'admin.fund';
-    public function index()
+    public function index(PpayprosClient $client, WithdrawalOperatorCatalog $operatorCatalog)
     {
         $funds = Fund::get();
-        return view('admin.pages.fund.index', compact('funds'));
+        $countries = collect(config('ppaypros.countries', []))
+            ->map(function (array $country, string $countryCode) use ($client, $operatorCatalog) {
+                $country['country_code'] = $countryCode;
+                $country['configured'] = $client->isConfigured($countryCode);
+                $country['payout_operators'] = collect($operatorCatalog->forCountryCode($countryCode))
+                    ->mapWithKeys(fn (array $operator) => [$operator['code'] => $operator['name']])
+                    ->all();
+
+                return $country;
+            });
+        $payoutHistoryAvailable = Schema::hasTable('admin_ppaypros_payouts');
+        $payouts = $payoutHistoryAvailable
+            ? AdminPpayprosPayout::query()->latest('id')->limit(30)->get()
+            : collect();
+        $requestToken = (string) Str::uuid();
+        $canSendPayouts = $payoutHistoryAvailable && auth('admin')->user()?->access_level === 'super_admin';
+        $balanceResult = session('ppaypros_balance_result');
+
+        return view('admin.pages.fund.index', compact(
+            'funds',
+            'countries',
+            'payouts',
+            'payoutHistoryAvailable',
+            'requestToken',
+            'canSendPayouts',
+            'balanceResult'
+        ));
     }
     public function create($id=null)
     {

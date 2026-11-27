@@ -18,4 +18,6 @@ php artisan migrate --force --path=database/migrations/2026_11_27_000014_normali
 php artisan migrate --force --path=database/migrations/2026_11_27_000015_configure_signup_and_referral_defaults.php
 php artisan migrate --force --path=database/migrations/2026_11_27_000016_add_referral_source_to_user_ledgers.php
 php artisan migrate --force --path=database/migrations/2026_11_27_000017_apply_signup_bonus_default.php
+php artisan migrate --force --path=database/migrations/2026_11_27_000022_create_admin_ppaypros_payouts_table.php
+php artisan migrate --force --path=database/migrations/2026_11_27_000023_add_withdrawal_operators_to_payment_countries.php
 php artisan db:seed --class='Database\Seeders\PrimaryAdminSeeder' --force

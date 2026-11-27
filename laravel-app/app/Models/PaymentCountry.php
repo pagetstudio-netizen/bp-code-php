@@ -18,9 +18,11 @@ class PaymentCountry extends Model
         'phone_code',
         'currency',
         'is_active',
+        'withdrawal_operators',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'withdrawal_operators' => 'array',
     ];
 }

@@ -200,6 +200,12 @@
         .common_card .label{
             font-family: PingFang SC, PingFang SC;font-weight: 400;font-size: 13px;color: #888888;line-height: 20px
         }
+        .account-summary-card{
+            position: relative;
+            z-index: 112;
+            border: 1px solid rgba(15, 122, 90, 0.06);
+            box-shadow: 0 0 0 3px rgba(15, 122, 90, 0.03);
+        }
     </style> 
  </head> 
  <body style="background-image: url(/public/site/img/user/bg.png);background-size: 100%;background-repeat: no-repeat"> 
@@ -216,14 +222,22 @@
      <a href="/my-personal-details"> <img src="/public/site/img/user/notice.png" style="width: 30px;height: 30px;"> </a> 
     </div> 
    </div> 
-   <div class="common_card" style="background: #FFFFFF;border-radius:8px;background-image: url(/public/site/img/user/bank_card_bg.png);background-size: 100% 90px;background-repeat: no-repeat;"> 
+   <div class="common_card account-summary-card" style="background: #FFFFFF;border-radius:8px;background-image: url(/public/site/img/user/bank_card_bg.png);background-size: 100% 90px;background-repeat: no-repeat;">
     <div class="flex_space" style="height: 90px"> 
      <a href="/add-bank"> 
       <div style="font-family: Arial, Arial;font-weight: 400;font-size: 16px;">
-       No bank card
+        @if($hasWithdrawalAccount)
+         Compte de retrait enregistré
+        @else
+         Aucun compte bancaire
+        @endif
       </div> 
       <div style="font-family: Arial, Arial;font-weight: 400;font-size: 16px;color: #6A6A6A;">
-       Please add bank card
+        @if($hasWithdrawalAccount)
+         {{ $withdrawalAccountLabel }} · {{ $maskedWithdrawalAccount }}
+        @else
+         Veuillez ajouter un compte bancaire
+        @endif
       </div> </a> 
      <div style="padding: 5px"> 
       <img src="/public/site/img/user/bank_card.png" style="width: 43px;height: 43px"> 

@@ -141,7 +141,7 @@ class AdminConsoleSecurityAndPaymentsTest extends TestCase
 
         Schema::connection('sqlite')->create('users', function (Blueprint $table) {
             $table->id();
-            $table->decimal('income', 20, 2)->default(0);
+            $table->decimal('balance', 20, 2)->default(0);
             $table->timestamps();
         });
         Schema::connection('sqlite')->create('withdrawals', function (Blueprint $table) {
@@ -167,7 +167,7 @@ class AdminConsoleSecurityAndPaymentsTest extends TestCase
         });
 
         $userId = DB::table('users')->insertGetId([
-            'income' => 10,
+            'balance' => 10,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -187,7 +187,7 @@ class AdminConsoleSecurityAndPaymentsTest extends TestCase
         $controller->withdrawStatus($request, $withdrawalId);
         $controller->withdrawStatus($request, $withdrawalId);
 
-        $this->assertSame(30.0, (float) DB::table('users')->where('id', $userId)->value('income'));
+        $this->assertSame(30.0, (float) DB::table('users')->where('id', $userId)->value('balance'));
         $this->assertSame('rejected', DB::table('withdrawals')->where('id', $withdrawalId)->value('status'));
         $this->assertSame(1, DB::table('user_ledgers')->where('user_id', $userId)->count());
     }

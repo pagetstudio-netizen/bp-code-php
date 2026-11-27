@@ -79,7 +79,9 @@ test('admin deposit cards show searchable PPayPros references', function () {
         ->assertSee($deposit->provider_order_id)
         ->assertSee($deposit->transaction_id)
         ->assertSee('admin-promoter-badge">Promoteur</span>', false)
-        ->assertSee('Vérifier PPayPros');
+        ->assertSee('Vérifier PPayPros')
+        ->assertSee('Valider manuellement')
+        ->assertSee('Annuler');
 
     $this->actingAs($admin, 'admin')
         ->get(route('admin.payment.pending', ['search' => $deposit->provider_order_id]))
@@ -180,6 +182,40 @@ test('customer can retry PPayPros payment without hitting the old three-attempt 
     expect(Deposit::query()->where('user_id', $user->id)->count())->toBe(4);
 });
 
+test('failed payment initiation keeps the real API reason visible to administrators', function () {
+    configurePpayprosDepositTest();
+    $admin = ppayprosDepositAdmin();
+    $user = User::factory()->create([
+        'name' => 'Test Payer',
+        'email' => 'payer@example.test',
+        'phone' => '90123456',
+        'phone_code' => '+228',
+        'realname' => 'Test Payer',
+    ]);
+    Http::fake([
+        'https://pay.ppaypros.com/api/pay/pay' => Http::response([
+            'code' => 1004,
+            'msg' => 'The payer account is not eligible',
+        ]),
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('ppaypros.payment.initiate'), [
+            'country' => 'TG',
+            'amount' => 3000,
+        ])
+        ->assertRedirect(route('user.recharge'));
+
+    $deposit = Deposit::query()->where('user_id', $user->id)->firstOrFail();
+    expect($deposit->provider_error)->toBe('Code API 1004 : The payer account is not eligible');
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.payment.pending'))
+        ->assertOk()
+        ->assertSee('Motif réel de l’erreur API')
+        ->assertSee('The payer account is not eligible');
+});
+
 test('admin can query a pending PPayPros deposit and credit it only after provider confirmation', function () {
     configurePpayprosDepositTest();
     $admin = ppayprosDepositAdmin();
@@ -215,7 +251,165 @@ test('admin can query a pending PPayPros deposit and credit it only after provid
         && $request['mchOrderNo'] === $deposit->provider_order_id);
 });
 
-test('provider query that is still processing does not credit the account', function () {
+test('admin can check a timed-out PPayPros deposit and credit it if the provider confirms payment', function () {
+    configurePpayprosDepositTest();
+    $admin = ppayprosDepositAdmin();
+    $user = User::factory()->create(['balance' => 0]);
+    $deposit = pendingPpayprosDeposit($user);
+    $deposit->status = 'failed';
+    $deposit->save();
+
+    $providerData = [
+        'mchOrderNo' => $deposit->provider_order_id,
+        'payOrderId' => 'P202611270000123458',
+        'amount' => 300000,
+        'state' => 2,
+    ];
+    Http::fake([
+        'https://pay.ppaypros.com/api/pay/query' => Http::response([
+            'code' => 0,
+            'data' => $providerData,
+            'sign' => PpayprosClient::signature($providerData, 'test-private-key'),
+        ]),
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.payment.rejected'))
+        ->assertOk()
+        ->assertSee('Échoué')
+        ->assertSee('Vérifier PPayPros');
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.payment.ppaypros.check', $deposit->id))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($deposit->fresh()->status)->toBe('approved')
+        ->and($deposit->fresh()->provider_status)->toBe('paid')
+        ->and((float) $user->fresh()->balance)->toBe(5.0)
+        ->and(UserLedger::query()->where('user_id', $user->id)->where('reason', 'payment_approved')->count())->toBe(1);
+});
+
+test('provider-confirmed failed deposits stay failed and are not credited', function () {
+    configurePpayprosDepositTest();
+    $admin = ppayprosDepositAdmin();
+    $user = User::factory()->create(['balance' => 0]);
+    $deposit = pendingPpayprosDeposit($user);
+    $deposit->status = 'failed';
+    $deposit->save();
+
+    $providerData = [
+        'mchOrderNo' => $deposit->provider_order_id,
+        'payOrderId' => 'P202611270000123459',
+        'amount' => 300000,
+        'state' => 3,
+    ];
+    Http::fake([
+        'https://pay.ppaypros.com/api/pay/query' => Http::response([
+            'code' => 0,
+            'data' => $providerData,
+            'sign' => PpayprosClient::signature($providerData, 'test-private-key'),
+        ]),
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.payment.ppaypros.check', $deposit->id))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($deposit->fresh()->status)->toBe('failed')
+        ->and($deposit->fresh()->provider_status)->toBe('failed')
+        ->and((float) $user->fresh()->balance)->toBe(0.0)
+        ->and(UserLedger::query()->where('user_id', $user->id)->count())->toBe(0);
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.payment.rejected'))
+        ->assertOk()
+        ->assertSee('Le fournisseur a rejeté le dépôt; les actions manuelles sont désactivées.')
+        ->assertDontSee('Valider manuellement')
+        ->assertDontSee('Annuler')
+        ->assertDontSee('Vérifier PPayPros');
+
+    $this->post(route('payment.status.change.approved', $deposit->id), [
+        'reason' => 'Validation interdite après rejet fournisseur',
+    ])->assertRedirect()->assertSessionHas('error');
+    $this->post(route('payment.status.change.rejected', $deposit->id), [
+        'reason' => 'Annulation après rejet fournisseur',
+    ])->assertRedirect()->assertSessionHas('error');
+
+    expect((float) $user->fresh()->balance)->toBe(0.0)
+        ->and(UserLedger::query()->where('user_id', $user->id)->count())->toBe(0);
+});
+
+test('timed-out deposits remain uncredited while the provider still processes them', function () {
+    configurePpayprosDepositTest();
+    $admin = ppayprosDepositAdmin();
+    $user = User::factory()->create(['balance' => 0]);
+    $deposit = pendingPpayprosDeposit($user);
+    $deposit->status = 'failed';
+    $deposit->save();
+
+    $providerData = [
+        'mchOrderNo' => $deposit->provider_order_id,
+        'payOrderId' => 'P202611270000123460',
+        'amount' => 300000,
+        'state' => 1,
+    ];
+    Http::fake([
+        'https://pay.ppaypros.com/api/pay/query' => Http::response([
+            'code' => 0,
+            'data' => $providerData,
+            'sign' => PpayprosClient::signature($providerData, 'test-private-key'),
+        ]),
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.payment.ppaypros.check', $deposit->id))
+        ->assertRedirect()
+        ->assertSessionHas('success', 'Le statut PPayPros a été actualisé : le paiement est toujours en cours.');
+
+    expect($deposit->fresh()->status)->toBe('failed')
+        ->and($deposit->fresh()->provider_status)->toBe('processing')
+        ->and((float) $user->fresh()->balance)->toBe(0.0)
+        ->and(UserLedger::query()->where('user_id', $user->id)->count())->toBe(0);
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.payment.rejected'))
+        ->assertOk()
+        ->assertSee('Vérifier PPayPros')
+        ->assertSee('Valider manuellement')
+        ->assertSee('Annuler');
+});
+
+test('admin can manually approve a failed non-provider deposit after review', function () {
+    $admin = ppayprosDepositAdmin();
+    $user = User::factory()->create(['balance' => 0]);
+    $deposit = new Deposit();
+    $deposit->user_id = $user->id;
+    $deposit->method_name = 'Dépôt manuel';
+    $deposit->method_number = '90123456';
+    $deposit->order_id = 'MANUAL-FAILED-' . uniqid();
+    $deposit->transaction_id = $deposit->order_id;
+    $deposit->number = '90123456';
+    $deposit->amount = '5.00';
+    $deposit->final_amount = 5;
+    $deposit->date = now()->format('d-m-Y H:i:s');
+    $deposit->status = 'failed';
+    $deposit->save();
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('payment.status.change.approved', $deposit->id), [
+            'reason' => 'Paiement vérifié manuellement',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($deposit->fresh()->status)->toBe('approved')
+        ->and((float) $user->fresh()->balance)->toBe(5.0)
+        ->and(UserLedger::query()->where('user_id', $user->id)->where('reason', 'payment_approved')->count())->toBe(1);
+});
+
+test('admin can manually approve a PPayPros deposit while the provider is still processing', function () {
     configurePpayprosDepositTest();
     $admin = ppayprosDepositAdmin();
     $user = User::factory()->create(['balance' => 0]);
@@ -247,12 +441,41 @@ test('provider query that is still processing does not credit the account', func
 
     $this->actingAs($admin, 'admin')
         ->post(route('payment.status.change.approved', $deposit->id), [
-            'reason' => 'Tentative de validation manuelle',
+            'reason' => 'Paiement contrôlé par l’administrateur',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($deposit->fresh()->status)->toBe('approved')
+        ->and($deposit->fresh()->provider_status)->toBe('processing')
+        ->and((float) $user->fresh()->balance)->toBe(5.0)
+        ->and(UserLedger::query()->where('user_id', $user->id)->where('reason', 'payment_approved')->count())->toBe(1);
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('payment.status.change.approved', $deposit->id), [
+            'reason' => 'Nouvelle tentative',
         ])
         ->assertRedirect()
         ->assertSessionHas('error');
 
-    expect($deposit->fresh()->status)->toBe('pending')
+    expect((float) $user->fresh()->balance)->toBe(5.0)
+        ->and(UserLedger::query()->where('user_id', $user->id)->where('reason', 'payment_approved')->count())->toBe(1);
+});
+
+test('admin can cancel a PPayPros deposit while the provider status is nonterminal', function () {
+    $admin = ppayprosDepositAdmin();
+    $user = User::factory()->create(['balance' => 0]);
+    $deposit = pendingPpayprosDeposit($user);
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('payment.status.change.rejected', $deposit->id), [
+            'reason' => 'Annulation après contrôle manuel',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($deposit->fresh()->status)->toBe('rejected')
+        ->and($deposit->fresh()->feedback)->toBe('Annulation après contrôle manuel')
         ->and((float) $user->fresh()->balance)->toBe(0.0)
         ->and(UserLedger::query()->where('user_id', $user->id)->count())->toBe(0);
 });

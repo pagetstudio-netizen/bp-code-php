@@ -11,9 +11,9 @@ use RuntimeException;
 
 class PpayprosWithdrawalStatusService
 {
-    public function apply(int $withdrawalId, string $countryCode, array $data): string
+    public function apply(int $withdrawalId, string $countryCode, array $data, ?string $providerError = null): string
     {
-        return DB::transaction(function () use ($withdrawalId, $countryCode, $data) {
+        return DB::transaction(function () use ($withdrawalId, $countryCode, $data, $providerError) {
             $withdrawal = Withdrawal::query()->lockForUpdate()->findOrFail($withdrawalId);
 
             if (
@@ -52,17 +52,20 @@ class PpayprosWithdrawalStatusService
                 $withdrawal->provider_status = $withdrawal->provider_status === 'paid_after_rejection'
                     ? 'paid_after_rejection'
                     : 'paid';
+                $withdrawal->provider_error = null;
             } elseif (in_array($state, [3, 4], true)) {
                 if (!in_array($withdrawal->status, ['approved', 'rejected'], true)) {
-                    $this->refundIncome($withdrawal);
+                    $this->refundBalance($withdrawal);
                     $withdrawal->status = 'rejected';
                     $withdrawal->provider_status = $state === 3 ? 'failed' : 'closed';
                 }
+                $withdrawal->provider_error = $providerError ?? PpayprosClient::extractErrorReason($data);
             } else {
                 if (!in_array($withdrawal->status, ['approved', 'rejected'], true)) {
                     $withdrawal->status = 'processing';
                 }
                 $withdrawal->provider_status = 'processing';
+                $withdrawal->provider_error = null;
             }
 
             $withdrawal->save();
@@ -71,11 +74,11 @@ class PpayprosWithdrawalStatusService
         });
     }
 
-    private function refundIncome(Withdrawal $withdrawal): void
+    private function refundBalance(Withdrawal $withdrawal): void
     {
         $user = User::query()->lockForUpdate()->findOrFail($withdrawal->user_id);
         $refundAmount = (float) $withdrawal->amount;
-        $user->income = (float) $user->income + $refundAmount;
+        $user->balance = round((float) $user->balance + $refundAmount, 2);
         $user->save();
 
         $ledger = new UserLedger();
@@ -105,8 +108,8 @@ class PpayprosWithdrawalStatusService
             return;
         }
 
-        if ((float) $user->income >= $refundAmount) {
-            $user->income = round((float) $user->income - $refundAmount, 2);
+        if ((float) $user->balance >= $refundAmount) {
+            $user->balance = round((float) $user->balance - $refundAmount, 2);
             $user->save();
 
             $ledger = new UserLedger();

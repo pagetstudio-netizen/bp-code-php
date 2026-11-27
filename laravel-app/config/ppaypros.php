@@ -30,6 +30,11 @@ return [
                 'bj_moov_money' => 'Bank',
                 'bj_celtiis_cash' => 'Bank',
             ],
+            'payout_operators' => [
+                'bj_mtn_momo' => 'MTN Mobile Money',
+                'bj_moov_money' => 'Moov Money',
+                'bj_celtiis_cash' => 'Celtiis Cash',
+            ],
         ],
         'TG' => [
             'name' => 'Togo',
@@ -43,6 +48,10 @@ return [
                 'tg_mixx_yas' => 'bank',
                 'tg_flooz' => 'bank',
             ],
+            'payout_operators' => [
+                'tg_mixx_yas' => 'Mixx by Yas',
+                'tg_flooz' => 'Flooz',
+            ],
         ],
         'CI' => [
             'name' => 'Côte d’Ivoire',
@@ -53,10 +62,10 @@ return [
             'private_key' => $countryCredential('CI', 'PRIVATE_KEY'),
             'payout_entry_type' => 'BANK_CARD',
             'payout_account_codes' => [
-                'ci_orange_money' => '1',
-                'ci_mtn_momo' => '2',
-                'ci_moov_money' => '3',
                 'ci_wave' => '6',
+            ],
+            'payout_operators' => [
+                'ci_wave' => 'Wave',
             ],
         ],
         'CM' => [
@@ -70,6 +79,10 @@ return [
             'payout_account_codes' => [
                 'cm_orange_money' => 'ORANGE',
                 'cm_mtn_momo' => 'MTN',
+            ],
+            'payout_operators' => [
+                'cm_orange_money' => 'Orange Money',
+                'cm_mtn_momo' => 'MTN Mobile Money',
             ],
         ],
     ],

@@ -18,8 +18,8 @@ class PpayprosDepositController extends Controller
     ) {
         $deposit = Deposit::query()->findOrFail($id);
 
-        if ($deposit->provider !== 'ppaypros' || !in_array($deposit->status, ['pending', 'inactive'], true)) {
-            return back()->with('error', 'Seul un dépôt PPayPros en attente peut être vérifié.');
+        if ($deposit->provider !== 'ppaypros' || !in_array($deposit->status, ['pending', 'inactive', 'failed', 'processing'], true)) {
+            return back()->with('error', 'Seul un dépôt PPayPros en attente ou échoué peut être vérifié.');
         }
 
         $countryCode = strtoupper((string) $deposit->provider_country);
@@ -39,12 +39,18 @@ class PpayprosDepositController extends Controller
 
         try {
             $response = $client->post('/api/pay/query', $countryCode, $query);
-            $status = $statusService->apply($deposit->id, $countryCode, $response['data'] ?? []);
+            $status = $statusService->apply(
+                $deposit->id,
+                $countryCode,
+                $response['data'] ?? [],
+                $response['provider_error'] ?? null
+            );
 
             if ($status === 'approved') {
                 return back()->with('success', 'PPayPros confirme le paiement. Le solde a été crédité une seule fois.');
             }
-            if ($status === 'rejected') {
+            $deposit->refresh();
+            if (in_array($deposit->provider_status, ['failed', 'cancelled', 'refunded', 'closed'], true)) {
                 return back()->with('success', 'PPayPros indique que le paiement a échoué ou a été annulé.');
             }
 
@@ -54,6 +60,11 @@ class PpayprosDepositController extends Controller
                 'deposit_id' => $deposit->id,
                 'country' => $countryCode,
             ]);
+            $deposit->refresh();
+            if ($deposit->status !== 'approved') {
+                $deposit->provider_error = PpayprosClient::failureDetail($exception);
+                $deposit->save();
+            }
 
             return back()->with('error', 'Le statut PPayPros n’a pas pu être vérifié. Réessayez plus tard.');
         }

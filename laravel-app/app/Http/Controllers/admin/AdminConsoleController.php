@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\UserLedger;
 use App\Models\Withdrawal;
 use App\Support\ProductEarnings;
+use App\Services\WithdrawalOperatorCatalog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -236,7 +237,8 @@ class AdminConsoleController extends Controller
         $canManageUsers = (auth('admin')->user()->access_level ?? 'support') === 'super_admin';
         $countries = $this->countryOptions();
         $countryName = config('countries.phone_codes.' . ($user->phone_code ?? ''), 'Pays non reconnu');
-        $withdrawalOperators = collect(config('countries.withdrawal_operators.' . ($user->phone_code ?? ''), []));
+        $withdrawalOperators = app(WithdrawalOperatorCatalog::class)
+            ->forPhoneCode($user->phone_code ?? null);
         $user->withdrawal_invite_blocked = app(\App\Services\DirectReferralInvestmentGate::class)->isBlocked($user);
         $user->withdrawal_access = !((bool) ($user->withdrawals_blocked ?? false));
         $user->promoter = (bool) ($user->is_promoter ?? false);
@@ -467,7 +469,7 @@ class AdminConsoleController extends Controller
             $ledger = new UserLedger();
             $ledger->user_id = $account->id;
             $ledger->reason = 'admin_balance_adjustment';
-            $ledger->perticulation = 'Solde défini par l’administration : ' . $data['reason'];
+            $ledger->perticulation = $data['reason'];
             $ledger->amount = abs($difference);
             $ledger->credit = max(0, $difference);
             $ledger->debit = max(0, -$difference);
@@ -660,7 +662,7 @@ class AdminConsoleController extends Controller
                         $ledger = new UserLedger();
                         $ledger->user_id = $account->id;
                         $ledger->reason = 'admin_bulk_reward_credit';
-                        $ledger->perticulation = 'Crédit groupé : ' . $reason;
+                        $ledger->perticulation = $reason;
                         $ledger->amount = $creditAmount;
                         $ledger->credit = $creditAmount;
                         $ledger->debit = 0;
@@ -779,7 +781,9 @@ class AdminConsoleController extends Controller
     public function updateUserBank(Request $request, int $user)
     {
         $account = User::findOrFail($user);
-        $operatorCodes = collect(config('countries.withdrawal_operators.' . ($account->phone_code ?? ''), []))
+        $operatorCatalog = app(WithdrawalOperatorCatalog::class);
+        $operators = collect($operatorCatalog->forPhoneCode($account->phone_code ?? null));
+        $operatorCodes = $operators
             ->pluck('code')
             ->all();
         $data = $request->validate([
@@ -788,7 +792,7 @@ class AdminConsoleController extends Controller
             'gateway_address' => ['required', 'string', 'max:120'],
             'reason' => ['required', 'string', 'max:1000'],
         ]);
-        $operator = collect(config('countries.withdrawal_operators.' . ($account->phone_code ?? ''), []))
+        $operator = $operators
             ->firstWhere('code', $data['gateway_method']);
 
         $account->bank_name = $operator['name'] ?? 'Compte de retrait';

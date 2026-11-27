@@ -73,14 +73,17 @@ class PpayprosWebhookController extends Controller
 
                 $lockedDeposit->status = 'approved';
                 $lockedDeposit->provider_status = 'paid';
+                $lockedDeposit->provider_error = null;
                 $lockedDeposit->transaction_id = (string) ($payload['payOrderId'] ?? $lockedDeposit->transaction_id);
                 $lockedDeposit->save();
-            } elseif ($state === 3 && $lockedDeposit->status === 'pending') {
-                $lockedDeposit->status = 'rejected';
+            } elseif ($state === 3 && in_array($lockedDeposit->status, ['pending', 'inactive', 'failed'], true)) {
+                $lockedDeposit->status = 'failed';
                 $lockedDeposit->provider_status = 'failed';
+                $lockedDeposit->provider_error = PpayprosClient::extractErrorReason($payload);
                 $lockedDeposit->save();
             } elseif (!in_array($lockedDeposit->status, ['approved', 'rejected'], true)) {
                 $lockedDeposit->provider_status = 'processing';
+                $lockedDeposit->provider_error = null;
                 $lockedDeposit->save();
             }
         });
@@ -111,7 +114,12 @@ class PpayprosWebhookController extends Controller
         }
 
         try {
-            $statusService->apply((int) $withdrawal->id, (string) $country['country_code'], $payload);
+            $statusService->apply(
+                (int) $withdrawal->id,
+                (string) $country['country_code'],
+                $payload,
+                PpayprosClient::extractErrorReason($payload)
+            );
         } catch (Throwable $exception) {
             Log::warning('PPayPros payout callback could not be applied.', [
                 'withdrawal_id' => $withdrawal->id,

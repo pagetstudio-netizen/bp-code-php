@@ -3,6 +3,8 @@
 namespace Tests\Unit;
 
 use App\Services\Ppaypros\PpayprosClient;
+use App\Services\Ppaypros\PpayprosApiException;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PpayprosClientTest extends TestCase
@@ -45,5 +47,39 @@ class PpayprosClientTest extends TestCase
         config(['ppaypros.amount_minor_units_per_fcfa' => 100]);
 
         $this->assertSame(250000, PpayprosClient::amountToMinorUnits(2500));
+    }
+
+    public function test_it_preserves_a_sanitized_provider_error_message(): void
+    {
+        config([
+            'ppaypros.base_url' => 'https://pay.ppaypros.com',
+            'ppaypros.countries.TG.mch_no' => 'test-merchant',
+            'ppaypros.countries.TG.app_id' => 'test-app',
+            'ppaypros.countries.TG.private_key' => 'test-private-key',
+        ]);
+        Http::fake([
+            'https://pay.ppaypros.com/api/pay/pay' => Http::response([
+                'code' => 1004,
+                'msg' => '<b>Beneficiary account is blocked</b>',
+            ]),
+        ]);
+
+        try {
+            app(PpayprosClient::class)->post('/api/pay/pay', 'TG', ['mchOrderNo' => 'ORDER-1']);
+            $this->fail('Expected the provider rejection to be reported.');
+        } catch (PpayprosApiException $exception) {
+            $this->assertSame('Code API 1004 : Beneficiary account is blocked', $exception->getMessage());
+        }
+    }
+
+    public function test_it_reads_failure_reasons_from_status_payloads(): void
+    {
+        $this->assertSame(
+            'Beneficiary account does not exist',
+            PpayprosClient::extractErrorReason([
+                'state' => 3,
+                'data' => ['failReason' => 'Beneficiary account does not exist'],
+            ])
+        );
     }
 }

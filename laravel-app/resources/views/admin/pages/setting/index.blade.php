@@ -8,6 +8,9 @@
             'minimum_withdraw' => 0,
             'maximum_withdraw' => 0,
             'w_time_status' => 'inactive',
+            'withdrawal_start_time' => '11:00',
+            'withdrawal_end_time' => '17:00',
+            'withdrawal_daily_limit' => 1,
             'checkin' => 0,
             'registration_bonus' => fcfa_to_usd(800),
             'telegram' => '',
@@ -84,14 +87,15 @@
                                     <div class="col-sm-12 mt-2">
                                         <div class="row">
                                             <div class="col-sm-6">
-                                                <label for="withdraw_notes">Withdraw charge%</label>
+                                                <label for="withdraw_charge">Frais de retrait (%)</label>
                                                 <input type="number" class="form-control is-valid"
                                                        name="withdraw_charge" id="withdraw_charge"
-                                                       placeholder="Withdraw charge"
+                                                       min="0" max="100" step="0.01" required
+                                                       placeholder="Frais de retrait"
                                                         value="{{$settingValue('withdraw_charge')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
-                                                    Note: This is filed is optional
+                                                    Pourcentage prélevé sur chaque demande de retrait.
                                                 </div>
                                             </div>
 
@@ -123,7 +127,7 @@
                                                 <label for="minimum_withdraw">Retrait minimum (FCFA)</label>
                                                 <input type="number" class="form-control is-valid"
                                                        name="minimum_withdraw" id="minimum_withdraw"
-                                                       placeholder="Minimum Withdraw"
+                                                       min="0" step="1" required placeholder="Minimum retrait"
                                                         value="{{$settingMoneyValue('minimum_withdraw')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
@@ -153,6 +157,29 @@
                                                     <i class="bx bx-radio-circle"></i>
                                                     Note: This is filed is required
                                                 </div>
+                                            </div>
+
+                                            <div class="col-12 mt-4">
+                                                <h5>Disponibilité des retraits</h5>
+                                                <p class="text-muted">Ces règles sont appliquées dès l’enregistrement. Les heures de référence sont celles du Togo et de la Côte d’Ivoire ; le Bénin et le Cameroun ont automatiquement une heure de plus.</p>
+                                            </div>
+                                            <div class="col-sm-4">
+                                                <label for="withdrawal_start_time">Heure de début</label>
+                                                <input type="time" class="form-control" name="withdrawal_start_time"
+                                                       id="withdrawal_start_time" required
+                                                       value="{{ $settingValue('withdrawal_start_time') }}">
+                                            </div>
+                                            <div class="col-sm-4">
+                                                <label for="withdrawal_end_time">Heure de fin</label>
+                                                <input type="time" class="form-control" name="withdrawal_end_time"
+                                                       id="withdrawal_end_time" required
+                                                       value="{{ $settingValue('withdrawal_end_time') }}">
+                                            </div>
+                                            <div class="col-sm-4">
+                                                <label for="withdrawal_daily_limit">Nombre maximum par jour</label>
+                                                <input type="number" class="form-control" name="withdrawal_daily_limit"
+                                                       id="withdrawal_daily_limit" min="1" max="100" step="1" required
+                                                       value="{{ $settingValue('withdrawal_daily_limit') }}">
                                             </div>
 
                                             <div class="col-sm-6">

@@ -18,6 +18,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('products:credit-daily-earnings')
             ->everyMinute()
             ->withoutOverlapping();
+
+        $schedule->command('deposits:fail-stale')
+            ->everyMinute()
+            ->withoutOverlapping();
     }
 
     /**

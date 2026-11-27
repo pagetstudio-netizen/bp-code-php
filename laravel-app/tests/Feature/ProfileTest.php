@@ -15,8 +15,28 @@ test('profile page is displayed', function () {
         ->get('/profile');
 
     $response->assertOk()
+        ->assertSee('account-summary-card', false)
+        ->assertSee('rgba(15, 122, 90, 0.03)', false)
+        ->assertSee('Aucun compte bancaire')
         ->assertDontSee('class="layui-progress"', false)
         ->assertDontSee('demo-filter-progress', false);
+});
+
+test('account card shows the saved withdrawal operator and masks its account number', function () {
+    $user = User::factory()->create([
+        'phone_code' => '+228',
+        'gateway_method' => 'tg_flooz',
+        'gateway_address' => '90123456',
+        'bank_name' => 'Flooz',
+    ]);
+
+    $this->actingAs($user)
+        ->get('/profile')
+        ->assertOk()
+        ->assertSee('Compte de retrait enregistré')
+        ->assertSee('Flooz')
+        ->assertSee('•••• 3456')
+        ->assertDontSee('90123456');
 });
 
 test('account card shows referral commission and only credited product income without changing buttons', function () {

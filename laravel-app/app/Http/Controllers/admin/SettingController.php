@@ -38,6 +38,9 @@ class SettingController extends Controller
             'minimum_withdraw' => ['required', 'numeric', 'min:0', 'max:1000000000'],
             'maximum_withdraw' => ['required', 'numeric', 'min:0', 'max:1000000000'],
             'w_time_status' => ['required', 'in:active,inactive'],
+            'withdrawal_start_time' => ['required', 'date_format:H:i'],
+            'withdrawal_end_time' => ['required', 'date_format:H:i'],
+            'withdrawal_daily_limit' => ['required', 'integer', 'min:1', 'max:100'],
             'checkin' => ['required', 'numeric', 'min:0', 'max:1000000000'],
             'registration_bonus' => ['required', 'numeric', 'min:0', 'max:1000000000'],
             'team_commission1' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -55,6 +58,11 @@ class SettingController extends Controller
             && (float) $data['maximum_withdraw'] < (float) $data['minimum_withdraw']
         ) {
             return back()->withErrors(['maximum_withdraw' => 'Le maximum de retrait doit être supérieur au minimum.'])->withInput();
+        }
+        if ($data['withdrawal_start_time'] >= $data['withdrawal_end_time']) {
+            return back()->withErrors([
+                'withdrawal_end_time' => 'L’heure de fin doit être après l’heure de début.',
+            ])->withInput();
         }
         if (
             (float) $data['maximum_recharge'] > 0
@@ -86,6 +94,9 @@ class SettingController extends Controller
         $model->minimum_withdraw = fcfa_to_usd((float) $data['minimum_withdraw']);
         $model->maximum_withdraw = fcfa_to_usd((float) $data['maximum_withdraw']);
         $model->w_time_status = $data['w_time_status'];
+        $model->withdrawal_start_time = $data['withdrawal_start_time'];
+        $model->withdrawal_end_time = $data['withdrawal_end_time'];
+        $model->withdrawal_daily_limit = $data['withdrawal_daily_limit'];
         $model->checkin = fcfa_to_usd((float) $data['checkin']);
         $model->registration_bonus = round(fcfa_to_usd((float) $data['registration_bonus']), 4);
         $model->total_member_register_reword_amount = fcfa_to_usd((float) $data['total_member_register_reword_amount']);

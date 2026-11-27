@@ -101,6 +101,7 @@ class PpayprosPaymentController extends Controller
             ]);
         } catch (Throwable $exception) {
             $deposit->provider_status = 'unknown';
+            $deposit->provider_error = PpayprosClient::failureDetail($exception);
             $deposit->save();
             Log::warning('PPayPros payment initiation could not be confirmed.', [
                 'deposit_id' => $deposit->id,
@@ -114,6 +115,7 @@ class PpayprosPaymentController extends Controller
         $data = $response['data'] ?? [];
         if (($data['mchOrderNo'] ?? null) !== $merchantOrderNo) {
             $deposit->provider_status = 'invalid_response';
+            $deposit->provider_error = 'La référence de commande retournée par le fournisseur ne correspond pas à la demande.';
             $deposit->save();
 
             return redirect()->route('user.recharge')
@@ -126,6 +128,7 @@ class PpayprosPaymentController extends Controller
 
         $deposit->transaction_id = (string) ($data['payOrderId'] ?? $merchantOrderNo);
         $deposit->provider_status = $this->paymentStateLabel($data['orderState'] ?? null);
+        $deposit->provider_error = $response['provider_error'] ?? null;
         $deposit->provider_pay_url = $payUrl !== '' ? $payUrl : null;
         $deposit->save();
 
@@ -134,6 +137,11 @@ class PpayprosPaymentController extends Controller
             || !filter_var($payUrl, FILTER_VALIDATE_URL)
             || !in_array($urlScheme, ['https', 'http'], true)
         ) {
+            if (!filled($deposit->provider_error)) {
+                $deposit->provider_error = 'Le fournisseur n’a pas retourné de lien de paiement utilisable.';
+                $deposit->save();
+            }
+
             return redirect()->route('user.recharge')
                 ->with('error', 'Le fournisseur n’a pas retourné de lien de paiement utilisable. La commande reste en attente de vérification.');
         }

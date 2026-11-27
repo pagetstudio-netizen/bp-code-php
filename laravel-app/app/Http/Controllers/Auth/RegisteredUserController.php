@@ -47,10 +47,18 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request)
     {
+        $referralCode = $request->input('ref_by');
+        if (is_string($referralCode)) {
+            $referralCode = trim($referralCode);
+            $request->merge([
+                'ref_by' => $referralCode === '' ? null : Str::upper($referralCode),
+            ]);
+        }
+
         $validate = Validator::make($request->all(), [
             'phone' => ['required', 'numeric', 'digits_between:6,15', 'unique:users,phone'],
             'phone_code' => ['required', 'in:' . implode(',', array_keys(config('countries.phone_codes')))],
-            'ref_by' => ['required', 'string'],
+            'ref_by' => ['nullable', 'string', 'exists:users,ref_id'],
             'password' => ['required', 'string', 'min:12', 'max:255'],
             //'confirm_password' => ['required'],
             ],[
@@ -60,14 +68,10 @@ class RegisteredUserController extends Controller
                 'phone.unique' => 'Ce numéro de téléphone est déjà utilisé.',
                 'phone_code.required' => 'Choisissez un pays.',
                 'phone_code.in' => 'Ce pays n’est pas disponible.',
-                'ref_by.required' => 'Le code de parrainage est obligatoire.',
+                'ref_by.exists' => 'Ce code de parrainage n’existe pas.',
             ]);
         if ($validate->fails()){
-            $user = User::where('phone', $request->phone)->first();
-            if ($user){
-                return back()->with('message', 'Phone number exist');
-            }
-            return back()->with('message', $validate->errors());
+            return back()->withErrors($validate)->withInput();
         }
 
         //if ($request->password != $request->confirm_password){
@@ -82,7 +86,7 @@ class RegisteredUserController extends Controller
             $user->name = $username;
             $user->username = $username;
             $user->ref_id = $this->ref_code();
-            $user->ref_by = $request->input('ref_by');
+            $user->ref_by = $request->input('ref_by') ?? '';
             $user->email = Str::uuid() . '@users.invalid';
             $user->password = Hash::make($request->input('password'));
             $user->type = 'user';

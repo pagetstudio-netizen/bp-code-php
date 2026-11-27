@@ -65,6 +65,15 @@
                         <div data-v-443ea612="" data-v-6e534c71="" class="list" style="margin-top: 60px;">
 
                             @foreach(\App\Models\Deposit::where('user_id', auth()->id())->orderByDesc('id')->get() as $element)
+                            @php
+                                $depositStatusLabel = match ($element->status) {
+                                    'pending', 'inactive' => 'En attente',
+                                    'approved', 'active' => 'Approuvé',
+                                    'rejected' => 'Rejeté',
+                                    'failed' => 'Échoué',
+                                    default => $element->status,
+                                };
+                            @endphp
                             <div data-v-443ea612="" data-v-6e534c71="" class="it">
                                 <div data-v-443ea612="" data-v-6e534c71="" class="flexs">
                                     <div data-v-443ea612="" data-v-6e534c71="" class="n oid">Order ID:  {{$element->order_id}}</div>
@@ -77,12 +86,12 @@
                                     <div data-v-443ea612="" data-v-6e534c71="" class="str">
                                         <div>{{price($element->amount)}}</div>
                                         <div class="badger"
-                                        @if($element->status == 'approved')
+                                        @if(in_array($element->status, ['approved', 'active'], true))
                                             style="background: #c4ffc7 !important;"
-                                        @elseif($element->status == 'rejected')
+                                        @elseif(in_array($element->status, ['rejected', 'failed'], true))
                                              style="background: #ff4c03c7 !important;"
                                         @endif
-                                        >{{$element->status}}</div>
+                                        >{{$depositStatusLabel}}</div>
                                     </div>
                                 </div>
                             </div>

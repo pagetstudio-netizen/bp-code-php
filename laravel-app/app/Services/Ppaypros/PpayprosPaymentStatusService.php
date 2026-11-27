@@ -10,9 +10,16 @@ use RuntimeException;
 
 class PpayprosPaymentStatusService
 {
-    public function apply(int $depositId, string $countryCode, array $data): string
+    private const PROVIDER_REJECTED_STATES = ['failed', 'cancelled', 'refunded', 'closed'];
+
+    public static function isProviderRejected(?string $providerStatus): bool
     {
-        return DB::transaction(function () use ($depositId, $countryCode, $data) {
+        return in_array(strtolower(trim((string) $providerStatus)), self::PROVIDER_REJECTED_STATES, true);
+    }
+
+    public function apply(int $depositId, string $countryCode, array $data, ?string $providerError = null): string
+    {
+        return DB::transaction(function () use ($depositId, $countryCode, $data, $providerError) {
             $deposit = Deposit::query()->lockForUpdate()->findOrFail($depositId);
 
             if (
@@ -81,12 +88,15 @@ class PpayprosPaymentStatusService
             }
 
             if (in_array($state, [3, 4, 5, 6], true) && $deposit->status !== 'approved') {
-                $deposit->status = 'rejected';
+                $deposit->status = 'failed';
             } elseif ($state === 2) {
                 $deposit->status = 'approved';
             }
 
             $deposit->provider_status = $providerState;
+            $deposit->provider_error = in_array($state, [3, 4, 5, 6], true)
+                ? ($providerError ?? PpayprosClient::extractErrorReason($data))
+                : null;
             $deposit->save();
 
             return (string) $deposit->status;
