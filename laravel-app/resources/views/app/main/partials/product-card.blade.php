@@ -78,7 +78,6 @@
                             <p class="label">Date et heure d’achat</p>
                             <p class="value">{{ $purchaseDate ? $purchaseDate->format('d/m/Y à H:i') : '—' }}</p>
                         </div>
-                        <p class="small text-muted mb-0">Les gains sont crédités automatiquement toutes les 24 heures.</p>
                     @else
                         <div class="product_item flex_space">
                             <p class="label">Gain total</p>

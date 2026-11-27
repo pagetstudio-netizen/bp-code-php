@@ -45,7 +45,7 @@ test('the product catalog omits the daily-credit notice from product cards', fun
         ->assertDontSee('Commission add after expired validity');
 });
 
-test('the purchased-products tab keeps the daily-credit notice', function () {
+test('the purchased-products tab omits the daily-credit notice', function () {
     $this->seed(PackageCatalogSeeder::class);
     $user = User::factory()->create();
     $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
@@ -68,7 +68,7 @@ test('the purchased-products tab keeps the daily-credit notice', function () {
 
     $response->assertOk()
         ->assertSee('Mes produits')
-        ->assertSee('Les gains sont crédités automatiquement toutes les 24 heures.')
+        ->assertDontSee('Les gains sont crédités automatiquement toutes les 24 heures.')
         ->assertDontSee('Les arrondis respectent le total du cycle.')
         ->assertSee('Prix d’achat')
         ->assertSee('Gains journaliers')
