@@ -24,14 +24,28 @@ class AuthenticatedSessionController extends Controller
         if (Auth::check()){
             return redirect()->route('dashboard');
         }
-        return view('app.auth.login');
+
+        $phoneCountries = config('countries.phone_codes');
+        return view('app.auth.login', compact('phoneCountries'));
     }
 
     /**
      * Handle an incoming authentication request.
      */
     public function store(Request $request){
-       $user = User::where('phone', $request->phone)->first();
+       $allowedPhoneCodes = array_keys(config('countries.phone_codes'));
+       $phoneCode = $request->input('phone_code');
+       $userQuery = User::where('phone', $request->phone);
+
+       if ($phoneCode && in_array($phoneCode, $allowedPhoneCodes, true)) {
+           $userQuery->where(function ($query) use ($phoneCode, $allowedPhoneCodes) {
+               $query->where('phone_code', $phoneCode)
+                   ->orWhereNull('phone_code')
+                   ->orWhereNotIn('phone_code', $allowedPhoneCodes);
+           });
+       }
+
+       $user = $userQuery->first();
 
        if (!$user){
            return redirect()->back()->with('error', 'Incorrect login information.');

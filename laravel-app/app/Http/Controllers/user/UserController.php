@@ -5,7 +5,6 @@ namespace App\Http\Controllers\user;
 use App\Http\Controllers\Api\OnepayController;
 use App\Http\Controllers\Controller;
 use App\Http\Services\PaymentServices;
-use App\Models\BankList;
 use App\Models\Checkin;
 use App\Models\Deposit;
 use App\Models\Package;
@@ -336,7 +335,17 @@ class UserController extends Controller
 
     public function recharge()
     {
-        return view('app.main.recharge.index');
+        $ppayprosCountries = collect(config('ppaypros.countries', []))
+            ->map(function (array $country, string $countryCode) {
+                $country['country_code'] = $countryCode;
+                $country['configured'] = filled($country['mch_no'] ?? null)
+                    && filled($country['app_id'] ?? null)
+                    && filled($country['private_key'] ?? null);
+
+                return $country;
+            });
+
+        return view('app.main.recharge.index', compact('ppayprosCountries'));
     }
 
     public function recharge_method()
@@ -345,15 +354,18 @@ class UserController extends Controller
     }
 
     public function deposit_confirm(Request $request){
+        $request->validate(['amount' => ['required', 'numeric', 'min:1']]);
+        $amount = fcfa_to_usd($request->input('amount'));
+
         $model = new Deposit();
         $model->user_id = Auth::id();
         $model->method_name = $request->paymethod;
         $model->order_id = rand(00000000,99999999);
         $model->transaction_id = $request->transaction_id;
         $model->number = $request->phone_number;
-        $model->amount = $request->amount;
+        $model->amount = $amount;
         $model->charge_amount = 0;
-        $model->final_amount = $request->amount;
+        $model->final_amount = $amount;
         $model->date = date('d-m-Y H:i:s');
         $model->status = 'pending';
         $model->save();
@@ -377,14 +389,15 @@ class UserController extends Controller
             return redirect()->back()->with('message', 'Incorrect Deposit');
         }
 
+        $amount = fcfa_to_usd($request->input('amount'));
         $user_id = \auth()->id();
         $model = new Deposit();
         $model->user_id = $user_id;
         $model->method_name = $request->method_;
         $model->order_id = rand(0,999999).rand(0,999999);
         $model->transaction_id = $request->transaction_id;
-        $model->amount = $request->amount;
-        $model->final_amount = $request->amount;
+        $model->amount = $amount;
+        $model->final_amount = $amount;
         $model->date = date('d-m-Y H:i:s');
         $model->status = 'pending';
         $model->save();
@@ -394,8 +407,8 @@ class UserController extends Controller
         $ledger->user_id = $user_id;
         $ledger->reason = 'user_deposit';
         $ledger->perticulation = 'user deposit using externals';
-        $ledger->amount = $request->amount;
-        $ledger->debit = $request->amount;
+        $ledger->amount = $amount;
+        $ledger->debit = $amount;
         $ledger->status = 'pending';
         $ledger->date = date('y-m-d');
         $ledger->save();
@@ -524,15 +537,23 @@ class UserController extends Controller
     }
     public function add_bank()
     {
-        return view('app.main.bank.index');
+        $user = Auth::user();
+        $countryName = config('countries.phone_codes.' . $user->phone_code, '');
+        $operators = config('countries.withdrawal_operators.' . $user->phone_code, []);
+
+        return view('app.main.bank.index', compact('user', 'countryName', 'operators'));
     }
 
     public function add_bank_setup()
     {
-        return view('app.main.bank.index_setup');
+        return $this->add_bank();
     }
     public function add_bank_setup_confirm(Request $request)
     {
+        $user = Auth::user();
+        $operators = collect(config('countries.withdrawal_operators.' . $user->phone_code, []));
+        $operator = $operators->firstWhere('code', (string) $request->input('gateway_method'));
+
         $validate = Validator::make($request->all(), [
             'realname' => 'required',
             'gateway_method' => 'required',
@@ -543,23 +564,17 @@ class UserController extends Controller
             return redirect()->route('user.bank')->withErrors($validate->errors());
         }
 
-        // Find Bank
-        $bank = BankList::where('bank_code', $request->gateway_method)->first();
-
-        // Not Exist
-        if(!$bank) {
-            //
-            return redirect()->route('user.bank')->with('error', 'Selected Bank not found');
+        if (!$operator) {
+            return redirect()->route('user.bank')
+                ->withErrors(['gateway_method' => 'Cet opérateur n’est pas disponible dans le pays de votre compte.']);
         }
-
-        $user = User::find(Auth::id());
 
         $user->realname = $request->realname;
         $user->gateway_address = $request->gateway_address;
         $user->gateway_method = $request->gateway_method;
-        $user->bank_name = $bank->name;
+        $user->bank_name = $operator['name'];
         $user->update();
-        return redirect()->route('user.bank')->with('success', 'Successfully update account');
+        return redirect()->route('user.bank')->with('success', 'Moyen de retrait enregistré.');
     }
 
     public function appreview()

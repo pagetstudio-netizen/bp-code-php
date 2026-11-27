@@ -181,7 +181,7 @@
                             <div class="right">
                                 <div class="item">
                                     <p class="label">Withdrawal</p>
-                                    <p class="value out">- ₱{{ number_format($element->amount, 2) }}</p>
+                                    <p class="value out">- {{ price($element->amount) }}</p>
                                 </div>
                                 <div class="item" style="margin-top: 5px;">
                                     <p class="date">{{ $element->created_at }}</p>

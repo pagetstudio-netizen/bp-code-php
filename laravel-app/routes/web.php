@@ -8,11 +8,14 @@ use App\Http\Controllers\admin\HiruSliderController;
 use App\Http\Controllers\admin\IconController;
 use App\Http\Controllers\admin\ManageUserController;
 use App\Http\Controllers\admin\ManageWithdrawController;
+use App\Http\Controllers\admin\PpayprosWithdrawalController;
 use App\Http\Controllers\admin\NoticeController;
 use App\Http\Controllers\admin\PackageController;
 use App\Http\Controllers\admin\PaymentMethodController;
 use App\Http\Controllers\admin\RebateController;
 use App\Http\Controllers\user\OnepayController;
+use App\Http\Controllers\user\PpayprosPaymentController;
+use App\Http\Controllers\PpayprosWebhookController;
 use App\Http\Controllers\admin\SettingController;
 use App\Http\Controllers\admin\TaskController;
 use App\Http\Controllers\admin\VipSliderController;
@@ -161,6 +164,7 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::get('customer/approved/withdraw', [ManageWithdrawController::class, 'approvedWithdraw'])->name('admin.withdraw.approved');
         Route::get('customer/rejected/withdraw', [ManageWithdrawController::class, 'rejectedWithdraw'])->name('admin.withdraw.rejected');
         Route::post('customer/withdraw/status/{id}', [ManageWithdrawController::class, 'withdrawStatus'])->name('withdraw.status.change');
+        Route::post('customer/withdraw/ppaypros/{id}', [PpayprosWithdrawalController::class, 'sendOrCheck'])->name('admin.withdraw.ppaypros.send');
 
         //Settings
         Route::get('setting', [SettingController::class, 'index'])->name('admin.setting.index');
@@ -232,6 +236,7 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::get('user/payment/{amount}', [OnepayController::class, 'paymentMethod']);
         Route::get('user/payment/{amount}/{method}', [OnepayController::class, 'payment_confirm']);
         Route::post('user/payment/submit', [OnepayController::class, 'depositSubmit'])->name('depositSubmit');
+        Route::post('user/ppaypros/payment', [PpayprosPaymentController::class, 'initiate'])->name('ppaypros.payment.initiate');
         Route::post('/deposit-confirm', [UserController::class, 'deposit_confirm'])->name('deposit_confirm');
         Route::get('recharge/history', [OnepayController::class, 'recharge_record'])->name('recharge.history.preview');
         Route::post('user/payment/submit', [OnepayController::class, 'depositSubmit'])->name('depositSubmit');
@@ -275,6 +280,9 @@ Route::middleware('throttle:limit-check')->group(function (){
 
         //Team
         Route::get('my-team', [TeamController::class, 'team'])->name('team');
+        Route::get('my-team/level/{level}', [TeamController::class, 'level'])
+            ->where('level', '[1-3]')
+            ->name('team.level');
 
 
         Route::get('about', function(){return view('app.main.about');})->name('about');

@@ -3,6 +3,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PpayprosWebhookController;
 
 /*
 |--------------------------------------------------------------------------
@@ -18,3 +19,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
+
+Route::post('/ppaypros/payment-callback', [PpayprosWebhookController::class, 'payment'])
+    ->name('api.ppaypros.payment-callback');
+Route::post('/ppaypros/payout-callback', [PpayprosWebhookController::class, 'payout'])
+    ->name('api.ppaypros.payout-callback');

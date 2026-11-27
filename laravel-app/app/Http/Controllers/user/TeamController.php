@@ -11,7 +11,6 @@ use App\Models\LuckyLedger;
 use App\Models\Purchase;
 use App\Models\User;
 use App\Models\UserLedger;
-use App\Models\Withdrawal;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,43 +21,44 @@ class TeamController extends Controller
     public function team(){
         $user = Auth::user();
 
-        // Load each referral level in one query instead of querying per member.
         $first_level_users = User::where('ref_by', $user->ref_id)->get();
         $second_level_users = User::whereIn('ref_by', $first_level_users->pluck('ref_id'))->get();
         $third_level_users = User::whereIn('ref_by', $second_level_users->pluck('ref_id'))->get();
         $team_size = $first_level_users->count() + $second_level_users->count() + $third_level_users->count();
 
-        // Keep totals separated by level for the team overview.
-        $first_ids = $first_level_users->pluck('id'); //first
-        $second_ids = $second_level_users->pluck('id'); //Second
-        $third_ids = $third_level_users->pluck('id'); //Third
+        $commissionTotals = UserLedger::where('user_id', $user->id)
+            ->where('reason', 'commission')
+            ->whereIn('step', ['first', 'second', 'third'])
+            ->selectRaw('step, COALESCE(SUM(CAST(amount AS DECIMAL(20, 2))), 0) AS commission_total')
+            ->groupBy('step')
+            ->pluck('commission_total', 'step');
+        $levelTotalCommission1 = (float) $commissionTotals->get('first', 0);
+        $levelTotalCommission2 = (float) $commissionTotals->get('second', 0);
+        $levelTotalCommission3 = (float) $commissionTotals->get('third', 0);
+        $teamTotalCommission = $levelTotalCommission1 + $levelTotalCommission2 + $levelTotalCommission3;
 
-        $lv1Recharge = Deposit::whereIn('user_id', $first_ids)->where('status', 'approved')->sum('amount');
-        $lv2Recharge = Deposit::whereIn('user_id', $second_ids)->where('status', 'approved')->sum('amount');
-        $lv3Recharge = Deposit::whereIn('user_id', $third_ids)->where('status', 'approved')->sum('amount');
-        $lv1Withdraw = Withdrawal::whereIn('user_id', $first_ids)->where('status', 'approved')->sum('amount');
-        $lv2Withdraw = Withdrawal::whereIn('user_id', $second_ids)->where('status', 'approved')->sum('amount');
-        $lv3Withdraw = Withdrawal::whereIn('user_id', $third_ids)->where('status', 'approved')->sum('amount');
+        $levels = [
+            [
+                'number' => 1,
+                'rate' => 30,
+                'count' => $first_level_users->count(),
+                'commission' => $levelTotalCommission1,
+            ],
+            [
+                'number' => 2,
+                'rate' => 3,
+                'count' => $second_level_users->count(),
+                'commission' => $levelTotalCommission2,
+            ],
+            [
+                'number' => 3,
+                'rate' => 2,
+                'count' => $third_level_users->count(),
+                'commission' => $levelTotalCommission3,
+            ],
+        ];
 
-        $levelTotalCommission1 = UserLedger::where('user_id', \auth()->id())->where('reason', 'commission')->where('step', 'first')->sum('amount');
-        $levelTotalCommission2 = UserLedger::where('user_id', \auth()->id())->where('reason', 'commission')->where('step', 'second')->sum('amount');
-        $levelTotalCommission3 = UserLedger::where('user_id', \auth()->id())->where('reason', 'commission')->where('step', 'third')->sum('amount');
-
-        return view('app.main.team.index', compact(
-            'first_level_users',
-            'second_level_users',
-            'third_level_users',
-            'team_size',
-            'lv1Recharge',
-            'lv2Recharge',
-            'lv3Recharge',
-            'lv1Withdraw',
-            'lv2Withdraw',
-            'lv3Withdraw',
-            'levelTotalCommission1',
-            'levelTotalCommission2',
-            'levelTotalCommission3',
-        ));
+        return view('app.main.team.index', compact('team_size', 'teamTotalCommission', 'levels'));
     }
 
     public function income()
@@ -67,46 +67,72 @@ class TeamController extends Controller
     }
     public function level($level = null)
     {
-        $user = Auth::user();
+        abort_unless(in_array((int) $level, [1, 2, 3], true), 404);
 
-        //First Level Users
-        $first_level_users = User::where('ref_by', $user->ref_id)->get();
-        $first_level_users_ids = [];
-        foreach ($first_level_users as $user){
-            array_push($first_level_users_ids, $user->id);
-        }
+        $owner = Auth::user();
+        $firstLevelUsers = User::where('ref_by', $owner->ref_id)->get();
+        $secondLevelUsers = User::whereIn('ref_by', $firstLevelUsers->pluck('ref_id'))->get();
+        $thirdLevelUsers = User::whereIn('ref_by', $secondLevelUsers->pluck('ref_id'))->get();
 
-        //Second Level Users
-        $second_level_users_ids = [];
-        foreach ($first_level_users as $element) {
-            $users = User::where('ref_by', $element->ref_id)->get();
-            foreach ($users as $user){
-                array_push($second_level_users_ids, $user->id);
+        $users = match ((int) $level) {
+            1 => $firstLevelUsers,
+            2 => $secondLevelUsers,
+            3 => $thirdLevelUsers,
+        };
+        $commissionRate = match ((int) $level) {
+            1 => 30,
+            2 => 3,
+            3 => 2,
+        };
+
+        $userIds = $users->pluck('id');
+        $todayStats = Deposit::whereIn('user_id', $userIds)
+            ->where('status', 'approved')
+            ->whereDate('created_at', Carbon::today())
+            ->selectRaw('COUNT(*) AS recharge_count, COALESCE(SUM(CAST(amount AS DECIMAL(20, 2))), 0) AS recharge_total')
+            ->first();
+
+        $depositStats = Deposit::whereIn('user_id', $userIds)
+            ->where('status', 'approved')
+            ->selectRaw('user_id, COALESCE(SUM(CAST(amount AS DECIMAL(20, 2))), 0) AS recharge_total')
+            ->groupBy('user_id')
+            ->get()
+            ->keyBy('user_id');
+
+        $directTeamCounts = User::whereIn('ref_by', $users->pluck('ref_id'))
+            ->selectRaw('ref_by, COUNT(*) AS member_count')
+            ->groupBy('ref_by')
+            ->pluck('member_count', 'ref_by');
+
+        $users = $users->map(function ($member) use ($depositStats, $directTeamCounts) {
+            $phoneCode = preg_replace('/\D+/', '', (string) $member->phone_code);
+            $phoneNumber = preg_replace('/\D+/', '', (string) $member->phone);
+
+            if ($phoneNumber !== '') {
+                $prefix = $phoneCode !== '' ? $phoneCode : substr($phoneNumber, 0, min(2, strlen($phoneNumber)));
+                $remainingNumber = $phoneCode !== '' ? $phoneNumber : substr($phoneNumber, strlen($prefix));
+                $visibleEnding = strlen($remainingNumber) > 2 ? substr($remainingNumber, -2) : $remainingNumber;
+                $member->masked_phone = '+' . $prefix . str_repeat('*', max(3, strlen($remainingNumber) - strlen($visibleEnding))) . $visibleEnding;
+            } else {
+                $member->masked_phone = $member->username ?: ($member->name ?: 'Membre');
             }
-        }
-        $second_level_users = User::whereIn('id', $second_level_users_ids)->get();
 
-        //Third Level Users
-        $third_level_users_ids = [];
-        foreach ($second_level_users as $element) {
-            $users = User::where('ref_by', $element->ref_id)->get();
-            foreach ($users as $user){
-                array_push($third_level_users_ids, $user->id);
-            }
-        }
-        $third_level_users = User::whereIn('id', $third_level_users_ids)->get();
+            $memberDeposits = $depositStats->get($member->id);
+            $member->direct_team_size = (int) $directTeamCounts->get($member->ref_id, 0);
+            $member->recharge_total = (float) ($memberDeposits->recharge_total ?? 0);
 
+            return $member;
+        });
 
-        if ($level == 1){
-            $users = $first_level_users;
-        }
-        if ($level == 2){
-            $users = $second_level_users;
-        }
-        if ($level == 3){
-            $users = $third_level_users;
-        }
+        $todayRechargeTotal = (float) ($todayStats->recharge_total ?? 0);
+        $todayRechargeCount = (int) ($todayStats->recharge_count ?? 0);
 
-        return  view('app.main.team.level', compact('users', 'level'));
+        return view('app.main.team.level', compact(
+            'users',
+            'level',
+            'commissionRate',
+            'todayRechargeTotal',
+            'todayRechargeCount'
+        ));
     }
 }

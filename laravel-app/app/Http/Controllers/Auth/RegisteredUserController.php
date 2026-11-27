@@ -38,7 +38,9 @@ class RegisteredUserController extends Controller
         $captcha_code = rand(00000,99999);
 
         $ref_by = $request->query('shareCode');
-        return view('app.auth.registration', compact('ref_by', 'captcha_code'));
+        $phoneCountries = config('countries.phone_codes');
+
+        return view('app.auth.registration', compact('ref_by', 'captcha_code', 'phoneCountries'));
     }
 
     /**
@@ -49,12 +51,19 @@ class RegisteredUserController extends Controller
     public function store(Request $request)
     {
         $validate = Validator::make($request->all(), [
-            'phone' => ['required', 'numeric', 'unique:users,phone'],
+            'phone' => ['required', 'numeric', 'digits_between:6,15', 'unique:users,phone'],
+            'phone_code' => ['required', 'in:' . implode(',', array_keys(config('countries.phone_codes')))],
             'ref_by' => ['required', 'string'],
             'password' => ['required'],
             //'confirm_password' => ['required'],
             ],[
-                'ref_by.required' => 'Refer code is required',
+                'phone.required' => 'Le numéro de téléphone est obligatoire.',
+                'phone.numeric' => 'Le numéro de téléphone doit contenir uniquement des chiffres.',
+                'phone.digits_between' => 'Le numéro de téléphone doit contenir entre 6 et 15 chiffres.',
+                'phone.unique' => 'Ce numéro de téléphone est déjà utilisé.',
+                'phone_code.required' => 'Choisissez un pays.',
+                'phone_code.in' => 'Ce pays n’est pas disponible.',
+                'ref_by.required' => 'Le code de parrainage est obligatoire.',
             ]);
         if ($validate->fails()){
             $user = User::where('phone', $request->phone)->first();
@@ -82,7 +91,7 @@ class RegisteredUserController extends Controller
             'type' => 'user',
             'phone' => $request->phone,
             'balance' => 0,
-            'phone_code' => '+880',
+            'phone_code' => $request->phone_code,
             'ip' => $getIp,
             'remember_token' => Str::random(30),
         ]);

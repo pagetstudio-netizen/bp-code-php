@@ -124,41 +124,41 @@
                         <div class="layui-form-item" style="margin-top: 20px;background: #FAFAFA;border-radius: 4px 4px 4px 4px;border: 1px solid #DEDEDE;"> 
                             <div class="layui-input-wrap"> 
                                 <div class="layui-input-prefix"> 
-                                    <i class="layui-icon layui-icon-dollar"></i> 
+                                    <span style="padding:0 10px;font-weight:700">FCFA</span>
                                 </div> 
-                                <input type="number" name="amount" id="recharge_amount" value="" lay-verify="required" placeholder="Recharge amount" lay-reqtext="Recharge amount" autocomplete="off" class="layui-input"> 
+                                <input type="number" name="amount" id="recharge_amount" value="" min="1" step="1" lay-verify="required" placeholder="Montant en FCFA" lay-reqtext="Saisissez un montant en FCFA" autocomplete="off" class="layui-input">
                             </div> 
                         </div> 
                         <h3 style="font-family: Arial, Arial;font-weight: 400;font-size: 18px;color: #3D3D3D; line-height: 22px;">Quick Amount</h3> 
                         <div class="layui-row layui-col-space10" style="margin-top: 15px"> 
                             <div class="layui-col-xs4 layui-col-md4"> 
-                                <div class="quick quick_active" data-value="10" onclick="getAmount(this, 10)"> 
-                                    <p>10</p> 
+                                <div class="quick quick_active" data-value="6000" onclick="getAmount(this, 6000)">
+                                    <p>6 000</p>
                                 </div> 
                             </div> 
                             <div class="layui-col-xs4 layui-col-md4"> 
-                                <div class="quick" data-value="30" onclick="getAmount(this, 30)"> 
-                                    <p>30</p> 
+                                <div class="quick" data-value="18000" onclick="getAmount(this, 18000)">
+                                    <p>18 000</p>
                                 </div> 
                             </div> 
                             <div class="layui-col-xs4 layui-col-md4"> 
-                                <div class="quick" data-value="50" onclick="getAmount(this, 50)"> 
-                                    <p>50</p> 
+                                <div class="quick" data-value="30000" onclick="getAmount(this, 30000)">
+                                    <p>30 000</p>
                                 </div> 
                             </div> 
                             <div class="layui-col-xs4 layui-col-md4"> 
-                                <div class="quick" data-value="100" onclick="getAmount(this, 100)"> 
-                                    <p>100</p> 
+                                <div class="quick" data-value="60000" onclick="getAmount(this, 60000)">
+                                    <p>60 000</p>
                                 </div> 
                             </div> 
                             <div class="layui-col-xs4 layui-col-md4"> 
-                                <div class="quick" data-value="400" onclick="getAmount(this, 400)"> 
-                                    <p>400</p> 
+                                <div class="quick" data-value="240000" onclick="getAmount(this, 240000)">
+                                    <p>240 000</p>
                                 </div> 
                             </div> 
                             <div class="layui-col-xs4 layui-col-md4"> 
-                                <div class="quick" data-value="500" onclick="getAmount(this, 500)"> 
-                                    <p>500</p> 
+                                <div class="quick" data-value="300000" onclick="getAmount(this, 300000)">
+                                    <p>300 000</p>
                                 </div> 
                             </div> 
                         </div> 
@@ -177,6 +177,33 @@
             <div class="common_card_content" style="background: #FFFFFF;"> 
                 <div class="demo-login-container"> 
                     <h3 style="font-family: PingFang SC, PingFang SC;font-weight: 400;font-size: 16px;color: #1D5076;">Channel</h3> 
+                    @foreach(($ppayprosCountries ?? collect()) as $country)
+                    @php
+                        $matchesAccountCountry = (auth()->user()->phone_code ?? null) === ($country['phone_code'] ?? null);
+                        $channelReady = $matchesAccountCountry && ($country['configured'] ?? false);
+                    @endphp
+                    <label style="margin-top: 15px;padding:16px;background: #FFFFFF;border-radius: 8px;border: 1px solid {{ $channelReady ? '#2FAB86' : '#F0F0F0' }};display: flex;justify-content: space-between;align-items:center;gap:12px;{{ $channelReady ? 'cursor:pointer' : 'opacity:.72' }}">
+                        <span>
+                            <strong>{{ $country['name'] }}</strong><br>
+                            <small style="color:#888">
+                                @if(!$matchesAccountCountry)
+                                    Disponible uniquement pour les comptes enregistrés dans ce pays
+                                @elseif(!$channelReady)
+                                    Activation en attente de configuration PPayPros
+                                @else
+                                    Paiement mobile PPayPros
+                                @endif
+                            </small>
+                        </span>
+                        <input
+                            type="radio"
+                            name="payment_method"
+                            value="ppaypros:{{ $country['country_code'] }}"
+                            style="width:20px;height:20px"
+                            {{ $channelReady ? '' : 'disabled' }}
+                        >
+                    </label>
+                    @endforeach
                     @foreach(\App\Models\PaymentMethod::get() as $el)
                     <div style="margin-top: 15px;padding:20px;background: #FFFFFF;border-radius: 8px 8px 8px 8px;border: 1px solid #F0F0F0;display: flex;justify-content: space-between"> 
                         <div lay-radio=""> 
@@ -202,6 +229,11 @@
             </div> 
         </div> 
     </div> 
+    <form id="ppayprosPaymentForm" method="POST" action="{{ route('ppaypros.payment.initiate') }}" style="display:none">
+        @csrf
+        <input type="hidden" name="amount" id="ppayprosAmount">
+        <input type="hidden" name="country" id="ppayprosCountry">
+    </form>
     <a href="/help" id="service"> 
         <img src="/public/site/img/common/service.png" style="width: 40px;height: 40px"> 
     </a> 
@@ -234,6 +266,13 @@
             if (amount == '') {
                 message("Enter recharge amount");
                 return 0;
+            }
+
+            if (methods.value.indexOf('ppaypros:') === 0) {
+                document.getElementById('ppayprosAmount').value = amount;
+                document.getElementById('ppayprosCountry').value = methods.value.split(':')[1];
+                document.getElementById('ppayprosPaymentForm').submit();
+                return;
             }
 
             // Proceed with the payment redirection

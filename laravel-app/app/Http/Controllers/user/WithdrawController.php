@@ -42,6 +42,7 @@ class WithdrawController extends Controller
             return redirect()->back()->withErrors('errors', $validate->errors());
         }
 
+        $amount = fcfa_to_usd($request->input('amount'));
         $user = User::find(\auth()->user()->id);
         $setting = Setting::first();
 
@@ -73,23 +74,23 @@ class WithdrawController extends Controller
         $status_text = 'Withdraw under review it we take within 5 minutes or less';
         $reference = rand(00000,99999);
 
-        if ($request->amount <= $user->income) {
-            if ($request->amount >= setting('minimum_withdraw')) {
-                if ($request->amount <= setting('maximum_withdraw')) {
+        if ($amount <= $user->income) {
+            if ($amount >= setting('minimum_withdraw')) {
+                if ($amount <= setting('maximum_withdraw')) {
                     $charge = 0;
                     if (setting('withdraw_charge') > 0) {
-                        $charge = ($request->amount * setting('withdraw_charge')) / 100;
+                        $charge = ($amount * setting('withdraw_charge')) / 100;
                     }
 
                     // Debit Wallet
-                    $debit_wallet = debit_user_wallet($user->id, 2, 'NGN', $request->amount);
+                    $debit_wallet = debit_user_wallet($user->id, 2, 'NGN', $amount);
 
                         
                     if($debit_wallet['status'] == false){
                         return redirect()->back()->with('error', $debit_wallet['message']);
                     }
 
-                    $finalAmount = $request->amount - $charge;
+                    $finalAmount = $amount - $charge;
 
                     // Auto Payout
                     if($setting->auto_transfer) {
@@ -101,7 +102,7 @@ class WithdrawController extends Controller
                         if($transferPayment['status'] == false) {
 
                             // Refund Amount
-                            credit_user_wallet($user->id, 2, 'NGN', $request->amount);
+                            credit_user_wallet($user->id, 2, 'NGN', $amount);
 
                             return redirect()->back()->with("error", $transferPayment['message']);
                             //return redirect()->back()->with("error", 'Payment failed due to bank network. Try again later');
@@ -127,7 +128,7 @@ class WithdrawController extends Controller
                     $withdrawal->trx = $reference;
                     $withdrawal->account_info = json_encode($account_info);
                     $withdrawal->number = $user->gateway_address;
-                    $withdrawal->amount = $request->amount;
+                    $withdrawal->amount = $amount;
                     $withdrawal->currency = 'NGN';
                     $withdrawal->charge = $charge;
                     $withdrawal->oid = 'W-'.rand(000000,999999).rand(000000,999999).rand(000000,999999);
@@ -140,18 +141,18 @@ class WithdrawController extends Controller
                         $ledger->user_id = $user->id;
                         $ledger->reason = 'withdraw_request';
                         $ledger->perticulation = $status_bank;
-                        $ledger->amount = $request->amount;
-                        $ledger->debit = $request->amount - $charge;
+                        $ledger->amount = $amount;
+                        $ledger->debit = $amount - $charge;
                         $ledger->status = $status_id;
                         $ledger->date = date('d-m-Y H:i');
                         $ledger->save();
                     }
                     return redirect()->back()->with('success', $status_text);
                 } else {
-                    return redirect()->back()->with('success', 'Amount less then ' . setting('maximum_withdraw'));
+                    return redirect()->back()->with('success', 'Le montant dépasse le maximum autorisé : ' . price(setting('maximum_withdraw')));
                 }
             } else {
-                return redirect()->back()->with('success', 'Amount greater then ' . setting('minimum_withdraw'));
+                return redirect()->back()->with('success', 'Le montant minimum est de ' . price(setting('minimum_withdraw')));
             }
         } else {
             return redirect()->back()->with('success', 'You don\'t have enough withdrawal balance to charge');

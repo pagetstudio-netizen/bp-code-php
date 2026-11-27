@@ -29,6 +29,7 @@ class OnepayController extends Controller
 
     public function payment_confirm($amount, $payment_method)
     {
+        $amount = fcfa_to_usd($amount);
         $payment_method = PaymentMethod::where('name', $payment_method)->inRandomOrder()->first();
         if (!$payment_method){
             return back()->with('success', 'Method not available.');

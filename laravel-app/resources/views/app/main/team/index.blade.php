@@ -1,8 +1,8 @@
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My Team</title>
+    <title>Mon équipe</title>
     <link rel="stylesheet" href="{{asset('public')}}/public/site/layui/css/layui.css">
     <link rel="stylesheet" href="{{asset('public')}}/public/site/css/common.css">
     <link rel="stylesheet" href="{{asset('public')}}/public/web/css/common.css">
@@ -239,7 +239,13 @@
             background: #01539f;
         }
 
+        .team-page,
+        .team-page * {
+            box-sizing: border-box;
+        }
+
         .team-page {
+            width: 100%;
             min-height: 100vh;
             margin: 0;
             padding-bottom: 110px;
@@ -543,196 +549,472 @@
                 padding-left: 24px;
             }
         }
+
+        @media (max-width: 380px) {
+            .team-page__header {
+                padding: 15px 14px 22px;
+            }
+
+            .team-page__main {
+                padding-right: 12px;
+                padding-left: 12px;
+            }
+
+            .team-page__card {
+                padding: 14px;
+            }
+
+            .team-page__actions {
+                grid-template-columns: 1fr;
+            }
+
+            .team-page__level {
+                padding: 13px;
+            }
+
+            .team-page__level-header {
+                flex-wrap: wrap;
+            }
+        }
+
+        .common_body.team-page {
+            min-height: 100vh;
+            padding: 12px 0 90px;
+            background: #f2f5f3 !important;
+            color: #20352c;
+        }
+
+        .team-page__header {
+            display: none;
+        }
+
+        .team-page__main {
+            width: 100%;
+            max-width: 540px;
+            margin: 0 auto;
+            padding: 0 13px 105px;
+        }
+
+        .team-page__summary-shell {
+            margin-bottom: 13px;
+            padding: 25px 24px;
+            border-radius: 14px;
+            background: #24a196;
+        }
+
+        .team-page__overview {
+            gap: 0;
+            padding: 25px 10px;
+            border-radius: 16px;
+            background: #ffffff;
+        }
+
+        .team-page__metric {
+            padding: 0 8px;
+            background: transparent;
+            text-align: center;
+        }
+
+        .team-page__metric + .team-page__metric {
+            border-left: 1px solid #dce8e2;
+        }
+
+        .team-page__metric-value {
+            color: #168d5c;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .team-page__metric-label {
+            margin-top: 7px;
+            color: #2d3732;
+            font-size: 15px;
+        }
+
+        .team-page__invite-card,
+        .team-page__instructions {
+            margin-bottom: 13px;
+            padding: 20px;
+            border-radius: 14px;
+            background: linear-gradient(102deg, #27c85d 0%, #24a196 100%);
+            color: #ffffff;
+            box-shadow: none;
+        }
+
+        .team-page__invite-title,
+        .team-page__instructions-title {
+            margin: 0 0 12px;
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
+        .team-page__invite-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .team-page__invite-code {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            color: #ffffff;
+            font-size: 23px;
+            font-weight: 700;
+            letter-spacing: .04em;
+        }
+
+        .team-page__button {
+            flex: 0 0 auto;
+            min-height: 40px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: #ffffff;
+            color: #168d5c;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .team-page__button:hover {
+            background: #f1fbf5;
+        }
+
+        .team-page__feedback {
+            margin: 8px 0 0;
+            color: #ffffff;
+            font-size: 13px;
+        }
+
+        .team-page__instructions {
+            margin-bottom: 0;
+            padding: 24px 20px;
+        }
+
+        .team-page__instructions-title {
+            margin-bottom: 17px;
+        }
+
+        .team-page__instructions-intro,
+        .team-page__instruction-list {
+            color: #ffffff;
+            font-size: 15px;
+            line-height: 1.42;
+        }
+
+        .team-page__instructions-intro {
+            margin: 0 0 25px;
+        }
+
+        .team-page__instruction-list {
+            margin: 0;
+            padding-left: 22px;
+        }
+
+        .team-page__instruction-list li {
+            margin: 0 0 22px;
+            padding-left: 2px;
+            list-style: decimal;
+        }
+
+        .team-page__instruction-list li:last-child {
+            margin-bottom: 0;
+        }
+
+        .team-page__instruction-list strong {
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        @media (max-width: 360px) {
+            .team-page__summary-shell {
+                padding: 20px 15px;
+            }
+
+            .team-page__invite-card,
+            .team-page__instructions {
+                padding: 18px 16px;
+            }
+
+            .team-page__invite-row {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+
+        .common_body.team-page {
+            min-height: 100vh;
+            padding: 0 0 88px;
+            background: #f2f5f3 !important;
+        }
+
+        .team-page__header {
+            position: fixed;
+            z-index: 10000;
+            top: 0;
+            right: 0;
+            left: 0;
+            display: block;
+            height: 54px;
+            padding: 0;
+            background: linear-gradient(90deg, #27c85d 0%, #24a196 100%);
+            box-shadow: 0 2px 8px rgba(21, 85, 58, .16);
+        }
+
+        .team-page__header-inner {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            max-width: 540px;
+            height: 54px;
+            margin: 0 auto;
+            padding: 0 14px;
+        }
+
+        .team-page__back {
+            position: absolute;
+            left: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 500;
+            text-decoration: none;
+        }
+
+        .team-page__back-arrow {
+            font-size: 25px;
+            line-height: 1;
+        }
+
+        .team-page__title {
+            margin: 0 auto;
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .team-page__main {
+            width: 100%;
+            max-width: 540px;
+            margin: 0 auto;
+            padding: 67px 13px 105px;
+        }
+
+        .team-page__summary-shell {
+            margin-bottom: 13px;
+            padding: 0;
+            overflow: hidden;
+            border-radius: 15px;
+            background: #ffffff;
+            box-shadow: 0 3px 10px rgba(23, 46, 35, .14);
+        }
+
+        .team-page__overview {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            padding: 24px 10px;
+            background: #ffffff;
+        }
+
+        .team-page__metric {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0 8px;
+            background: transparent;
+            text-align: center;
+        }
+
+        .team-page__metric + .team-page__metric {
+            border-left: 1px solid #dce8e2;
+        }
+
+        .team-page__metric-value {
+            color: #168d5c;
+            font-size: 23px;
+            font-weight: 700;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+        }
+
+        .team-page__metric-label {
+            margin-top: 7px;
+            color: #68736d;
+            font-size: 14px;
+            line-height: 1.3;
+        }
+
+        .team-page__level-card {
+            margin-bottom: 13px;
+            overflow: hidden;
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 3px 10px rgba(23, 46, 35, .14);
+        }
+
+        .team-page__level-header {
+            display: flex;
+            min-height: 54px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            color: #ffffff;
+        }
+
+        .team-page__level-card--1 .team-page__level-header {
+            background: #138140;
+        }
+
+        .team-page__level-card--2 .team-page__level-header {
+            background: #c9331e;
+        }
+
+        .team-page__level-card--3 .team-page__level-header {
+            background: #7d3cad;
+        }
+
+        .team-page__level-heading {
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+
+        .team-page__level-name {
+            flex: 0 0 auto;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .team-page__level-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 132px;
+            padding: 20px 10px;
+        }
+
+        .team-page__level-stat {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0 8px;
+            text-align: center;
+        }
+
+        .team-page__level-stat + .team-page__level-stat {
+            border-left: 1px solid #dce8e2;
+        }
+
+        .team-page__level-stat-value {
+            color: #168d5c;
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+        }
+
+        .team-page__level-stat-label {
+            margin-top: 7px;
+            color: #737d77;
+            font-size: 14px;
+            line-height: 1.3;
+        }
+
+        .team-page__level-more {
+            display: flex;
+            min-height: 50px;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            padding: 0 16px;
+            border-top: 1px solid #edf0ee;
+            color: #168d5c;
+            font-size: 16px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .team-page__level-more-arrow {
+            font-size: 21px;
+            line-height: 1;
+        }
+
+        @media (max-width: 360px) {
+            .team-page__level-header {
+                padding-right: 12px;
+                padding-left: 12px;
+            }
+
+            .team-page__level-heading {
+                font-size: 13px;
+            }
+
+            .team-page__level-stat-value {
+                font-size: 19px;
+            }
+        }
     </style>
 </head>
 <body class="common_body team-page">
-@php
-    $teamActiveCount = $first_level_users->where('investor', 1)->count()
-        + $second_level_users->where('investor', 1)->count()
-        + $third_level_users->where('investor', 1)->count();
-    $inviteCode = auth()->user()->ref_id;
-    $inviteLink = url('register') . '?shareCode=' . urlencode($inviteCode);
-    $teamLevels = [
-        [
-            'number' => '01',
-            'members' => $first_level_users,
-            'deposits' => $lv1Recharge,
-            'withdrawals' => $lv1Withdraw,
-            'commission' => $levelTotalCommission1,
-        ],
-        [
-            'number' => '02',
-            'members' => $second_level_users,
-            'deposits' => $lv2Recharge,
-            'withdrawals' => $lv2Withdraw,
-            'commission' => $levelTotalCommission2,
-        ],
-        [
-            'number' => '03',
-            'members' => $third_level_users,
-            'deposits' => $lv3Recharge,
-            'withdrawals' => $lv3Withdraw,
-            'commission' => $levelTotalCommission3,
-        ],
-    ];
-@endphp
-
 <header class="team-page__header">
     <div class="team-page__header-inner">
-        <a class="team-page__back" href="{{ url('/home') }}" aria-label="Back to home">
-            <span aria-hidden="true">&larr;</span>
-            <span>Home</span>
+        <a class="team-page__back" href="{{ url('/home') }}">
+            <span class="team-page__back-arrow" aria-hidden="true">‹</span>
+            <span>Retour</span>
         </a>
-        <h1 class="team-page__title">My Team</h1>
-        <p class="team-page__subtitle">Track your referrals and team activity across three levels.</p>
+        <h1 class="team-page__title">Équipe</h1>
     </div>
 </header>
-
 <main class="team-page__main">
-    <section class="team-page__card" aria-labelledby="team-overview-title">
-        <h2 class="team-page__section-title" id="team-overview-title">Team overview</h2>
+    <section class="team-page__summary-shell" aria-label="Résumé de l’équipe">
         <div class="team-page__overview">
             <div class="team-page__metric">
                 <span class="team-page__metric-value">{{ $team_size }}</span>
-                <span class="team-page__metric-label">Total team members</span>
+                <span class="team-page__metric-label">Taille de l’équipe</span>
             </div>
             <div class="team-page__metric">
-                <span class="team-page__metric-value">{{ $teamActiveCount }}</span>
-                <span class="team-page__metric-label">Active members</span>
+                <span class="team-page__metric-value">{{ price($teamTotalCommission) }}</span>
+                <span class="team-page__metric-label">Revenu total</span>
             </div>
         </div>
     </section>
 
-    <section class="team-page__card" aria-labelledby="team-invite-title">
-        <h2 class="team-page__section-title" id="team-invite-title">Invite your team</h2>
-        <p class="team-page__invite-link">{{ $inviteLink }}</p>
-        <div class="team-page__actions">
-            <button class="team-page__button" type="button" data-copy-value="{{ $inviteLink }}" data-copy-label="Invitation link">
-                Copy invitation link
-            </button>
-            <button class="team-page__button team-page__button--secondary" type="button" data-copy-value="{{ $inviteCode }}" data-copy-label="Invitation code">
-                Copy invitation code
-            </button>
-        </div>
-        <p class="team-page__feedback" id="team-copy-feedback" role="status" aria-live="polite"></p>
-    </section>
-
-    <section aria-labelledby="team-levels-title">
-        <h2 class="team-page__section-title" id="team-levels-title">Team by level</h2>
-        @foreach ($teamLevels as $level)
-            @php
-                $members = $level['members'];
-                $activeMembers = $members->where('investor', 1)->count();
-            @endphp
-            <article class="team-page__level" id="team-level-{{ $level['number'] }}">
-                <div class="team-page__level-header">
-                    <div>
-                        <h3 class="team-page__level-name">Level {{ $level['number'] }}</h3>
-                        <p class="team-page__level-count">{{ $activeMembers }} active / {{ $members->count() }} total</p>
-                    </div>
-                    <span class="team-page__level-badge">{{ $members->count() }} members</span>
+    @foreach ($levels as $level)
+        <article class="team-page__level-card team-page__level-card--{{ $level['number'] }}">
+            <div class="team-page__level-header">
+                <span class="team-page__level-heading">Commission de parrainage · {{ $level['rate'] }} %</span>
+                <span class="team-page__level-name">Niveau {{ $level['number'] }}</span>
+            </div>
+            <div class="team-page__level-stats">
+                <div class="team-page__level-stat">
+                    <span class="team-page__level-stat-value">{{ $level['count'] }}</span>
+                    <span class="team-page__level-stat-label">Filleuls</span>
                 </div>
-
-                <div class="team-page__level-stats">
-                    <div class="team-page__level-stat">
-                        <span class="team-page__level-stat-label">Approved deposits</span>
-                        <span class="team-page__level-stat-value">{{ price($level['deposits']) }}</span>
-                    </div>
-                    <div class="team-page__level-stat">
-                        <span class="team-page__level-stat-label">Approved withdrawals</span>
-                        <span class="team-page__level-stat-value">{{ price($level['withdrawals']) }}</span>
-                    </div>
-                    <div class="team-page__level-stat">
-                        <span class="team-page__level-stat-label">Commission earned</span>
-                        <span class="team-page__level-stat-value">{{ price($level['commission']) }}</span>
-                    </div>
-                    <div class="team-page__level-stat">
-                        <span class="team-page__level-stat-label">Active members</span>
-                        <span class="team-page__level-stat-value">{{ $activeMembers }}</span>
-                    </div>
+                <div class="team-page__level-stat">
+                    <span class="team-page__level-stat-value">{{ price($level['commission']) }}</span>
+                    <span class="team-page__level-stat-label">Revenu de commission</span>
                 </div>
-
-                @if ($members->isNotEmpty())
-                    <details class="team-page__members">
-                        <summary>View {{ $members->count() }} team members</summary>
-                        <ul class="team-page__member-list">
-                            @foreach ($members as $member)
-                                @php
-                                    $memberName = $member->username ?: ($member->name ?: 'Member');
-                                    $isActiveMember = (int) $member->investor === 1;
-                                @endphp
-                                <li class="team-page__member">
-                                    <span class="team-page__avatar" aria-hidden="true">{{ strtoupper(substr($memberName, 0, 1)) }}</span>
-                                    <span class="team-page__member-info">
-                                        <span class="team-page__member-name">{{ $memberName }}</span>
-                                        <span class="team-page__member-date">
-                                            Joined {{ optional($member->created_at)->format('M d, Y') ?: '—' }}
-                                        </span>
-                                    </span>
-                                    <span class="team-page__member-status {{ $isActiveMember ? 'team-page__member-status--active' : '' }}">
-                                        {{ $isActiveMember ? 'Active' : 'Not active' }}
-                                    </span>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </details>
-                @else
-                    <p class="team-page__empty">No members in this level yet.</p>
-                @endif
-            </article>
-        @endforeach
-    </section>
+            </div>
+            <a class="team-page__level-more" href="{{ route('team.level', ['level' => $level['number']]) }}">
+                <span>Voir plus</span>
+                <span class="team-page__level-more-arrow" aria-hidden="true">›</span>
+            </a>
+        </article>
+    @endforeach
 </main>
 
 @include('app.layout.menu')
 <script src="{{asset('public')}}/public/site/layui/layui.js"></script>
 @include('alert-message')
-<script>
-    const copyFeedback = document.getElementById('team-copy-feedback');
-    let feedbackTimeout;
-
-    document.querySelectorAll('[data-copy-value]').forEach((button) => {
-        button.addEventListener('click', async () => {
-            const value = button.dataset.copyValue || '';
-            let copied = false;
-
-            try {
-                if (navigator.clipboard && window.isSecureContext) {
-                    await navigator.clipboard.writeText(value);
-                    copied = true;
-                }
-            } catch (error) {
-                copied = false;
-            }
-
-            if (!copied) {
-                const temporaryField = document.createElement('textarea');
-                temporaryField.value = value;
-                temporaryField.setAttribute('readonly', '');
-                temporaryField.style.position = 'fixed';
-                temporaryField.style.opacity = '0';
-                document.body.appendChild(temporaryField);
-                temporaryField.select();
-
-                try {
-                    copied = document.execCommand('copy');
-                } catch (error) {
-                    copied = false;
-                }
-
-                temporaryField.remove();
-            }
-
-            copyFeedback.textContent = copied
-                ? `${button.dataset.copyLabel} copied.`
-                : 'Copy failed. Please copy the value manually.';
-            window.clearTimeout(feedbackTimeout);
-            feedbackTimeout = window.setTimeout(() => {
-                copyFeedback.textContent = '';
-            }, 3500);
-        });
-    });
-</script>
 
 </body>
 </html>

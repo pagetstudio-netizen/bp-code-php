@@ -128,15 +128,15 @@
                     }
                 </style>
                 <div data-v-7cf7d950="" class="but-text">
-                    <input type="text" name="code" class="code" placeholder="Enter Code">
+                    <input type="text" name="code" class="code" placeholder="Saisissez le code">
                 </div>
-                <div data-v-7cf7d950="" class="useCount"> Cumulative number of draws：<span data-v-7cf7d950="">1-1</span></div>
+                <div data-v-7cf7d950="" class="useCount"> Nombre total de tirages : <span data-v-7cf7d950="">1-1</span></div>
 
-                <div data-v-7cf7d950="" class="bot-but l_flex aic jcc" onclick="StartLucky()"> Get lucky draw opportunities</div>
+                <div data-v-7cf7d950="" class="bot-but l_flex aic jcc" onclick="StartLucky()"> Obtenir des chances de tirage</div>
 
                 <div data-v-7cf7d950="" class="bot-tips l_flex aic jcc">
-                    You can earn up to 1-50 BDT using Lucky Draw Code! It depends on your wheel of fortune.
-                    Keep an eye on our official group to get lucky draw codes!
+                    Le montant du gain dépend du résultat de la roue.
+                    Consultez notre groupe officiel pour obtenir des codes de tirage au sort.
                 </div>
             </div>
         </div>

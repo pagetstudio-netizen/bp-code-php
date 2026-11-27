@@ -73,7 +73,7 @@
     <div class="money_content">
         <span class="money_title" style="font-size:18px;">UPI CheckOut</span>
         <div class="money" style="font-size:14px">Total Amount Payable: <font id="money">
-                {{price($amount)}}
+                {{fcfa_price($amount)}}
             </font>
         </div>
     </div>
@@ -145,7 +145,7 @@
 
 <div class="foot" style="box-shadow:none;">
     <button id="submit" onclick="goPaymentForm()">
-        Pay {{price($amount)}}</button>
+        Payer {{fcfa_price($amount)}}</button>
 </div>
 <input id="paymethod" type="hidden" value="bkash">
 <input type="hidden" name="payment_operator">

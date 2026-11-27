@@ -68,7 +68,7 @@
             <div class="demo-login-container"> 
               <div class="layui-form-item"> 
                 <div class="layui-input-wrap"> 
-                  <input style="background: none" type="number" name="amount" id="withdrawal_amount" min="60" max="80000" value="" lay-verify="required" placeholder="Withdrawal amount 60-80000" autocomplete="off" class="layui-input"> 
+                  <input style="background: none" type="number" name="amount" id="withdrawal_amount" min="{{ number_format(usd_to_fcfa((float) setting('minimum_withdraw')), 0, '.', '') }}" max="{{ number_format(usd_to_fcfa((float) setting('maximum_withdraw')), 0, '.', '') }}" value="" lay-verify="required" placeholder="Saisissez le montant en FCFA" autocomplete="off" class="layui-input">
                 </div> 
               </div> 
               <div class="layui-form-item"> 

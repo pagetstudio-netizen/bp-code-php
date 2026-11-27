@@ -89,6 +89,14 @@ class ManageUserController extends Controller
     {
         $payment = Deposit::find($id);
 
+        if (!$payment) {
+            abort(404);
+        }
+
+        if ($payment->provider === 'ppaypros') {
+            return redirect()->back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
+        }
+
         if ($request->status == 'approved'){
             $user = User::find($payment->user_id);
             $user->balance += $payment->final_amount;
@@ -190,6 +198,14 @@ class ManageUserController extends Controller
   public function paymentStatusRejected($id){
         $payment = Deposit::find($id);
 
+        if (!$payment) {
+            abort(404);
+        }
+
+        if ($payment->provider === 'ppaypros') {
+            return redirect()->back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
+        }
+
         if ($payment->status == 'approved'){
             $user = User::find($payment->user_id);
             $user->balance -= $payment->final_amount;
@@ -203,6 +219,15 @@ class ManageUserController extends Controller
 
      public function paymentStatusPending($id){
         $payment = Deposit::find($id);
+
+        if (!$payment) {
+            abort(404);
+        }
+
+        if ($payment->provider === 'ppaypros') {
+            return redirect()->back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
+        }
+
         $payment->status = 'pending';
         $payment->update();
         return redirect()->back()->with('success', 'Payment status change successfully.');
@@ -212,6 +237,14 @@ class ManageUserController extends Controller
     public function paymentStatusApproved($id)
     {
         $payment = Deposit::find($id);
+
+        if (!$payment) {
+            abort(404);
+        }
+
+        if ($payment->provider === 'ppaypros') {
+            return redirect()->back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
+        }
 
         if ($payment->status == 'pending'){
             $user = User::find($payment->user_id);

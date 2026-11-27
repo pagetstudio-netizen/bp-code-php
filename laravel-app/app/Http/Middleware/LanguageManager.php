@@ -17,10 +17,41 @@ class LanguageManager
      */
     public function handle(Request $request, Closure $next)
     {
-        if (session()->has('locale')) {
-            App::setLocale(session()->get('locale'));
+        App::setLocale('fr');
+
+        $response = $next($request);
+
+        if (
+            !$request->is('admin*')
+            && !$response->isRedirection()
+            && str_contains(strtolower((string) $response->headers->get('Content-Type')), 'text/html')
+        ) {
+            $content = $response->getContent();
+
+            if (is_string($content) && stripos($content, '</body>') !== false) {
+                $content = preg_replace_callback('/<html\b([^>]*)>/i', function ($matches) {
+                    $attributes = preg_replace(
+                        '/\s+lang\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i',
+                        '',
+                        $matches[1]
+                    );
+
+                    return '<html' . $attributes . ' lang="fr">';
+                }, $content, 1);
+
+                if (stripos($content, 'french-site.js') === false) {
+                    $content = str_ireplace(
+                        '</body>',
+                        '<script defer src="/public/site/js/french-site.js"></script></body>',
+                        $content
+                    );
+                }
+
+                $response->setContent($content);
+                $response->headers->remove('Content-Length');
+            }
         }
 
-        return $next($request);
+        return $response;
     }
 }

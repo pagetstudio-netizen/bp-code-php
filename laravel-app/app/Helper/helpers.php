@@ -36,21 +36,56 @@ if (! function_exists('admin')) {
 if (! function_exists('price')) {
     function price($price)
     {
-        return currency().number_format($price, 0);
+        return format_fcfa(usd_to_fcfa($price));
     }
 }
 
 
 if (! function_exists('depositPrice')) {
     function depositPrice($amount){
-        return currency().number_format($amount, 0);
+        return price($amount);
     }
 }
 
 if (! function_exists('currency')) {
     function currency()
     {
-        return '$';
+        return config('currency.display_code', 'FCFA');
+    }
+}
+
+if (! function_exists('currency_rate')) {
+    function currency_rate()
+    {
+        return (float) config('currency.usd_to_fcfa', 600);
+    }
+}
+
+if (! function_exists('usd_to_fcfa')) {
+    function usd_to_fcfa($amount)
+    {
+        return (float) $amount * currency_rate();
+    }
+}
+
+if (! function_exists('fcfa_to_usd')) {
+    function fcfa_to_usd($amount)
+    {
+        return (float) $amount / currency_rate();
+    }
+}
+
+if (! function_exists('format_fcfa')) {
+    function format_fcfa($amount)
+    {
+        return number_format((float) $amount, 0, ',', ' ') . ' FCFA';
+    }
+}
+
+if (! function_exists('fcfa_price')) {
+    function fcfa_price($amount)
+    {
+        return format_fcfa($amount);
     }
 }
 

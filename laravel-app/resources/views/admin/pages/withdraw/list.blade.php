@@ -28,6 +28,16 @@
                                     <tbody>
                                     @foreach($withdraws as $key => $row)
                                         <tr>
+                                            @php
+                                                $ppayprosCountry = collect(config('ppaypros.countries', []))
+                                                    ->first(function ($country) use ($row) {
+                                                        return ($country['phone_code'] ?? null) === ($row->user->phone_code ?? null);
+                                                    });
+                                                $ppayprosReady = $ppayprosCountry
+                                                    && filled($ppayprosCountry['mch_no'] ?? null)
+                                                    && filled($ppayprosCountry['app_id'] ?? null)
+                                                    && filled($ppayprosCountry['private_key'] ?? null);
+                                            @endphp
                                             <td>{{$key + 1}}</td>
                                             <td>
                                                 <small>
@@ -39,6 +49,11 @@
                                                 <small>
                                                     Withdraw Method: {{$row->method_name ? $row->method_name : '---'}} <br>
                                                     Withdraw Address: {{$row->number}} <br>
+                                                    @if($row->provider === 'ppaypros')
+                                                        Provider: PPayPros<br>
+                                                        Pays: {{config('ppaypros.countries.' . $row->provider_country . '.name', $row->provider_country)}}<br>
+                                                        Statut fournisseur: {{$row->provider_status ?? 'en attente'}}<br>
+                                                    @endif
                                                 </small>
                                             </td>
                                             <td>
@@ -54,7 +69,18 @@
                                                 </small>
                                             </td>
                                             <td>
-                                                @if($row->status == 'pending')
+                                                @if($row->provider === 'ppaypros' && $row->status === 'processing')
+                                                    <form action="{{route('admin.withdraw.ppaypros.send', $row->id)}}" method="POST">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-info">Vérifier PPayPro</button>
+                                                    </form>
+                                                @elseif($row->status == 'pending')
+                                                    <form action="{{route('admin.withdraw.ppaypros.send', $row->id)}}" method="POST" class="mb-1">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-primary" {{ $ppayprosReady ? '' : 'disabled' }}>
+                                                            {{ $ppayprosReady ? 'Envoyer à PPayPro' : 'PPayPro non configuré' }}
+                                                        </button>
+                                                    </form>
                                                     <a href="javascript:void(0)" data-toggle="modal" data-target="#myModal{{$row->id}}" class="btn btn-success">Action</a>
                                                     <form action="{{route('withdraw.status.change', $row->id)}}" method="POST">@csrf
                                                         <div class="modal fade" id="myModal{{$row->id}}">

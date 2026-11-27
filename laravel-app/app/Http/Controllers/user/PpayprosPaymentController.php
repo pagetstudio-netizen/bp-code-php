@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Http\Controllers\user;
+
+use App\Http\Controllers\Controller;
+use App\Models\Deposit;
+use App\Services\Ppaypros\PpayprosClient;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Throwable;
+
+class PpayprosPaymentController extends Controller
+{
+    public function initiate(Request $request, PpayprosClient $client)
+    {
+        $validator = Validator::make($request->all(), [
+            'country' => 'required|in:BJ,TG,CI,CM',
+            'amount' => ['required', 'numeric', 'min:1', 'regex:/^\d+$/'],
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
+        $user = $request->user();
+        $countryCode = strtoupper((string) $request->input('country'));
+        $country = $client->country($countryCode);
+
+        if (($user->phone_code ?? null) !== ($country['phone_code'] ?? null)) {
+            return redirect()->back()->with('error', 'Choisissez le canal correspondant au pays de votre compte.');
+        }
+
+        if (!$client->isConfigured($countryCode)) {
+            return redirect()->back()->with('error', 'Le paiement PPayPros de ce pays n’est pas encore configuré.');
+        }
+
+        $phone = $this->localPhone((string) ($user->phone ?? ''), (string) $country['phone_code']);
+        if (!$this->phoneMatchesCountry($phone, $countryCode)) {
+            return redirect()->back()->with('error', 'Le numéro de téléphone de votre compte ne correspond pas au format de ce pays.');
+        }
+
+        if (!filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->back()->with('error', 'Ajoutez une adresse e-mail valide à votre compte avant de déposer.');
+        }
+
+        $name = trim((string) ($user->realname ?: $user->name ?: $user->username));
+        if ($name === '') {
+            return redirect()->back()->with('error', 'Votre compte doit contenir un nom avant de déposer.');
+        }
+
+        $amountFcfa = (int) $request->input('amount');
+        $amountMinor = PpayprosClient::amountToMinorUnits($amountFcfa);
+        $internalAmount = round(fcfa_to_usd($amountFcfa), 2);
+
+        if ($amountMinor < 1 || $internalAmount <= 0) {
+            return redirect()->back()->with('error', 'Le montant du dépôt est invalide.');
+        }
+
+        $merchantOrderNo = 'PP' . Str::upper(Str::random(30));
+        $deposit = new Deposit();
+        $deposit->user_id = $user->id;
+        $deposit->method_name = 'PPayPros - ' . $country['name'];
+        $deposit->method_number = $phone;
+        $deposit->order_id = $merchantOrderNo;
+        $deposit->transaction_id = $merchantOrderNo;
+        $deposit->number = $phone;
+        $deposit->amount = $internalAmount;
+        $deposit->final_amount = $internalAmount;
+        $deposit->date = now()->format('d-m-Y H:i:s');
+        $deposit->status = 'pending';
+        $deposit->provider = 'ppaypros';
+        $deposit->provider_country = $countryCode;
+        $deposit->provider_amount_minor = $amountMinor;
+        $deposit->provider_order_id = $merchantOrderNo;
+        $deposit->provider_status = 'creating';
+        $deposit->save();
+
+        try {
+            $response = $client->post('/api/pay/pay', $countryCode, [
+                'mchOrderNo' => $merchantOrderNo,
+                'amount' => $amountMinor,
+                'customerName' => $name,
+                'customerEmail' => $user->email,
+                'customerPhone' => $phone,
+                'wayCode' => $country['way_code'],
+                'notifyUrl' => route('api.ppaypros.payment-callback'),
+                'returnUrl' => route('user.recharge'),
+            ]);
+        } catch (Throwable $exception) {
+            $deposit->provider_status = 'unknown';
+            $deposit->save();
+            Log::warning('PPayPros payment initiation could not be confirmed.', [
+                'deposit_id' => $deposit->id,
+                'country' => $countryCode,
+            ]);
+
+            return redirect()->route('user.recharge')
+                ->with('error', 'Le statut du paiement n’a pas pu être confirmé. Vérifiez votre historique avant de relancer un dépôt.');
+        }
+
+        $data = $response['data'] ?? [];
+        if (($data['mchOrderNo'] ?? null) !== $merchantOrderNo) {
+            $deposit->provider_status = 'invalid_response';
+            $deposit->save();
+
+            return redirect()->route('user.recharge')
+                ->with('error', 'PPayPros a retourné un numéro de commande inattendu.');
+        }
+
+        $payUrl = (string) ($data['payData'] ?? '');
+        $payDataType = (string) ($data['payDataType'] ?? '');
+        $urlScheme = strtolower((string) parse_url($payUrl, PHP_URL_SCHEME));
+
+        $deposit->transaction_id = (string) ($data['payOrderId'] ?? $merchantOrderNo);
+        $deposit->provider_status = $this->paymentStateLabel($data['orderState'] ?? null);
+        $deposit->provider_pay_url = $payUrl !== '' ? $payUrl : null;
+        $deposit->save();
+
+        if (
+            !in_array($payDataType, ['payUrl', 'codeUrl'], true)
+            || !filter_var($payUrl, FILTER_VALIDATE_URL)
+            || !in_array($urlScheme, ['https', 'http'], true)
+        ) {
+            return redirect()->route('user.recharge')
+                ->with('error', 'Le fournisseur n’a pas retourné de lien de paiement utilisable. La commande reste en attente de vérification.');
+        }
+
+        return redirect()->away($payUrl);
+    }
+
+    private function localPhone(string $phone, string $phoneCode): string
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+        $countryDigits = preg_replace('/\D+/', '', $phoneCode) ?? '';
+
+        if ($countryDigits !== '' && str_starts_with($digits, $countryDigits) && strlen($digits) > 10) {
+            $digits = substr($digits, strlen($countryDigits));
+        }
+
+        return $digits;
+    }
+
+    private function phoneMatchesCountry(string $phone, string $countryCode): bool
+    {
+        $pattern = [
+            'BJ' => '/^01\d{8}$/',
+            'TG' => '/^\d{8}$/',
+            'CI' => '/^0\d{9}$/',
+            'CM' => '/^(?:[1-9]\d{8}|0\d{9})$/',
+        ][$countryCode] ?? null;
+
+        return $pattern !== null && preg_match($pattern, $phone) === 1;
+    }
+
+    private function paymentStateLabel($state): string
+    {
+        return match ((int) $state) {
+            2 => 'paid',
+            3 => 'failed',
+            4 => 'cancelled',
+            5 => 'refunded',
+            6 => 'closed',
+            7 => 'settlement_pending',
+            default => 'pending',
+        };
+    }
+}
