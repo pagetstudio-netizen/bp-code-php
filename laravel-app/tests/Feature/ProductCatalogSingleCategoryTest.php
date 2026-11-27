@@ -24,6 +24,8 @@ test('the product catalog omits the daily-credit notice from product cards', fun
         ->assertSee('180 jours')
         ->assertSee('83 FCFA')
         ->assertSee('15 000 FCFA')
+        ->assertSee('product_item-price', false)
+        ->assertSee('white-space: nowrap', false)
         ->assertDontSee('Les gains sont crédités automatiquement toutes les 24 heures.')
         ->assertDontSee('Les arrondis respectent le total du cycle.')
         ->assertDontSee('Welfare Fund')

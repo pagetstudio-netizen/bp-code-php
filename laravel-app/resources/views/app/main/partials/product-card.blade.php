@@ -28,9 +28,9 @@
     }
 @endphp
 @if ($isPurchased)
-<article class="product_card position product-card-purchased">
+<article class="product_card position product-card-purchased product-catalog-card">
 @else
-<a href="{{ route('vip.details', $package->id) }}" class="product_card position">
+<a href="{{ route('vip.details', $package->id) }}" class="product_card position product-catalog-card">
 @endif
     <div style="padding:10px">
         <div class="product_title_card">
@@ -48,7 +48,7 @@
                     <img src="{{ asset($package->photo) }}" alt="{{ $package->name }}" loading="lazy">
                 </div>
                 <div class="product_info">
-                    <div class="product_item flex_space">
+                    <div class="product_item product_item-price flex_space">
                         <p class="label">{{ $isPurchased ? $purchasePriceLabel : 'Prix du produit' }}</p>
                         <p class="value position" style="font-weight:700">
                             <span class="unit"></span>

@@ -39,6 +39,54 @@
         margin-top: 14px;
         border-radius: 8px;
     }
+
+    #product-catalog .product-catalog-card .product_content .product_title .product_image {
+        flex: 0 0 80px;
+        width: 80px;
+    }
+
+    #product-catalog .product-catalog-card .product_content .product_title .product_image img {
+        width: 80px;
+        height: 80px;
+        object-fit: contain;
+    }
+
+    #product-catalog .product-catalog-card .product_content .product_title .product_info {
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto;
+        padding: 0 4px;
+    }
+
+    #product-catalog .product-catalog-card .product_item-price {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+    }
+
+    #product-catalog .product-catalog-card .product_item-price .label {
+        min-width: 0;
+        margin: 0;
+        font-size: clamp(10px, 3vw, 12px);
+        text-align: left;
+    }
+
+    #product-catalog .product-catalog-card .product_item-price .value {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        font-size: clamp(11px, 3.8vw, 16px);
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    #product-catalog .product-catalog-card .product_item-price .price {
+        display: inline-block;
+        font-size: inherit;
+        line-height: 1.1;
+        white-space: nowrap;
+    }
 </style>
 
 @php
