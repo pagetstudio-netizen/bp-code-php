@@ -14,6 +14,8 @@ test('home deposit and withdrawal buttons do not repeat the account balance', fu
         ->assertSee('href="/user/recharge"', false)
         ->assertSee('href="/withdraw"', false)
         ->assertSee('Recharge')
+        ->assertSee('Fund your account')
         ->assertSee('Withdrawal')
+        ->assertSee('Request a payout')
         ->assertDontSee(price((float) $user->balance));
 });
