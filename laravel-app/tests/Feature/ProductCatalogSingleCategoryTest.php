@@ -108,11 +108,18 @@ test('admin-gifted products show the product value instead of a zero purchase pr
     $gift->is_admin_gift = true;
     $gift->save();
 
-    $this->actingAs($user)
+    $response = $this->actingAs($user)
         ->get(route('products', ['tab' => 'mine']))
-        ->assertOk()
-        ->assertSee('Valeur du produit offert')
-        ->assertSee(price($package->price));
+        ->assertOk();
+
+    $html = $response->getContent();
+    $myProductsStart = strpos($html, 'id="my_products"');
+    expect($myProductsStart)->not->toBeFalse();
+
+    $myProductsHtml = substr($html, $myProductsStart);
+    expect(str_contains($myProductsHtml, '<p class="label">Prix du produit</p>'))->toBeTrue()
+        ->and(str_contains($myProductsHtml, price($package->price)))->toBeTrue()
+        ->and(str_contains($myProductsHtml, 'Valeur du produit offert'))->toBeFalse();
 });
 
 test('legacy free admin gifts show the product value even without the gift flag', function () {
@@ -133,12 +140,19 @@ test('legacy free admin gifts show the product value even without the gift flag'
     $gift->status = 'active';
     $gift->save();
 
-    $this->actingAs($user)
+    $response = $this->actingAs($user)
         ->get(route('products', ['tab' => 'mine']))
-        ->assertOk()
-        ->assertSee('Valeur du produit offert')
-        ->assertSee(price($package->price))
-        ->assertDontSee('Prix d’achat');
+        ->assertOk();
+
+    $html = $response->getContent();
+    $myProductsStart = strpos($html, 'id="my_products"');
+    expect($myProductsStart)->not->toBeFalse();
+
+    $myProductsHtml = substr($html, $myProductsStart);
+    expect(str_contains($myProductsHtml, '<p class="label">Prix du produit</p>'))->toBeTrue()
+        ->and(str_contains($myProductsHtml, price($package->price)))->toBeTrue()
+        ->and(str_contains($myProductsHtml, 'Valeur du produit offert'))->toBeFalse()
+        ->and(str_contains($myProductsHtml, 'Prix d’achat'))->toBeFalse();
 });
 
 test('a product purchased today shows the full cycle days remaining', function () {

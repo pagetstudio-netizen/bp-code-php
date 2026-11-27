@@ -12,7 +12,7 @@
     if ($isPurchased) {
         $isAdminGift = (bool) ($purchase->is_admin_gift ?? false) || (float) $purchase->amount <= 0;
         $displayPrice = $isAdminGift ? $package->price : $purchase->amount;
-        $purchasePriceLabel = $isAdminGift ? 'Valeur du produit offert' : 'Prix d’achat';
+        $purchasePriceLabel = $isAdminGift ? 'Prix du produit' : 'Prix d’achat';
         $displayDailyIncome = (float) $purchase->daily_income;
         if ($purchase->total_cycles_snapshot) {
             $displayDuration = (int) $purchase->total_cycles_snapshot;
