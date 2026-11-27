@@ -46,6 +46,21 @@
             background-size: 100%;
         }
 
+        .product-detail-image {
+            display: block;
+            width: 100%;
+            height: clamp(180px, 58vw, 280px);
+            object-fit: contain;
+            object-position: center;
+            background: #fff;
+        }
+
+        @media (min-width: 768px) {
+            .product-detail-image {
+                height: 360px;
+            }
+        }
+
         .label {
             font-family: Arial, Arial;
             font-weight: 700;
@@ -147,8 +162,8 @@
         Détails du produit </a>
 </div>
 <div class="product_details_main" style="margin-bottom: 200px; background: none">
-    <img style="width: 100%;" data-cfsrc="{{asset($package->photo)}}" data-cfstyle="width: 100%;"
-         src="{{asset($package->photo)}}">
+    <img class="product-detail-image" data-cfsrc="{{asset($package->photo)}}"
+         src="{{asset($package->photo)}}" alt="{{ $package->name }}">
     <div style="padding-left: 15px;padding-top: 15px">
         <p class="product_name">{{$package->name}}</p>
     </div>

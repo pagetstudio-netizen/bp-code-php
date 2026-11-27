@@ -31,6 +31,8 @@ test('the product catalog omits the daily-credit notice from product cards', fun
         ->assertSee('180 jours')
         ->assertSee('Vous pouvez acheter plusieurs produits pour augmenter vos revenus.')
         ->assertSee('Les gains sont crédités automatiquement sur votre compte toutes les 24 heures.')
+        ->assertSee('product-detail-image')
+        ->assertSee('object-fit: contain')
         ->assertSee('Acheter maintenant')
         ->assertDontSee('Buy Share')
         ->assertDontSee('Daily Income')
