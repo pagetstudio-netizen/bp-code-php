@@ -65,7 +65,11 @@
         <div class="common_card_content" style="background: #FFFFFF;"> 
           @if($withdrawalsBlocked ?? false)
             <div role="alert" style="margin:15px;padding:14px;border-radius:8px;background:#fff2e5;color:#7a3d00">
-              Les retraits de ce compte sont temporairement suspendus.
+              @if($withdrawalInviteBlocked ?? false)
+                Invitez un membre direct qui investit dans un produit avant de demander un retrait.
+              @else
+                Les retraits de ce compte sont temporairement suspendus.
+              @endif
               @if(!empty($withdrawalBlockReason))<br><small>Motif : {{ $withdrawalBlockReason }}</small>@endif
             </div>
           @endif

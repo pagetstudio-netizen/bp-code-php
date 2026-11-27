@@ -41,17 +41,6 @@
                                         </div>
                                     </div> 
                                 
-                                    <div class="col-sm-6">
-                                        <label for="validity">max_purchase_limit</label>
-                                        <input type="number" class="form-control is-valid"
-                                               name="max_purchase_limit" id="validity"
-                                               placeholder="Validity days" value="{{$data ? $data->max_purchase_limit : ''}}" required>
-                                        <div class="valid-feedback">
-                                            <i class="bx bx-radio-circle"></i>
-                                            Note: This is filed is required
-                                        </div>
-                                    </div>
-
                                     <div class="col-sm-12 mt-2">
                                         <div class="row">
                                             <div class="col-12 col-sm-6">
@@ -84,24 +73,15 @@
                                     </div>
                                     
                                     <div class="col-sm-6">
-                                        <label for="tab">category</label>
-                                        <select name="category" id="tab" class="form-control is-valid">
-                                            <option value="">Select a option</option>
-                                            <option value="fixed" @if($data && $data->tab == 'fixed') selected @endif>fixed</option>
-                                            <option value="welfare" @if($data && $data->tab == 'welfare') selected @endif>welfare</option>
-                                            <option value="activity" @if($data && $data->tab == 'activity') selected @endif>activity</option>
-                                        </select>
-                                        <div class="valid-feedback">
-                                            <i class="bx bx-radio-circle"></i>
-                                            Note: This is filed is required
-                                        </div>
+                                        <label>Catégorie</label>
+                                        <div class="form-control-plaintext">Produit</div>
                                     </div>
 
                                     <div class="col-sm-6">
-                                        <label for="price">Price</label>
+                                        <label for="price">Prix du produit (FCFA)</label>
                                         <input type="number" class="form-control is-valid"
                                                name="price" id="price"
-                                               placeholder="Price" value="{{$data ? $data->price : ''}}" required>
+                                               placeholder="Prix en FCFA" value="{{old('price', $data ? number_format(usd_to_fcfa((float)$data->price),0,'.','') : '')}}" required>
                                         <div class="valid-feedback">
                                             <i class="bx bx-radio-circle"></i>
                                             Note: This is filed is required
@@ -109,10 +89,10 @@
                                     </div>
 
                                     <div class="col-sm-6">
-                                        <label for="validity">Validity days</label>
+                                        <label for="validity">Cycle (jours)</label>
                                         <input type="number" class="form-control is-valid"
                                                name="validity" id="validity"
-                                               placeholder="Validity days" value="{{$data ? $data->validity : ''}}" required>
+                                               placeholder="Cycle en jours" value="{{$data ? $data->validity : 180}}" required>
                                         <div class="valid-feedback">
                                             <i class="bx bx-radio-circle"></i>
                                             Note: This is filed is required
@@ -120,10 +100,10 @@
                                     </div>
 
                                     <div class="col-sm-6">
-                                        <label for="commission_with_avg_amount">Commission with average amount</label>
+                                        <label for="commission_with_avg_amount">Gain total du cycle (FCFA)</label>
                                         <input type="number" class="form-control is-valid"
                                                name="commission_with_avg_amount" id="commission_with_avg_amount"
-                                               placeholder="Commission with average amount" value="{{$data ? $data->commission_with_avg_amount : ''}}" required>
+                                               placeholder="Montant en FCFA" value="{{old('commission_with_avg_amount', $data ? number_format(usd_to_fcfa((float)$data->commission_with_avg_amount),0,'.','') : '')}}" required>
                                         <div class="valid-feedback">
                                             <i class="bx bx-radio-circle"></i>
                                             Note: This is filed is required

@@ -24,7 +24,6 @@
                                             <th>Price</th>
                                             <th>Validity</th>
                                             <th>Status</th>
-                                            <th>Max Purchase Limit</th> <!-- Added Column -->
                                             <th>Actions</th> <!-- Renamed column for action buttons -->
                                         </tr>
                                     </thead>
@@ -39,7 +38,6 @@
                                                 <td>{{$row->price}}</td>
                                                 <td>{{$row->validity}} Days</td>
                                                 <td>{{$row->status}}</td>
-                                                <td>{{$row->max_purchase_limit}}</td> <!-- Display Max Purchase Limit -->
                                                 <td>
                                                     <a href="{{route('admin.package.view', $row->id)}}"
                                                        class="btn btn-info" style="padding: 3px 7px; font-size: 20px" data-toggle="tooltip" title='View'>
@@ -49,8 +47,9 @@
                                                         <i class="bx bx-pencil"></i></a>
                                                     @if($row->id != 1)
                                                         <form method="POST" action="{{route('admin.package.delete', $row->id)}}"
-                                                              class="d-inline">@csrf
+                                                               class="d-inline" onsubmit="return confirm('Supprimer ce produit ? S’il possède des achats, il sera désactivé pour préserver leur historique.')">@csrf
                                                             {{method_field('DELETE')}}
+                                                            <input type="hidden" name="reason" value="Suppression demandée depuis le catalogue administrateur">
                                                             <button type="submit" style="padding: 3px 7px;"
                                                                     class="btn btn-icon btn-danger delete_confirm{{$row->id}}"
                                                                     data-toggle="tooltip" title='Delete'>

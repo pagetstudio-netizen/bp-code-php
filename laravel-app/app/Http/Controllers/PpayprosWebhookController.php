@@ -69,7 +69,6 @@ class PpayprosWebhookController extends Controller
                 $ledger->debit = 0;
                 $ledger->credit = $credit;
                 $ledger->status = 'approved';
-                $ledger->date = now();
                 $ledger->save();
 
                 $lockedDeposit->status = 'approved';

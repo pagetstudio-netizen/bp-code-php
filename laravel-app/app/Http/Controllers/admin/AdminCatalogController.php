@@ -8,6 +8,8 @@ use App\Models\BonusLedger;
 use App\Models\Package;
 use App\Models\PaymentCountry;
 use App\Models\PaymentMethod;
+use App\Models\Purchase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -33,11 +35,17 @@ class AdminCatalogController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'duration' => ['required', 'integer', 'min:1', 'max:3650'],
             'commission_with_avg_amount' => ['required', 'numeric', 'min:0'],
-            'category' => ['required', Rule::in(['fixed', 'welfare', 'activity'])],
-            'max_purchase_limit' => ['required', 'integer', 'min:1', 'max:1000'],
             'photo' => ['required', 'image', 'max:5120'],
             'reason' => ['required', 'string', 'max:1000'],
         ]);
+
+        $price = fcfa_to_usd((float) $data['price']);
+        if ($this->hasDuplicateDisplayedPrice($price)) {
+            return back()->withErrors([
+                'price' => 'Un autre produit affiche déjà ce prix en FCFA.',
+            ])->withInput();
+        }
+        $totalEarnings = fcfa_to_usd((float) $data['commission_with_avg_amount']);
 
         $package = new Package();
         $package->name = $data['name'];
@@ -47,18 +55,17 @@ class AdminCatalogController extends Controller
             return back()->withErrors(['photo' => 'La photo du produit n’a pas pu être enregistrée.'])->withInput();
         }
         $package->code = (string) Str::uuid();
-        $package->price = $data['price'];
+        $package->price = $price;
         $package->validity = (string) $data['duration'];
         $package->package_commission = 0;
-        $package->commission_with_avg_amount = $data['commission_with_avg_amount'];
+        $package->commission_with_avg_amount = $totalEarnings;
         $package->sponsor_income = 0;
         $package->first_ref = 0;
         $package->second_ref = 0;
         $package->third_ref = 0;
         $package->status = 'active';
         $package->is_default = '0';
-        $package->category = $data['category'];
-        $package->max_purchase_limit = $data['max_purchase_limit'];
+        $package->category = 'product';
         $package->save();
 
         return redirect()->route('admin.console.products.index')
@@ -72,22 +79,27 @@ class AdminCatalogController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'duration' => ['required', 'integer', 'min:1', 'max:3650'],
             'commission_with_avg_amount' => ['required', 'numeric', 'min:0'],
-            'category' => ['required', Rule::in(['fixed', 'welfare', 'activity'])],
-            'max_purchase_limit' => ['required', 'integer', 'min:1', 'max:1000'],
             'photo' => ['nullable', 'image', 'max:5120'],
             'reason' => ['required', 'string', 'max:1000'],
         ]);
 
         $product = Package::findOrFail($package);
+        $price = fcfa_to_usd((float) $data['price']);
+        if ($this->hasDuplicateDisplayedPrice($price, $product->id)) {
+            return back()->withErrors([
+                'price' => 'Un autre produit affiche déjà ce prix en FCFA.',
+            ])->withInput();
+        }
+        $totalEarnings = fcfa_to_usd((float) $data['commission_with_avg_amount']);
+
         $product->name = $data['name'];
         $product->title = $data['name'];
-        $product->price = $data['price'];
+        $product->price = $price;
         $product->validity = (string) $data['duration'];
-        $product->commission_with_avg_amount = $data['commission_with_avg_amount'];
-        $product->category = $data['category'];
-        $product->max_purchase_limit = $data['max_purchase_limit'];
+        $product->commission_with_avg_amount = $totalEarnings;
+        $product->category = 'product';
         if ($request->hasFile('photo')) {
-            $path = uploadImage(false, $request, 'photo', 'upload/package/', 200, 200, $product->photo);
+            $path = uploadImage(false, $request, 'photo', 'upload/package/', 200, 200, null);
             if (!$path) {
                 return back()->withErrors(['photo' => 'La nouvelle photo n’a pas pu être enregistrée.'])->withInput();
             }
@@ -98,14 +110,43 @@ class AdminCatalogController extends Controller
         return back()->with('success', 'Le produit a été mis à jour pour les nouvelles souscriptions.');
     }
 
-    public function deactivateProduct(Request $request, int $package)
+    public function deleteProduct(Request $request, int $package)
     {
         $request->validate(['reason' => ['required', 'string', 'max:1000']]);
-        $product = Package::findOrFail($package);
-        $product->status = 'inactive';
-        $product->save();
+        $deleted = DB::transaction(function () use ($package) {
+            $product = Package::query()->lockForUpdate()->findOrFail($package);
+            $hasPurchases = Purchase::query()->where('package_id', $product->id)->exists();
+            $hasMiningHistory = Schema::hasTable('minings')
+                && DB::table('minings')->where('package_id', $product->id)->exists();
 
-        return back()->with('success', 'Le produit a été désactivé; les achats existants sont conservés.');
+            if ($hasPurchases || $hasMiningHistory) {
+                $product->status = 'inactive';
+                $product->save();
+
+                return false;
+            }
+
+            $product->delete();
+
+            return true;
+        }, 3);
+
+        return back()->with(
+            'success',
+            $deleted
+                ? 'Le produit a été supprimé.'
+                : 'Le produit a été désactivé; les achats et leur historique sont conservés.'
+        );
+    }
+
+    private function hasDuplicateDisplayedPrice(float $price, ?int $exceptId = null): bool
+    {
+        $displayPrice = (int) round(usd_to_fcfa($price));
+
+        return Package::query()
+            ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
+            ->get(['price'])
+            ->contains(fn ($package) => (int) round(usd_to_fcfa((float) $package->price)) === $displayPrice);
     }
 
     public function paymentMethods()
@@ -195,7 +236,7 @@ class AdminCatalogController extends Controller
         $bonus->counter = 0;
         $bonus->set_service_counter = $data['set_service_counter'];
         $bonus->code = $data['code'];
-        $bonus->amount = $data['amount'];
+        $bonus->amount = fcfa_to_usd((float) $data['amount']);
         $bonus->status = $data['status'] ?? 'inactive';
         $bonus->save();
 
@@ -262,11 +303,11 @@ class AdminCatalogController extends Controller
         }
         $method->status = $data['status'];
         $method->number = $data['number'] ?? '';
-        $method->minimum_recharge = $data['minimum_recharge'] ?? 0;
-        $method->maximum_recharge = $data['maximum_recharge'] ?? 0;
+        $method->minimum_recharge = fcfa_to_usd((float) ($data['minimum_recharge'] ?? 0));
+        $method->maximum_recharge = fcfa_to_usd((float) ($data['maximum_recharge'] ?? 0));
         $method->recharge_charge = $data['recharge_charge'] ?? 0;
-        $method->minimum_withdraw = $data['minimum_withdraw'] ?? 0;
-        $method->maximum_withdraw = $data['maximum_withdraw'] ?? 0;
+        $method->minimum_withdraw = fcfa_to_usd((float) ($data['minimum_withdraw'] ?? 0));
+        $method->maximum_withdraw = fcfa_to_usd((float) ($data['maximum_withdraw'] ?? 0));
         $method->withdraw_charge = $data['withdraw_charge'] ?? 0;
         $method->photo = $method->photo ?: '';
     }

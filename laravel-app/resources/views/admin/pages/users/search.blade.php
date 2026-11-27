@@ -98,9 +98,9 @@
                                     <td>Balance Add</td>
                                     <td>
                                         <form action="{{route('admin.user.balance.add')}}" method="POST">@csrf
-                                            {{$user->balance}} Tk
+                                            Solde actuel : {{price($user->balance)}}<br>
                                             <input type="hidden" name="user_id" value="{{$user->id}}">
-                                            <input type="number" name="balance" min="0.01" step="0.01" max="1000000000" required placeholder="0">
+                                            <input type="number" name="balance" min="1" step="1" max="1000000000" required placeholder="Montant en FCFA">
                                             <input type="text" name="reason" minlength="8" maxlength="1000" required placeholder="Reason for credit">
                                             <button type="submit" class="btn">Submit</button>
                                         </form>
@@ -110,9 +110,9 @@
                                     <td>Balance Cut</td>
                                     <td>
                                         <form action="{{route('admin.user.balance.minus')}}" method="POST">@csrf
-                                            {{$user->balance}} Tk
+                                            Solde actuel : {{price($user->balance)}}<br>
                                             <input type="hidden" name="user_id" value="{{$user->id}}">
-                                            <input type="number" name="balance" min="0.01" step="0.01" max="1000000000" required placeholder="0">
+                                            <input type="number" name="balance" min="1" step="1" max="1000000000" required placeholder="Montant en FCFA">
                                             <input type="text" name="reason" minlength="8" maxlength="1000" required placeholder="Reason for debit">
                                             <button type="submit" class="btn">Submit</button>
                                         </form>

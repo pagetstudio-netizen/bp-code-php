@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('amount')->comment('User Deposit Amount');
             $table->string('date');
             $table->text('feedback')->nullable();
-            $table->enum('status', ['active', 'inactive'])->default('inactive');
+            $table->string('status', 32)->default('pending');
             $table->timestamps();
         });
     }

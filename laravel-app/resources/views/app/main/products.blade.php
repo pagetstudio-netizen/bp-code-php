@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Products</title>
+    <title>Produits</title>
     <link rel="stylesheet" href="/public/site/layui/css/layui.css">
     <link rel="stylesheet" href="/public/site/css/common.css">
 </head>

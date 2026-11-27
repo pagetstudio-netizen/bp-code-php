@@ -68,7 +68,10 @@ class ManageUserController extends Controller
         return $this->paymentList($request, 'pending', 'En attente');
     }
 
-
+    public function allPayment(Request $request)
+    {
+        return $this->paymentList($request, 'all', 'Tous');
+    }
 
     public function rejectedPayment(Request $request)
     {
@@ -90,12 +93,20 @@ class ManageUserController extends Controller
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
 
-        $query = Deposit::with('user')->where('status', $status)->orderByDesc('id');
+        $statusValues = $this->paymentStatusValues($status);
+        $query = Deposit::with('user')->orderByDesc('id');
+        if ($statusValues !== null) {
+            $query->whereIn('status', $statusValues);
+        }
         if (!empty($filters['search'])) {
             $search = trim($filters['search']);
             $query->where(function ($builder) use ($search) {
                 $builder->where('transaction_id', 'like', '%' . $search . '%')
                     ->orWhere('order_id', 'like', '%' . $search . '%')
+                    ->orWhere('provider_order_id', 'like', '%' . $search . '%')
+                    ->orWhere('provider_status', 'like', '%' . $search . '%')
+                    ->orWhere('number', 'like', '%' . $search . '%')
+                    ->orWhere('method_number', 'like', '%' . $search . '%')
                     ->orWhereHas('user', function ($userQuery) use ($search) {
                         $userQuery->where('phone', 'like', '%' . $search . '%')
                             ->orWhere('email', 'like', '%' . $search . '%')
@@ -117,7 +128,24 @@ class ManageUserController extends Controller
         }
 
         $payments = $query->paginate(25)->withQueryString();
-        return view('admin.pages.payment.list', compact('payments', 'title', 'filters', 'countries'));
+        $statusCounts = [
+            'pending' => Deposit::query()->whereIn('status', $this->paymentStatusValues('pending'))->count(),
+            'approved' => Deposit::query()->whereIn('status', $this->paymentStatusValues('approved'))->count(),
+            'rejected' => Deposit::query()->whereIn('status', $this->paymentStatusValues('rejected'))->count(),
+            'all' => Deposit::query()->count(),
+        ];
+
+        return view('admin.pages.payment.list', compact('payments', 'title', 'filters', 'countries', 'status', 'statusCounts'));
+    }
+
+    private function paymentStatusValues(string $status): ?array
+    {
+        return match ($status) {
+            'pending' => ['pending', 'inactive'],
+            'approved' => ['approved', 'active'],
+            'rejected' => ['rejected'],
+            default => null,
+        };
     }
 
     private function countryOptions()
@@ -222,7 +250,7 @@ class ManageUserController extends Controller
             if ($payment->provider === 'ppaypros') {
                 return 'provider';
             }
-            if ($payment->status !== 'pending') {
+            if (!in_array($payment->status, ['pending', 'inactive'], true)) {
                 return 'not_pending';
             }
 
@@ -258,7 +286,7 @@ class ManageUserController extends Controller
             if ($payment->provider === 'ppaypros') {
                 return 'provider';
             }
-            if ($payment->status !== 'pending') {
+            if (!in_array($payment->status, ['pending', 'inactive'], true)) {
                 return 'not_pending';
             }
 
@@ -310,7 +338,7 @@ class ManageUserController extends Controller
 
         DB::transaction(function () use ($data) {
             $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
-            $amount = round((float) $data['balance'], 2);
+            $amount = round(fcfa_to_usd((float) $data['balance']), 2);
             $user->balance = round((float) $user->balance + $amount, 2);
             $user->save();
 
@@ -322,7 +350,6 @@ class ManageUserController extends Controller
             $ledger->credit = $amount;
             $ledger->debit = 0;
             $ledger->status = 'approved';
-            $ledger->date = now();
             $ledger->save();
         }, 3);
 
@@ -339,7 +366,7 @@ class ManageUserController extends Controller
 
         $sufficient = DB::transaction(function () use ($data) {
             $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
-            $amount = round((float) $data['balance'], 2);
+            $amount = round(fcfa_to_usd((float) $data['balance']), 2);
             if ($amount > (float) $user->balance) {
                 return false;
             }
@@ -355,7 +382,6 @@ class ManageUserController extends Controller
             $ledger->credit = 0;
             $ledger->debit = $amount;
             $ledger->status = 'approved';
-            $ledger->date = now();
             $ledger->save();
 
             return true;

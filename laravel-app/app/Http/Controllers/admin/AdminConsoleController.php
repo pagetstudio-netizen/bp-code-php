@@ -25,58 +25,65 @@ class AdminConsoleController extends Controller
         $request->validate([
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
-            'country' => ['nullable', 'string', Rule::in($this->countryOptions()->pluck('id')->all())],
         ]);
 
-        $countries = $this->countryOptions();
         $filters = [
-            'from' => $request->input('from', now()->startOfMonth()->toDateString()),
-            'to' => $request->input('to', now()->toDateString()),
-            'country' => $request->input('country'),
+            'from' => $request->input('from'),
+            'to' => $request->input('to'),
         ];
-        $from = Carbon::parse($filters['from'])->startOfDay();
-        $to = Carbon::parse($filters['to'])->endOfDay();
-        $phoneCode = $countries->firstWhere('id', $filters['country'])?->phone_code;
+        $from = filled($filters['from']) ? Carbon::parse($filters['from'])->startOfDay() : null;
+        $to = filled($filters['to']) ? Carbon::parse($filters['to'])->endOfDay() : null;
+        $withDateRange = function ($query) use ($from, $to) {
+            if ($from) {
+                $query->where('created_at', '>=', $from);
+            }
+            if ($to) {
+                $query->where('created_at', '<=', $to);
+            }
 
-        $allUsersQuery = User::query();
-        $newUsersQuery = User::query()->whereBetween('created_at', [$from, $to]);
-        if ($phoneCode) {
-            $allUsersQuery->where('phone_code', $phoneCode);
-            $newUsersQuery->where('phone_code', $phoneCode);
-        }
+            return $query;
+        };
 
-        $userIds = User::query()
-            ->when($phoneCode, fn ($query) => $query->where('phone_code', $phoneCode))
-            ->select('id');
-
-        $depositsQuery = Deposit::query()
-            ->whereBetween('created_at', [$from, $to])
-            ->whereIn('user_id', $userIds);
-        $withdrawalsQuery = Withdrawal::query()
-            ->whereBetween('created_at', [$from, $to])
-            ->whereIn('user_id', $userIds);
+        $deposits = $withDateRange(Deposit::query());
+        $withdrawals = $withDateRange(Withdrawal::query());
+        $activePurchases = $withDateRange(Purchase::query()->where('status', 'active'));
+        $pendingDepositStatuses = ['pending', 'inactive'];
+        $pendingWithdrawalStatuses = ['pending', 'processing'];
+        $approvedDepositStatuses = ['approved', 'active'];
 
         $stats = [
-            'users' => (clone $allUsersQuery)->count(),
-            'new_users' => (clone $newUsersQuery)->count(),
-            'pending_deposits' => (clone $depositsQuery)->whereIn('status', ['pending', 'inactive'])->count(),
-            'pending_withdrawals' => (clone $withdrawalsQuery)->whereIn('status', ['pending', 'processing'])->count(),
-            'deposits_total' => $this->sumAmount(clone $depositsQuery, 'amount', ['approved', 'active']),
-            'withdrawals_total' => $this->sumAmount(clone $withdrawalsQuery, 'amount', ['approved']),
+            'users_total' => User::query()->count(),
+            'new_users_today' => User::query()->whereDate('created_at', today())->count(),
+            'active_investors' => (clone $activePurchases)->distinct()->count('user_id'),
+            'active_products' => (clone $activePurchases)->count(),
+            'deposits_approved' => $this->sumAmount(clone $deposits, 'amount', $approvedDepositStatuses),
+            'deposits_today' => $this->sumAmount(
+                Deposit::query()->whereDate('created_at', today()),
+                'amount',
+                $approvedDepositStatuses
+            ),
+            'pending_deposits_amount' => $this->sumAmount(clone $deposits, 'amount', $pendingDepositStatuses),
+            'pending_deposits_count' => (clone $deposits)->whereIn('status', $pendingDepositStatuses)->count(),
+            'withdrawals_approved' => $this->sumAmount(clone $withdrawals, 'amount', ['approved']),
+            'withdrawals_today' => $this->sumAmount(
+                Withdrawal::query()->whereDate('created_at', today()),
+                'amount',
+                ['approved']
+            ),
+            'pending_withdrawals_amount' => $this->sumAmount(clone $withdrawals, 'amount', $pendingWithdrawalStatuses),
+            'pending_withdrawals_count' => (clone $withdrawals)->whereIn('status', $pendingWithdrawalStatuses)->count(),
+            'platform_balance' => (float) User::query()->sum('balance'),
+            'total_gains' => (float) UserLedger::query()
+                ->where('status', 'approved')
+                ->whereIn('reason', ['daily_income', 'commission', 'rebate', 'reword', 'spin'])
+                ->sum('credit'),
+            'commissions_paid' => (float) UserLedger::query()
+                ->where('status', 'approved')
+                ->where('reason', 'commission')
+                ->sum('credit'),
         ];
 
-        $recentUsers = (clone $newUsersQuery)->orderByDesc('id')->limit(8)->get();
-        $recentDeposits = (clone $depositsQuery)->with('user')->orderByDesc('id')->limit(8)->get();
-        $recentWithdrawals = (clone $withdrawalsQuery)->with('user')->orderByDesc('id')->limit(8)->get();
-
-        return view('admin.console.dashboard', compact(
-            'stats',
-            'filters',
-            'countries',
-            'recentUsers',
-            'recentDeposits',
-            'recentWithdrawals'
-        ));
+        return view('admin.console.dashboard', compact('stats', 'filters'));
     }
 
     public function users(Request $request)
@@ -86,6 +93,7 @@ class AdminConsoleController extends Controller
             'search' => ['nullable', 'string', 'max:120'],
             'status' => ['nullable', 'in:active,inactive'],
             'country' => ['nullable', 'string', Rule::in($countries->pluck('id')->all())],
+            'filter' => ['nullable', Rule::in(['all', 'banned', 'withdrawal_blocked', 'promoters'])],
         ]);
 
         $query = User::query()->orderByDesc('id');
@@ -104,6 +112,28 @@ class AdminConsoleController extends Controller
             $query->where('status', $filters['status']);
         }
 
+        if (($filters['filter'] ?? 'all') === 'banned') {
+            $query->where(function ($builder) {
+                $builder->where('ban_unban', 'ban')->orWhere('status', 'inactive');
+            });
+        } elseif (($filters['filter'] ?? 'all') === 'withdrawal_blocked') {
+            $query->where(function ($builder) {
+                $builder->where('withdrawals_blocked', true)
+                    ->orWhere(function ($gateQuery) {
+                        $gateQuery->where('withdrawal_requires_invite', true)
+                            ->whereNotExists(function ($investedReferral) {
+                                $investedReferral->selectRaw('1')
+                                    ->from('users as direct_referrals')
+                                    ->join('purchases as referral_purchases', 'referral_purchases.user_id', '=', 'direct_referrals.id')
+                                    ->whereColumn('direct_referrals.ref_by', 'users.ref_id')
+                                    ->where('referral_purchases.amount', '>', 0);
+                            });
+                    });
+            });
+        } elseif (($filters['filter'] ?? 'all') === 'promoters') {
+            $query->where('is_promoter', true);
+        }
+
         if (!empty($filters['country'])) {
             $phoneCode = $countries->firstWhere('id', $filters['country'])?->phone_code;
             if ($phoneCode) {
@@ -112,20 +142,92 @@ class AdminConsoleController extends Controller
         }
 
         $users = $query->paginate(25)->withQueryString();
-        $users->getCollection()->each(function (User $user) use ($countries) {
+        $pageUsers = $users->getCollection();
+        $rootRefIds = $pageUsers->pluck('ref_id')->filter()->unique()->values();
+        $levelOne = $rootRefIds->isEmpty()
+            ? collect()
+            : User::whereIn('ref_by', $rootRefIds)->get(['id', 'ref_id', 'ref_by']);
+        $levelTwo = $levelOne->isEmpty()
+            ? collect()
+            : User::whereIn('ref_by', $levelOne->pluck('ref_id'))->get(['id', 'ref_id', 'ref_by']);
+        $levelThree = $levelTwo->isEmpty()
+            ? collect()
+            : User::whereIn('ref_by', $levelTwo->pluck('ref_id'))->get(['id', 'ref_by']);
+
+        $teamCounts = $pageUsers->mapWithKeys(fn (User $user) => [$user->id => 0]);
+        $firstLevelByRefId = $levelOne->keyBy('ref_id');
+        $secondLevelByRefId = $levelTwo->keyBy('ref_id');
+        foreach ($levelOne as $member) {
+            $root = $pageUsers->firstWhere('ref_id', $member->ref_by);
+            if ($root) {
+                $teamCounts[$root->id] = ($teamCounts[$root->id] ?? 0) + 1;
+            }
+        }
+        foreach ($levelTwo as $member) {
+            $firstLevelMember = $firstLevelByRefId->get($member->ref_by);
+            $root = $firstLevelMember
+                ? $pageUsers->firstWhere('ref_id', $firstLevelMember->ref_by)
+                : null;
+            if ($root) {
+                $teamCounts[$root->id] = ($teamCounts[$root->id] ?? 0) + 1;
+            }
+        }
+        foreach ($levelThree as $member) {
+            $secondLevelMember = $secondLevelByRefId->get($member->ref_by);
+            $firstLevelMember = $secondLevelMember
+                ? $firstLevelByRefId->get($secondLevelMember->ref_by)
+                : null;
+            $root = $firstLevelMember
+                ? $pageUsers->firstWhere('ref_id', $firstLevelMember->ref_by)
+                : null;
+            if ($root) {
+                $teamCounts[$root->id] = ($teamCounts[$root->id] ?? 0) + 1;
+            }
+        }
+
+        $commissionTotals = $pageUsers->isEmpty()
+            ? collect()
+            : UserLedger::query()
+                ->whereIn('user_id', $pageUsers->pluck('id'))
+                ->where('reason', 'commission')
+                ->whereIn('step', ['first', 'second', 'third'])
+                ->selectRaw('user_id, COALESCE(SUM(amount), 0) as total')
+                ->groupBy('user_id')
+                ->pluck('total', 'user_id');
+
+        $investingReferralCodes = $pageUsers->isEmpty()
+            ? collect()
+            : User::query()
+                ->join('purchases', 'purchases.user_id', '=', 'users.id')
+                ->whereIn('users.ref_by', $pageUsers->pluck('ref_id')->filter())
+                ->where('purchases.amount', '>', 0)
+                ->distinct()
+                ->pluck('users.ref_by')
+                ->flip();
+
+        $pageUsers->each(function (User $user) use ($countries, $teamCounts, $commissionTotals, $investingReferralCodes) {
             $country = $countries->firstWhere('phone_code', $user->phone_code);
             $user->country = (object) ['name' => $country->name ?? '—'];
+            $user->admin_team_size = (int) ($teamCounts[$user->id] ?? 0);
+            $user->admin_commissions = (float) $commissionTotals->get($user->id, 0);
+            $user->admin_is_banned = ($user->ban_unban ?? 'unban') === 'ban' || ($user->status ?? '') !== 'active';
+            $user->admin_withdrawal_blocked = (bool) $user->withdrawals_blocked
+                || ((bool) $user->withdrawal_requires_invite && !$investingReferralCodes->has($user->ref_id));
         });
 
-        return view('admin.console.users.index', compact('users', 'filters', 'countries'));
+        $canManageUsers = (auth('admin')->user()->access_level ?? 'support') === 'super_admin';
+
+        return view('admin.console.users.index', compact('users', 'filters', 'countries', 'canManageUsers'));
     }
 
     public function user(int $user)
     {
         $user = User::findOrFail($user);
-        $canManageUsers = in_array(auth('admin')->user()->access_level ?? 'support', ['super_admin', 'operations'], true);
+        $canManageUsers = (auth('admin')->user()->access_level ?? 'support') === 'super_admin';
+        $countries = $this->countryOptions();
         $countryName = config('countries.phone_codes.' . ($user->phone_code ?? ''), 'Pays non reconnu');
         $withdrawalOperators = collect(config('countries.withdrawal_operators.' . ($user->phone_code ?? ''), []));
+        $user->withdrawal_invite_blocked = app(\App\Services\DirectReferralInvestmentGate::class)->isBlocked($user);
         $user->withdrawal_access = !((bool) ($user->withdrawals_blocked ?? false));
         $user->promoter = (bool) ($user->is_promoter ?? false);
         $purchases = Purchase::with('package')->where('user_id', $user->id)->orderByDesc('id')->limit(40)->get();
@@ -167,7 +269,78 @@ class AdminConsoleController extends Controller
             'bankAccounts',
             'canManageUsers',
             'countryName',
-            'withdrawalOperators'
+            'withdrawalOperators',
+            'countries'
+        ));
+    }
+
+    public function userTeam(Request $request, int $user)
+    {
+        $filters = $request->validate(['level' => ['nullable', 'in:1,2,3']]);
+        $owner = User::findOrFail($user);
+        $level = (int) ($filters['level'] ?? 1);
+        $levelOne = User::where('ref_by', $owner->ref_id)->get(['id', 'ref_id']);
+        $levelTwo = $levelOne->isEmpty()
+            ? collect()
+            : User::whereIn('ref_by', $levelOne->pluck('ref_id'))->get(['id', 'ref_id']);
+        $levelThree = $levelTwo->isEmpty()
+            ? collect()
+            : User::whereIn('ref_by', $levelTwo->pluck('ref_id'))->get(['id', 'ref_id']);
+
+        $levels = [1 => $levelOne, 2 => $levelTwo, 3 => $levelThree];
+        $levelCounts = [
+            1 => $levelOne->count(),
+            2 => $levelTwo->count(),
+            3 => $levelThree->count(),
+        ];
+        $allMemberIds = $levelOne->pluck('id')
+            ->merge($levelTwo->pluck('id'))
+            ->merge($levelThree->pluck('id'))
+            ->unique()
+            ->values();
+        $totalInvested = $allMemberIds->isEmpty()
+            ? 0
+            : (float) Purchase::whereIn('user_id', $allMemberIds)->where('amount', '>', 0)->sum('amount');
+        $commissionTotals = UserLedger::query()
+            ->where('user_id', $owner->id)
+            ->where('reason', 'commission')
+            ->whereIn('step', ['first', 'second', 'third'])
+            ->selectRaw('step, COALESCE(SUM(amount), 0) as total')
+            ->groupBy('step')
+            ->pluck('total', 'step');
+
+        $selectedIds = $levels[$level]->pluck('id');
+        $members = User::query()
+            ->whereIn('id', $selectedIds)
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+        $memberIds = $members->getCollection()->pluck('id');
+        $investments = $memberIds->isEmpty()
+            ? collect()
+            : Purchase::query()
+                ->whereIn('user_id', $memberIds)
+                ->selectRaw('user_id, COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) as total')
+                ->groupBy('user_id')
+                ->pluck('total', 'user_id');
+        $productsByMember = $memberIds->isEmpty()
+            ? collect()
+            : Purchase::with('package')->whereIn('user_id', $memberIds)->orderByDesc('id')->get()->groupBy('user_id');
+        $countries = $this->countryOptions();
+        $members->getCollection()->each(function (User $member) use ($countries, $investments, $productsByMember) {
+            $country = $countries->firstWhere('phone_code', $member->phone_code);
+            $member->admin_country = $country->name ?? '—';
+            $member->admin_invested = (float) $investments->get($member->id, 0);
+            $member->admin_purchases = $productsByMember->get($member->id, collect());
+        });
+
+        return view('admin.console.team.detail', compact(
+            'owner',
+            'level',
+            'levelCounts',
+            'totalInvested',
+            'commissionTotals',
+            'members'
         ));
     }
 
@@ -245,6 +418,56 @@ class AdminConsoleController extends Controller
         return back()->with('success', 'Le statut du compte a été mis à jour.');
     }
 
+    public function updateUserCountry(Request $request, int $user)
+    {
+        $countries = $this->countryOptions();
+        $data = $request->validate([
+            'country' => ['required', 'string', Rule::in($countries->pluck('id')->all())],
+            'reason' => ['required', 'string', 'min:8', 'max:1000'],
+        ]);
+
+        $country = $countries->firstWhere('id', $data['country']);
+        $account = User::findOrFail($user);
+        $account->phone_code = $country->phone_code;
+        $account->save();
+
+        return back()->with('success', 'Le pays du compte a été mis à jour. Vérifiez les coordonnées de retrait associées.');
+    }
+
+    public function updateUserBalance(Request $request, int $user)
+    {
+        $data = $request->validate([
+            'balance' => ['required', 'numeric', 'min:0', 'max:1000000000'],
+            'reason' => ['required', 'string', 'min:8', 'max:1000'],
+        ]);
+
+        DB::transaction(function () use ($user, $data) {
+            $account = User::query()->lockForUpdate()->findOrFail($user);
+            $oldBalance = round((float) ($account->balance ?? 0), 2);
+            $newBalance = round(fcfa_to_usd((float) $data['balance']), 2);
+            $difference = round($newBalance - $oldBalance, 2);
+
+            if ($difference === 0.0) {
+                return;
+            }
+
+            $account->balance = $newBalance;
+            $account->save();
+
+            $ledger = new UserLedger();
+            $ledger->user_id = $account->id;
+            $ledger->reason = 'admin_balance_adjustment';
+            $ledger->perticulation = 'Solde défini par l’administration : ' . $data['reason'];
+            $ledger->amount = abs($difference);
+            $ledger->credit = max(0, $difference);
+            $ledger->debit = max(0, -$difference);
+            $ledger->status = 'approved';
+            $ledger->save();
+        }, 3);
+
+        return back()->with('success', 'Le solde unique du compte a été mis à jour et enregistré dans le journal.');
+    }
+
     public function updateWithdrawalAccess(Request $request, int $user)
     {
         $data = $request->validate([
@@ -258,6 +481,22 @@ class AdminConsoleController extends Controller
         $account->save();
 
         return back()->with('success', 'L’accès aux retraits a été mis à jour.');
+    }
+
+    public function updateWithdrawalInviteGate(Request $request, int $user)
+    {
+        $data = $request->validate([
+            'required' => ['required', 'boolean'],
+            'reason' => ['required', 'string', 'min:8', 'max:1000'],
+        ]);
+
+        $account = User::findOrFail($user);
+        $account->withdrawal_requires_invite = (bool) $data['required'];
+        $account->save();
+
+        return back()->with('success', $account->withdrawal_requires_invite
+            ? 'Le retrait sera bloqué jusqu’à l’investissement d’un filleul direct.'
+            : 'La condition d’investissement d’un filleul a été désactivée.');
     }
 
     public function updatePromoter(Request $request, int $user)
@@ -288,6 +527,20 @@ class AdminConsoleController extends Controller
         return back()->with('success', 'Le nouveau mot de passe a été enregistré.');
     }
 
+    public function resetUserWithdrawalPassword(Request $request, int $user)
+    {
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $account = User::findOrFail($user);
+        $account->trx_password = Hash::make($data['password']);
+        $account->save();
+
+        return back()->with('success', 'Le mot de passe de retrait a été réinitialisé.');
+    }
+
     public function updateUserBank(Request $request, int $user)
     {
         $account = User::findOrFail($user);
@@ -295,14 +548,15 @@ class AdminConsoleController extends Controller
             ->pluck('code')
             ->all();
         $data = $request->validate([
-            'bank_name' => ['required', 'string', 'max:150'],
             'realname' => ['required', 'string', 'max:150'],
             'gateway_method' => ['required', Rule::in($operatorCodes)],
             'gateway_address' => ['required', 'string', 'max:120'],
             'reason' => ['required', 'string', 'max:1000'],
         ]);
+        $operator = collect(config('countries.withdrawal_operators.' . ($account->phone_code ?? ''), []))
+            ->firstWhere('code', $data['gateway_method']);
 
-        $account->bank_name = $data['bank_name'];
+        $account->bank_name = $operator['name'] ?? 'Compte de retrait';
         $account->realname = $data['realname'];
         $account->gateway_method = $data['gateway_method'];
         $account->gateway_address = $data['gateway_address'];
@@ -327,15 +581,6 @@ class AdminConsoleController extends Controller
                 throw new \DomainException('La durée de ce produit doit être configurée avant de l’attribuer.');
             }
 
-            $maxPurchases = max(1, (int) ($package->max_purchase_limit ?? 1));
-            $alreadyPurchased = Purchase::where('user_id', $account->id)
-                ->where('package_id', $package->id)
-                ->where('status', 'active')
-                ->count();
-            if ($alreadyPurchased >= $maxPurchases) {
-                throw new \DomainException('La limite de produits actifs de cette catégorie est déjà atteinte.');
-            }
-
             $commissionTotal = max(0, (float) ($package->commission_with_avg_amount ?? 0));
             $dailyIncome = $validityDays > 0 ? $commissionTotal / $validityDays : 0;
             $purchase = new Purchase();
@@ -344,6 +589,9 @@ class AdminConsoleController extends Controller
             $purchase->amount = 0;
             $purchase->daily_income = $dailyIncome;
             $purchase->hourly = $dailyIncome / 24;
+            $purchase->total_income_snapshot = round($commissionTotal, 2);
+            $purchase->paid_cycles = 0;
+            $purchase->total_cycles_snapshot = $validityDays;
             $purchase->date = now()->addHours(24);
             $purchase->validity = now()->addDays($validityDays);
             $purchase->status = 'active';

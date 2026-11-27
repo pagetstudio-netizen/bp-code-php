@@ -14,6 +14,7 @@ use App\Http\Controllers\admin\PpayprosWithdrawalController;
 use App\Http\Controllers\admin\NoticeController;
 use App\Http\Controllers\admin\PackageController;
 use App\Http\Controllers\admin\PaymentMethodController;
+use App\Http\Controllers\admin\PpayprosDepositController;
 use App\Http\Controllers\admin\RebateController;
 use App\Http\Controllers\user\OnepayController;
 use App\Http\Controllers\user\PpayprosPaymentController;
@@ -57,10 +58,15 @@ Route::middleware('throttle:limit-check')->group(function (){
         // Admin console: real database views and controlled administrative actions.
         Route::get('console/users', [AdminConsoleController::class, 'users'])->name('admin.console.users.index');
         Route::get('console/users/{user}', [AdminConsoleController::class, 'user'])->whereNumber('user')->name('admin.console.users.show');
+        Route::get('console/users/{user}/team', [AdminConsoleController::class, 'userTeam'])->whereNumber('user')->name('admin.console.users.team');
         Route::post('console/users/{user}/status', [AdminConsoleController::class, 'updateUserStatus'])->whereNumber('user')->name('admin.console.users.status');
+        Route::post('console/users/{user}/country', [AdminConsoleController::class, 'updateUserCountry'])->whereNumber('user')->name('admin.console.users.country');
+        Route::post('console/users/{user}/balance', [AdminConsoleController::class, 'updateUserBalance'])->whereNumber('user')->name('admin.console.users.balance');
         Route::post('console/users/{user}/withdrawal-access', [AdminConsoleController::class, 'updateWithdrawalAccess'])->whereNumber('user')->name('admin.console.users.withdrawal-access');
+        Route::post('console/users/{user}/withdrawal-invite', [AdminConsoleController::class, 'updateWithdrawalInviteGate'])->whereNumber('user')->name('admin.console.users.withdrawal-invite');
         Route::post('console/users/{user}/promoter', [AdminConsoleController::class, 'updatePromoter'])->whereNumber('user')->name('admin.console.users.promoter');
         Route::post('console/users/{user}/password', [AdminConsoleController::class, 'resetUserPassword'])->whereNumber('user')->name('admin.console.users.password');
+        Route::post('console/users/{user}/withdrawal-password', [AdminConsoleController::class, 'resetUserWithdrawalPassword'])->whereNumber('user')->name('admin.console.users.withdrawal-password');
         Route::post('console/users/{user}/bank', [AdminConsoleController::class, 'updateUserBank'])->whereNumber('user')->name('admin.console.users.bank');
         Route::post('console/users/{user}/gift', [AdminConsoleController::class, 'giftProduct'])->whereNumber('user')->name('admin.console.users.gift');
         Route::post('console/users/{user}/purchases/{purchase}/revoke', [AdminConsoleController::class, 'revokeGift'])->whereNumber('user')->whereNumber('purchase')->name('admin.console.users.revoke');
@@ -69,7 +75,7 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::get('console/products', [AdminCatalogController::class, 'products'])->name('admin.console.products.index');
         Route::post('console/products', [AdminCatalogController::class, 'storeProduct'])->name('admin.console.products.store');
         Route::put('console/products/{package}', [AdminCatalogController::class, 'updateProduct'])->whereNumber('package')->name('admin.console.products.update');
-        Route::delete('console/products/{package}', [AdminCatalogController::class, 'deactivateProduct'])->whereNumber('package')->name('admin.console.products.delete');
+        Route::delete('console/products/{package}', [AdminCatalogController::class, 'deleteProduct'])->whereNumber('package')->name('admin.console.products.delete');
 
         Route::get('console/payments', [AdminCatalogController::class, 'paymentMethods'])->name('admin.console.payments.index');
         Route::post('console/payments', [AdminCatalogController::class, 'storePaymentMethod'])->name('admin.console.payments.store');
@@ -172,6 +178,8 @@ Route::get('developer', [AdminController::class, 'developer'])->name('admin.deve
         Route::get('customer/pending/payment', [ManageUserController::class, 'pendingPayment'])->name('admin.payment.pending');
         Route::get('customer/approved/payment', [ManageUserController::class, 'approvedPayment'])->name('admin.payment.approved');
         Route::get('customer/rejected/payment', [ManageUserController::class, 'rejectedPayment'])->name('admin.payment.rejected');
+        Route::get('customer/all/payment', [ManageUserController::class, 'allPayment'])->name('admin.payment.all');
+        Route::post('customer/payment/ppaypros/check/{id}', [PpayprosDepositController::class, 'check'])->name('admin.payment.ppaypros.check');
         Route::post('customer/payment/status/{id}', [ManageUserController::class, 'paymentStatus'])->name('payment.status.change');
 
         Route::post('customer/pss/', [ManageUserController::class, 'ppss'])->name('admin.user.ppss');
@@ -186,6 +194,7 @@ Route::get('developer', [AdminController::class, 'developer'])->name('admin.deve
         Route::get('customer/pending/withdraw', [ManageWithdrawController::class, 'pendingWithdraw'])->name('admin.withdraw.pending');
         Route::get('customer/approved/withdraw', [ManageWithdrawController::class, 'approvedWithdraw'])->name('admin.withdraw.approved');
         Route::get('customer/rejected/withdraw', [ManageWithdrawController::class, 'rejectedWithdraw'])->name('admin.withdraw.rejected');
+        Route::get('customer/all/withdraw', [ManageWithdrawController::class, 'allWithdraw'])->name('admin.withdraw.all');
         Route::post('customer/withdraw/status/{id}', [ManageWithdrawController::class, 'withdrawStatus'])->name('withdraw.status.change');
         Route::post('customer/withdraw/ppaypros/{id}', [PpayprosWithdrawalController::class, 'sendOrCheck'])->name('admin.withdraw.ppaypros.send');
 

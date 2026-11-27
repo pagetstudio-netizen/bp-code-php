@@ -1,11 +1,38 @@
 @extends('admin.partials.master')
 @section('admin_content')
+    @php
+        $settingDefaults = [
+            'withdraw_charge' => 0,
+            'minimum_recharge' => 0,
+            'maximum_recharge' => 0,
+            'minimum_withdraw' => 0,
+            'maximum_withdraw' => 0,
+            'w_time_status' => 'inactive',
+            'checkin' => 0,
+            'registration_bonus' => 0,
+            'telegram' => '',
+            'channel' => '',
+            'total_member_register_reword' => 0,
+            'total_member_register_reword_amount' => 0,
+        ];
+        $settingValue = fn ($key) => old($key, data_get($data, $key, $settingDefaults[$key] ?? ''));
+        $settingMoneyValue = fn ($key) => old(
+            $key,
+            number_format(usd_to_fcfa((float) data_get($data, $key, $settingDefaults[$key] ?? 0)), 0, '.', '')
+        );
+    @endphp
     <style>
         label {
             text-transform: unset;
         }
     </style>
     <section id="dashboard-ecommerce">
+        @if(!$data)
+            <div class="alert alert-warning" role="alert">
+                Aucun réglage n’est encore enregistré. Les champs affichent des valeurs initiales sûres ;
+                ajoutez le logo avant le premier enregistrement.
+            </div>
+        @endif
         <div class="row">
             <div class="col-12">
                 <form action="{{route('admin.setting.insert')}}" method="POST" enctype="multipart/form-data">@csrf
@@ -31,7 +58,7 @@
                                                     <div class="custom-file">
                                                         <input type="file" name="logo"
                                                                class="custom-file-input is-valid" id="inputGroupFile01"
-                                                               @if(!$data) required
+                                                        @if(!$data) required
                                                                @else @endif onchange="showPreview(event)">
                                                         <label class="custom-file-label" for="inputGroupFile01">Choose
                                                             file</label>
@@ -45,7 +72,7 @@
                                             <div class="col-12 col-sm-6">
                                                 <div class="image_preview">
                                                     <img
-                                                        src="{{$data ? asset(view_image($data->logo)) :  asset(not_found_img())}}"
+                                                        src="{{$data && $data->logo ? asset(view_image($data->logo)) : asset(not_found_img())}}"
                                                         id="file-ip-1-preview" class="rounded" alt="Preview Image"
                                                         style="width: 100px;height: 100px">
                                                 </div>
@@ -60,7 +87,7 @@
                                                 <input type="number" class="form-control is-valid"
                                                        name="withdraw_charge" id="withdraw_charge"
                                                        placeholder="Withdraw charge"
-                                                       value="{{$data ? $data->withdraw_charge : old('withdraw_charge')}}">
+                                                        value="{{$settingValue('withdraw_charge')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
                                                     Note: This is filed is optional
@@ -68,11 +95,11 @@
                                             </div>
 
                                             <div class="col-sm-6">
-                                                <label for="minimum_recharge">Minimum Recharge</label>
+                                                <label for="minimum_recharge">Dépôt minimum (FCFA)</label>
                                                 <input type="number" class="form-control is-valid"
                                                        name="minimum_recharge" id="minimum_recharge"
                                                        placeholder="Minimum Recharge"
-                                                       value="{{$data ? $data->minimum_recharge : old('minimum_recharge')}}">
+                                                        value="{{$settingMoneyValue('minimum_recharge')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
                                                     Note: This is filed is optional
@@ -80,11 +107,11 @@
                                             </div>
 
                                             <div class="col-sm-6">
-                                                <label for="maximum_recharge">Maximum Recharge</label>
+                                                <label for="maximum_recharge">Dépôt maximum (FCFA)</label>
                                                 <input type="number" class="form-control is-valid"
                                                        name="maximum_recharge" id="maximum_recharge"
                                                        placeholder="Maximum Recharge"
-                                                       value="{{$data ? $data->maximum_recharge : old('maximum_recharge')}}">
+                                                        value="{{$settingMoneyValue('maximum_recharge')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
                                                     Note: This is filed is optional
@@ -92,11 +119,11 @@
                                             </div>
 
                                             <div class="col-sm-6">
-                                                <label for="minimum_withdraw">Minimum Withdraw</label>
+                                                <label for="minimum_withdraw">Retrait minimum (FCFA)</label>
                                                 <input type="number" class="form-control is-valid"
                                                        name="minimum_withdraw" id="minimum_withdraw"
                                                        placeholder="Minimum Withdraw"
-                                                       value="{{$data ? $data->minimum_withdraw : old('minimum_withdraw')}}">
+                                                        value="{{$settingMoneyValue('minimum_withdraw')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
                                                     Note: This is filed is optional
@@ -104,11 +131,11 @@
                                             </div>
 
                                             <div class="col-sm-6">
-                                                <label for="maximum_withdraw">Maximum Withdraw</label>
+                                                <label for="maximum_withdraw">Retrait maximum (FCFA)</label>
                                                 <input type="number" class="form-control is-valid"
                                                        name="maximum_withdraw" id="maximum_withdraw"
                                                        placeholder="Maximum Withdraw"
-                                                       value="{{$data ? $data->maximum_withdraw : old('maximum_withdraw')}}">
+                                                        value="{{$settingMoneyValue('maximum_withdraw')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
                                                     Note: This is filed is optional
@@ -118,8 +145,8 @@
                                             <div class="col-sm-6">
                                                 <label for="site_title">Withdraw Switch</label>
                                                 <select class="form-control" name="w_time_status">
-                                                    <option value="active" @if($data->w_time_status == 'active') selected @endif>START</option>
-                                                    <option value="inactive" @if($data->w_time_status == 'inactive') selected @endif>OFF</option>
+                                                    <option value="active" @if($settingValue('w_time_status') === 'active') selected @endif>START</option>
+                                                    <option value="inactive" @if($settingValue('w_time_status') !== 'active') selected @endif>OFF</option>
                                                 </select>
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
@@ -128,11 +155,11 @@
                                             </div>
 
                                             <div class="col-sm-6">
-                                                <label for="checkin">Daily Checkin Amount</label>
+                                                <label for="checkin">Récompense quotidienne (FCFA)</label>
                                                 <input type="number" class="form-control is-valid"
                                                        name="checkin" id="checkin"
                                                        placeholder="Daily Checkin"
-                                                       value="{{$data ? $data->checkin : old('checkin')}}">
+                                                        value="{{$settingMoneyValue('checkin')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
                                                     Note: This is filed is optional
@@ -140,11 +167,11 @@
                                             </div>
 
                                             <div class="col-sm-6">
-                                                <label for="registration_bonus">registration_bonus</label>
+                                                <label for="registration_bonus">Bonus d’inscription (FCFA)</label>
                                                 <input type="number" class="form-control is-valid"
                                                        name="registration_bonus" id="registration_bonus"
                                                        placeholder="registration_bonus"
-                                                       value="{{$data ? $data->registration_bonus : old('registration_bonus')}}">
+                                                        value="{{$settingMoneyValue('registration_bonus')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
                                                     Note: This is filed is optional
@@ -156,7 +183,7 @@
                                                 <input type="text" class="form-control is-valid"
                                                        name="telegram" id="telegram"
                                                        placeholder="telegram"
-                                                       value="{{$data ? $data->telegram : old('telegram')}}">
+                                                        value="{{$settingValue('telegram')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
                                                     Note: This is filed is optional
@@ -168,7 +195,7 @@
                                                 <input type="text" class="form-control is-valid"
                                                        name="channel" id="channel"
                                                        placeholder="channel"
-                                                       value="{{$data ? $data->channel : old('channel')}}">
+                                                        value="{{$settingValue('channel')}}">
                                                 <div class="valid-feedback">
                                                     <i class="bx bx-radio-circle"></i>
                                                     Note: This is filed is optional
@@ -190,7 +217,7 @@
                                     <input type="number" class="form-control is-valid"
                                            name="total_member_register_reword" id="total_member_register_reword"
                                            placeholder="Total Member Register Reword"
-                                           value="{{$data ? $data->total_member_register_reword : old('total_member_register_reword')}}">
+                                            value="{{$settingValue('total_member_register_reword')}}">
                                     <div class="valid-feedback">
                                         <i class="bx bx-radio-circle"></i>
                                         Note: This is filed is optional
@@ -198,11 +225,11 @@
                                 </div>
 
                                 <div class="col-sm-6">
-                                    <label for="total_member_register_reword_amount">Total Member Register Reword Amount</label>
+                                    <label for="total_member_register_reword_amount">Montant de la récompense (FCFA)</label>
                                     <input type="number" class="form-control is-valid"
                                            name="total_member_register_reword_amount" id="total_member_register_reword_amount"
                                            placeholder="Total Member Register Reword Amount"
-                                           value="{{$data ? $data->total_member_register_reword_amount : old('total_member_register_reword_amount')}}">
+                                            value="{{$settingMoneyValue('total_member_register_reword_amount')}}">
                                     <div class="valid-feedback">
                                         <i class="bx bx-radio-circle"></i>
                                         Note: This is filed is optional

@@ -4,7 +4,10 @@ namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Package;
+use App\Models\Purchase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class PackageController extends Controller
@@ -44,8 +47,15 @@ class PackageController extends Controller
             'price'                   => 'required|numeric',
             'validity'                => 'required|numeric',
             'commission_with_avg_amount' => 'required|numeric',
-            'max_purchase_limit'      => 'required|numeric', // Validate max purchase limit
         ]);
+
+        $existingId = $request->filled('id') ? (int) $request->id : null;
+        $price = fcfa_to_usd((float) $request->price);
+        if ($this->hasDuplicateDisplayedPrice($price, $existingId)) {
+            return back()->withErrors([
+                'price' => 'Un autre produit affiche déjà ce prix en FCFA.',
+            ])->withInput();
+        }
 
         // If updating an existing package
         if ($request->id) {
@@ -57,18 +67,17 @@ class PackageController extends Controller
         }
 
         // Handle the image upload for the package photo
-        $path = uploadImage(false, $request, 'photo', 'upload/package/', 200, 200, $model->photo);
+        $path = uploadImage(false, $request, 'photo', 'upload/package/', 200, 200, null);
         $model->photo = $path ?? $model->photo;
 
         // Set package attributes
         $model->name = $request->name;
         $model->title = $request->title;
-        $model->price = $request->price;
+        $model->price = $price;
         $model->desc = $request->desc;
         $model->validity = $request->validity;
-        $model->commission_with_avg_amount = $request->commission_with_avg_amount;
-        $model->max_purchase_limit = $request->max_purchase_limit;  // Set the max purchase limit
-        $model->category = $request->category ?? 'fixed'; // Default to 'fixed' category if not specified
+        $model->commission_with_avg_amount = fcfa_to_usd((float) $request->commission_with_avg_amount);
+        $model->category = 'product';
 
         // Save the package (either updating or creating)
         $model->save();
@@ -78,17 +87,42 @@ class PackageController extends Controller
     }
 
     // Delete a package
-    public function delete($id)
+    public function delete(Request $request, int $id)
     {
-        $model = Package::find($id);
-        
-        // Delete the associated image
-        deleteImage($model->photo);
-        
-        // Delete the package record
-        $model->delete();
-        
-        // Return success response
-        return redirect()->route($this->route . '.index')->with('success', 'Package Deleted Successfully.');
+        $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+
+        $deleted = DB::transaction(function () use ($id) {
+            $model = Package::query()->lockForUpdate()->findOrFail($id);
+            $hasPurchases = Purchase::query()->where('package_id', $model->id)->exists();
+            $hasMiningHistory = Schema::hasTable('minings')
+                && DB::table('minings')->where('package_id', $model->id)->exists();
+
+            if ($hasPurchases || $hasMiningHistory) {
+                $model->status = 'inactive';
+                $model->save();
+
+                return false;
+            }
+
+            $model->delete();
+
+            return true;
+        }, 3);
+
+        $message = $deleted
+            ? 'Le produit a été supprimé.'
+            : 'Le produit a été désactivé; les achats et leur historique sont conservés.';
+
+        return redirect()->route($this->route . '.index')->with('success', $message);
+    }
+
+    private function hasDuplicateDisplayedPrice(float $price, ?int $exceptId = null): bool
+    {
+        $displayPrice = (int) round(usd_to_fcfa($price));
+
+        return Package::query()
+            ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
+            ->get(['price'])
+            ->contains(fn ($package) => (int) round(usd_to_fcfa((float) $package->price)) === $displayPrice);
     }
 }

@@ -9,6 +9,7 @@ use App\Models\Package;
 use App\Models\Purchase;
 use App\Models\User;
 use App\Models\UserLedger;
+use App\Services\DailyProductEarningService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,49 +35,7 @@ class AdminController extends Controller
     public function commission(Request $request)
     {
         $request->validate(['reason' => ['required', 'string', 'min:8', 'max:1000']]);
-        $processed = 0;
-        $duePurchaseIds = Purchase::where('status', 'active')
-            ->where('date', '<=', now())
-            ->orderBy('id')
-            ->pluck('id');
-
-        foreach ($duePurchaseIds as $purchaseId) {
-            $processed += DB::transaction(function () use ($purchaseId) {
-                $purchase = Purchase::query()->lockForUpdate()->find($purchaseId);
-                if (!$purchase || $purchase->status !== 'active' || Carbon::parse($purchase->date)->isFuture()) {
-                    return 0;
-                }
-
-                $user = User::query()->lockForUpdate()->find($purchase->user_id);
-                $package = Package::find($purchase->package_id);
-                $amount = round((float) $purchase->daily_income, 2);
-                if (!$user || !$package || !is_finite($amount) || $amount <= 0) {
-                    return 0;
-                }
-
-                $user->receive_able_amount = round((float) $user->receive_able_amount + $amount, 2);
-                $user->save();
-
-                $purchase->date = now()->addHours(24);
-                if (Carbon::parse($purchase->validity)->lessThanOrEqualTo(now())) {
-                    $purchase->status = 'inactive';
-                }
-                $purchase->save();
-
-                $ledger = new UserLedger();
-                $ledger->user_id = $user->id;
-                $ledger->reason = 'daily_income';
-                $ledger->perticulation = $package->name . ' daily commission';
-                $ledger->amount = $amount;
-                $ledger->credit = $amount;
-                $ledger->debit = 0;
-                $ledger->status = 'approved';
-                $ledger->date = now();
-                $ledger->save();
-
-                return 1;
-            }, 3);
-        }
+        $processed = app(DailyProductEarningService::class)->processDue();
 
         $dueFundIds = FundInvest::where('status', 'active')
             ->where('validity_expired', '<=', now())
@@ -111,7 +70,6 @@ class AdminController extends Controller
                     $ledger->credit = $amount;
                     $ledger->debit = 0;
                     $ledger->status = 'approved';
-                    $ledger->date = now();
                     $ledger->save();
                 }
 

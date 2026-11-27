@@ -12,14 +12,15 @@ class SettingController extends Controller
     public $route = 'admin.setting';
     public function index()
     {
-        $data = Setting::find(1);
+        $data = Setting::query()->first();
         return view('admin.pages.setting.index', compact('data'));
     }
 
     public function insert_or_update(Request $request)
     {
+        $existingSetting = Setting::query()->first();
         $data = $request->validate([
-            'logo' => ['nullable', 'image', 'max:5120'],
+            'logo' => [$existingSetting ? 'nullable' : 'required', 'image', 'max:5120'],
             'withdraw_charge' => ['required', 'numeric', 'min:0', 'max:100'],
             'minimum_withdraw' => ['required', 'numeric', 'min:0', 'max:1000000000'],
             'maximum_withdraw' => ['required', 'numeric', 'min:0', 'max:1000000000'],
@@ -46,26 +47,31 @@ class SettingController extends Controller
             return back()->withErrors(['maximum_recharge' => 'Le maximum de dépôt doit être supérieur au minimum.'])->withInput();
         }
 
-        $model = Setting::findOrFail(1);
+        $model = $existingSetting ?? new Setting();
 
         $path = uploadImage(false ,$request, 'logo', 'upload/logo/', 200, 200 ,$model->logo);
         $model->logo = $path ?? $model->logo;
+        if (!$model->exists) {
+            $model->favicon = $model->logo;
+            $model->site_name = 'BCB Farms';
+            $model->site_title = 'BCB Farms';
+        }
 
         $model->withdraw_charge = $data['withdraw_charge'];
-        $model->minimum_withdraw = $data['minimum_withdraw'];
-        $model->maximum_withdraw = $data['maximum_withdraw'];
+        $model->minimum_withdraw = fcfa_to_usd((float) $data['minimum_withdraw']);
+        $model->maximum_withdraw = fcfa_to_usd((float) $data['maximum_withdraw']);
         $model->w_time_status = $data['w_time_status'];
-        $model->checkin = $data['checkin'];
-        $model->registration_bonus = $data['registration_bonus'];
-        $model->total_member_register_reword_amount = $data['total_member_register_reword_amount'];
+        $model->checkin = fcfa_to_usd((float) $data['checkin']);
+        $model->registration_bonus = fcfa_to_usd((float) $data['registration_bonus']);
+        $model->total_member_register_reword_amount = fcfa_to_usd((float) $data['total_member_register_reword_amount']);
         $model->total_member_register_reword = $data['total_member_register_reword'];
-        $model->minimum_recharge = $data['minimum_recharge'];
-        $model->maximum_recharge = $data['maximum_recharge'];
+        $model->minimum_recharge = fcfa_to_usd((float) $data['minimum_recharge']);
+        $model->maximum_recharge = fcfa_to_usd((float) $data['maximum_recharge']);
 
         $model->channel = $data['channel'] ?? null;
         $model->telegram = $data['telegram'] ?? null;
 
-        $model->update();
+        $model->save();
         return redirect()->route($this->route.'.index')->with('success', 'Settings Updated Successfully.');
     }
 }

@@ -68,11 +68,12 @@ class BonusController extends Controller
             $model = Bonus::findOrFail($data['id']);
         }else{
             $model = new Bonus();
+            $model->counter = 0;
         }
         $model->bonus_name = $data['bonus_name'];
         $model->set_service_counter = $data['set_service_counter'];
         $model->code = $data['code'];
-        $model->amount = $data['amount'];
+        $model->amount = fcfa_to_usd((float) $data['amount']);
         $model->save();
         return redirect()->route($this->route.'.index')->with('success', !empty($data['id']) ? 'Bonus Updated Successful.' : 'Bonus Created Successful.');
     }

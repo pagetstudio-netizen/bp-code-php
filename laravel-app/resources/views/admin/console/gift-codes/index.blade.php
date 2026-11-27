@@ -10,7 +10,7 @@
             <div class="form-row">
                 <div class="form-group col-md-4"><label class="console-form-label" for="gift-code">Code</label><input id="gift-code" class="form-control" name="code" maxlength="80" required></div>
                 <div class="form-group col-md-4"><label class="console-form-label" for="gift-label">Nom</label><input id="gift-label" class="form-control" name="bonus_name" maxlength="150" required></div>
-                <div class="form-group col-md-4"><label class="console-form-label" for="gift-amount">Valeur</label><input id="gift-amount" class="form-control" type="number" name="amount" min="0" step="0.01" required></div>
+                <div class="form-group col-md-4"><label class="console-form-label" for="gift-amount">Valeur (FCFA)</label><input id="gift-amount" class="form-control" type="number" name="amount" min="0" step="1" required></div>
                 <div class="form-group col-md-4"><label class="console-form-label" for="gift-service-counter">Compteur de services</label><input id="gift-service-counter" class="form-control" type="number" name="set_service_counter" min="1" step="1" required></div>
                 <div class="form-group col-12"><label class="console-form-label" for="gift-reason">Motif de création</label><textarea id="gift-reason" name="reason" class="form-control" maxlength="1000" required></textarea></div>
             </div><button type="submit" class="btn btn-primary">Créer le code</button>

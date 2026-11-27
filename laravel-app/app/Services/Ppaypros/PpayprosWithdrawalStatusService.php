@@ -24,6 +24,13 @@ class PpayprosWithdrawalStatusService
             }
 
             if (
+                filled($data['mchOrderNo'] ?? null)
+                && !hash_equals((string) $withdrawal->provider_order_id, (string) $data['mchOrderNo'])
+            ) {
+                throw new RuntimeException('The PPayPros withdrawal order does not match the stored order.');
+            }
+
+            if (
                 isset($data['amount'])
                 && (int) $data['amount'] !== (int) $withdrawal->provider_amount_minor
             ) {
@@ -78,7 +85,6 @@ class PpayprosWithdrawalStatusService
         $ledger->amount = $refundAmount;
         $ledger->credit = $refundAmount;
         $ledger->status = 'approved';
-        $ledger->date = now();
         $ledger->save();
     }
 
@@ -111,7 +117,6 @@ class PpayprosWithdrawalStatusService
             $ledger->debit = $refundAmount;
             $ledger->credit = 0;
             $ledger->status = 'approved';
-            $ledger->date = now();
             $ledger->save();
         } else {
             $user->withdrawals_blocked = true;

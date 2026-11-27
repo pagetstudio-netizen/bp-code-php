@@ -2,7 +2,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-    <title>Buy Product_System</title>
+    <title>Détails du produit</title>
     <link rel="stylesheet" href="{{asset('public')}}/public/site/layui/css/layui.css">
     <link rel="stylesheet" href="{{asset('public')}}/public/site/css/common.css">
     <link rel="stylesheet" href="{{asset('public')}}/public/web/css/common.css">
@@ -100,6 +100,12 @@
             color: #FBFF00;
         }
 
+        .product_details_card .purchase-copy {
+            font-size: 14px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
         .product_details_card .buy_btn {
             background: #ABE8C1;
             color: #428D53;
@@ -137,8 +143,8 @@
 <body class="common_body" style="margin-top: 0px; ">
 <div class="common_header" style=" ">
     <a href="javascript:history.back(-1)" class="back position" style="color: #0b0f13 !important;">
-        <p class="btn"><img width="20" height="20" src="https://img.icons8.com/ios-glyphs/30/chevron-left.png" alt="chevron-left"/></p>
-        Buy Product </a>
+        <p class="btn"><img width="20" height="20" src="https://img.icons8.com/ios-glyphs/30/chevron-left.png" alt="Retour"/></p>
+        Détails du produit </a>
 </div>
 <div class="product_details_main" style="margin-bottom: 200px; background: none">
     <img style="width: 100%;" data-cfsrc="{{asset($package->photo)}}" data-cfstyle="width: 100%;"
@@ -146,81 +152,60 @@
     <div style="padding-left: 15px;padding-top: 15px">
         <p class="product_name">{{$package->name}}</p>
     </div>
-    <div style="padding-left: 15px;padding-top: 5px">
-        <p style="font-family: Arial, Arial;font-weight: 400;font-size: 14px;color: #999999;"> Limited to 100 purchase</p>
-    </div>
+    @if($activePurchases->isNotEmpty())
+        <div style="padding-left: 15px;padding-top: 5px">
+            <p style="font-family: Arial, Arial;font-weight: 400;font-size: 14px;color: #999999;">Produits actifs achetés : {{ $activePurchases->count() }}</p>
+        </div>
+    @endif
 
     <div class="layui-row layui-col-space10" style="margin: 10px">
         <div class="layui-col-xs3">
             <div class="item">
-                <p class="label">Each Price</p>
+                <p class="label">Prix du produit</p>
                 <p class="value"><span class="position"><span class="unit"></span>{{price($package->price)}}</span></p>
             </div>
         </div>
         <div class="layui-col-xs3">
             <div class="item">
-                <p class="label">Days</p>
-                <p class="value">{{$package->validity}}</p>
+                <p class="label">Cycle</p>
+                <p class="value">{{$package->validity}} jours</p>
             </div>
         </div>
         <div class="layui-col-xs3">
             <div class="item">
-                <p class="label">Total Income</p>
+                <p class="label">Gain total</p>
                 <p class="value"><span class="position"><span class="unit"></span>{{price($package->commission_with_avg_amount)}}</span></p>
             </div>
         </div>
     </div>
     <div class="product_details_card" style="background: #01539f;border-radius: 25px 25px 16px 16px;margin: 15px">
-        <?php
-        $buy = \App\Models\Purchase::where('user_id', user()->id)->where('package_id', $package->id)->first();
-        $max_purchase_limit = 100; // Define your max purchase limit
-        $purchased_count = \App\Models\Purchase::where('package_id', $package->id)->count();
-        ?>
         <div style="padding: 15px">
             <div class="card_item">
-                <p class="label">Payment</p>
+                <p class="label">Montant à payer</p>
                 <p class="value price">{{price($package->price)}}</p>
             </div>
-            <div class="flex_space">
-                <div class="card_item" style="width: 50%">
-                    <p class="label">Buy Share</p>
-                    <p class="value buy_share price">1</p>
-                </div>
-                @if($package->type == 'tab1')
-                    <div class="card_item" style="width: 50%">
-                                                <p class="label">Daily Income</p>
-                        <p class="value position price">{{price($package->commission_with_avg_amount / $package->validity)}}</p>
-                    </div>
-                @else
-                    <div class="card_item" style="width: 50%">
-                        <p class="label">Condition</p>
-                        <p class="value position price" style="font-size: 16px;">Commission add after expired validity</p>
-                    </div>
-                @endif
+            <div class="card_item">
+                <p class="label">Achats multiples</p>
+                <p class="value purchase-copy">Vous pouvez acheter plusieurs produits pour augmenter vos revenus.</p>
+            </div>
+            <div class="card_item">
+                <p class="label">Conditions</p>
+                <p class="value purchase-copy">Les gains sont crédités automatiquement sur votre compte toutes les 24 heures.</p>
             </div>
 
-            <!-- Show "Success" button only if the purchase limit is reached -->
-            @if($purchased_count >= $max_purchase_limit)
+            @if($buy)
                 <div class="flex_space">
                     <div class="card_item" style="width: 50%">
-                        <p class="label">BuyDate</p>
-                        <p class="value buy_share price">{{\Carbon\Carbon::parse($buy->created_at)->format('Y-m-d')}}</p>
+                        <p class="label">Date du dernier achat</p>
+                        <p class="value buy_share price">{{\Carbon\Carbon::parse($buy->created_at)->format('d/m/Y')}}</p>
                     </div>
                     <div class="card_item" style="width: 50%">
-                        <p class="label">Expire</p>
-                        <p class="value position price">{{\Carbon\Carbon::parse($buy->validity)->format('Y-m-d')}}</p>
+                        <p class="label">Fin du dernier cycle</p>
+                        <p class="value position price">{{\Carbon\Carbon::parse($buy->validity)->format('d/m/Y')}}</p>
                     </div>
                 </div>
-
-                <div class="layui-btn layui-btn-lg layui-btn-radius buy-btn layui-btn-fluid buy_btn">Success</div>
-            @else
-                <!-- Show "Buy Now" button if purchase limit has not been reached -->
-                @if($purchased_count < $max_purchase_limit)
-                    <div class="layui-btn layui-btn-lg layui-btn-radius buy-btn layui-btn-fluid buy_btn" onclick="buyConfirm()">Buy Now</div>
-                @else
-                    <div class="message_card">Purchase limit reached. Try again later.</div>
-                @endif
             @endif
+            <div class="layui-btn layui-btn-lg layui-btn-radius buy-btn layui-btn-fluid buy_btn" onclick="buyConfirm()">Acheter maintenant</div>
         </div>
     </div>
 </div>

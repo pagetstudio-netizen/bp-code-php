@@ -19,6 +19,7 @@ use App\Models\Setting;
 use App\Models\PaymentCountry;
 use Carbon\Carbon;
 use App\Services\Ppaypros\PpayprosClient;
+use App\Services\DirectReferralInvestmentGate;
 use Illuminate\Support\Facades\Schema;
 
 
@@ -26,10 +27,14 @@ class WithdrawController extends Controller
 {
     public function withdraw()
     {
-        if (\auth()->user()->gateway_method && \auth()->user()->gateway_address) {
+        $user = \auth()->user();
+        if ($user->gateway_method && $user->gateway_address) {
+            $inviteGateBlocked = app(DirectReferralInvestmentGate::class)->isBlocked($user);
+
             return view('app.main.withdraw.index', [
-                'withdrawalsBlocked' => (bool) (\auth()->user()->withdrawals_blocked ?? false),
-                'withdrawalBlockReason' => \auth()->user()->withdrawal_block_reason ?? null,
+                'withdrawalsBlocked' => (bool) ($user->withdrawals_blocked ?? false) || $inviteGateBlocked,
+                'withdrawalBlockReason' => $inviteGateBlocked ? null : ($user->withdrawal_block_reason ?? null),
+                'withdrawalInviteBlocked' => $inviteGateBlocked,
             ]);
         } else {
             return redirect()->route('user.bank')->with('success', 'First created bank account');
@@ -42,6 +47,9 @@ class WithdrawController extends Controller
         $user = $request->user();
         if ((bool) ($user->withdrawals_blocked ?? false)) {
             return redirect()->back()->with('error', 'Les retraits de ce compte sont temporairement suspendus. Contactez le support.');
+        }
+        if (app(DirectReferralInvestmentGate::class)->isBlocked($user)) {
+            return redirect()->back()->with('error', 'Invitez un membre direct qui investit dans un produit avant de demander un retrait.');
         }
 
         $data = $request->validate([
@@ -102,6 +110,7 @@ class WithdrawController extends Controller
             $lockedUser = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             if (
                 (bool) ($lockedUser->withdrawals_blocked ?? false)
+                || app(DirectReferralInvestmentGate::class)->isBlocked($lockedUser)
                 || !Hash::check($data['trade_password'], (string) $lockedUser->trx_password)
             ) {
                 return 'blocked';

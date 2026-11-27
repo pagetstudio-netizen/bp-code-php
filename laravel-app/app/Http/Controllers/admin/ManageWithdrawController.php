@@ -20,6 +20,11 @@ class ManageWithdrawController extends Controller
         return $this->withdrawList($request, 'pending', 'En attente');
     }
 
+    public function allWithdraw(Request $request)
+    {
+        return $this->withdrawList($request, 'all', 'Tous');
+    }
+
     public function rejectedWithdraw(Request $request)
     {
         return $this->withdrawList($request, 'rejected', 'Refusés');
@@ -50,13 +55,20 @@ class ManageWithdrawController extends Controller
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
 
-        $query = Withdrawal::with(['user', 'payment_method'])->where('status', $status)->orderByDesc('id');
+        $query = Withdrawal::with(['user', 'payment_method'])->orderByDesc('id');
+        if ($status !== 'all') {
+            $query->where('status', $status);
+        }
         if (!empty($filters['search'])) {
             $search = trim($filters['search']);
             $query->where(function ($builder) use ($search) {
                 $builder->where('trx', 'like', '%' . $search . '%')
                     ->orWhere('oid', 'like', '%' . $search . '%')
+                    ->orWhere('provider_order_id', 'like', '%' . $search . '%')
+                    ->orWhere('provider_transfer_id', 'like', '%' . $search . '%')
+                    ->orWhere('provider_status', 'like', '%' . $search . '%')
                     ->orWhere('number', 'like', '%' . $search . '%')
+                    ->orWhere('method_name', 'like', '%' . $search . '%')
                     ->orWhereHas('user', function ($userQuery) use ($search) {
                         $userQuery->where('phone', 'like', '%' . $search . '%')
                             ->orWhere('email', 'like', '%' . $search . '%')
@@ -78,7 +90,15 @@ class ManageWithdrawController extends Controller
         }
 
         $withdraws = $query->paginate(25)->withQueryString();
-        return view('admin.pages.withdraw.list', compact('withdraws', 'title', 'filters', 'countries'));
+        $statusCounts = [
+            'pending' => Withdrawal::query()->where('status', 'pending')->count(),
+            'processing' => Withdrawal::query()->where('status', 'processing')->count(),
+            'approved' => Withdrawal::query()->where('status', 'approved')->count(),
+            'rejected' => Withdrawal::query()->where('status', 'rejected')->count(),
+            'all' => Withdrawal::query()->count(),
+        ];
+
+        return view('admin.pages.withdraw.list', compact('withdraws', 'title', 'filters', 'countries', 'status', 'statusCounts'));
     }
 
     public function withdrawStatus(Request $request, $id)
@@ -118,7 +138,6 @@ class ManageWithdrawController extends Controller
                 $ledger->credit = $refundAmount;
                 $ledger->debit = 0;
                 $ledger->status = 'approved';
-                $ledger->date = now();
                 $ledger->save();
             }
 

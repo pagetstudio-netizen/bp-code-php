@@ -87,8 +87,16 @@ class UserController extends Controller
 
     public function vip_details($id)
     {
-        $package = Package::find($id);
-        return view('app.main.vip_details', compact('package'));
+        $package = Package::findOrFail($id);
+        $activePurchases = Purchase::query()
+            ->where('user_id', auth()->id())
+            ->where('package_id', $package->id)
+            ->where('status', 'active')
+            ->orderByDesc('id')
+            ->get();
+        $buy = $activePurchases->first();
+
+        return view('app.main.vip_details', compact('package', 'activePurchases', 'buy'));
     }
 
     public function history()
@@ -232,7 +240,7 @@ class UserController extends Controller
 
     public function ordered()
     {
-        return view('app.main.ordered');
+        return redirect()->route('products', ['tab' => 'mine']);
     }
 
     public function checkin_history()

@@ -22,7 +22,14 @@ class PpayprosWithdrawalController extends Controller
         $request->validate(['reason' => ['required', 'string', 'max:1000']]);
         $withdrawal = Withdrawal::with('user')->findOrFail($id);
 
-        if ($withdrawal->provider === 'ppaypros' && $withdrawal->status === 'processing') {
+        if (
+            $withdrawal->provider === 'ppaypros'
+            && in_array($withdrawal->status, ['pending', 'processing'], true)
+        ) {
+            if (!filled($withdrawal->provider_order_id)) {
+                return redirect()->back()->with('error', 'La référence de commande PPayPros est manquante.');
+            }
+
             return $this->checkExisting($withdrawal, $client, $statusService);
         }
 

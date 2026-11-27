@@ -10,81 +10,171 @@ class PackageCatalogSeeder extends Seeder
 {
     public function run(): void
     {
-        $packages = [
-            [
-                'name' => 'SkyNest Technologies',
-                'title' => 'SkyNest Technologies',
-                'photo' => '/public/upload/package/1740865608NTo.webp',
-                'price' => 10,
-                'validity' => '30',
-                'commission_with_avg_amount' => 25,
-                'category' => 'fixed',
-            ],
-            [
-                'name' => 'GreenWave Solutions',
-                'title' => 'GreenWave Solutions',
-                'photo' => '/public/upload/package/1740865697G4L.webp',
-                'price' => 20,
-                'validity' => '30',
-                'commission_with_avg_amount' => 50,
-                'category' => 'welfare',
-            ],
-            [
-                'name' => 'Quantum Nexus',
-                'title' => 'Quantum Nexus',
-                'photo' => '/public/upload/package/1740865765Nnl.webp',
-                'price' => 50,
-                'validity' => '30',
-                'commission_with_avg_amount' => 100,
-                'category' => 'activity',
-            ],
-            [
-                'name' => 'AeroVista Dynamics',
-                'title' => 'AeroVista Dynamics',
-                'photo' => '/public/upload/package/1740865823a3g.webp',
-                'price' => 150,
-                'validity' => '30',
-                'commission_with_avg_amount' => 200,
-                'category' => 'fixed',
-            ],
-            [
-                'name' => 'BlueOcean Ventures',
-                'title' => 'BlueOcean Ventures',
-                'photo' => '/public/upload/package/1740899546jdI.webp',
-                'price' => 200,
-                'validity' => '30',
-                'commission_with_avg_amount' => 220,
-                'category' => 'fixed',
-            ],
-            [
-                'name' => 'SolarEdge Power',
-                'title' => 'SolarEdge Power',
-                'photo' => '/public/upload/package/1740899630jcV.webp',
-                'price' => 300,
-                'validity' => '30',
-                'commission_with_avg_amount' => 550,
-                'category' => 'fixed',
-            ],
-        ];
+        DB::transaction(function (): void {
+            $packages = [
+                [
+                    'letter' => 'A',
+                    'legacy_name' => 'SkyNest Technologies',
+                    'name' => 'Revenus de produits A',
+                    'photo' => '/public/upload/package/revenus-produits-a.jpeg',
+                    'price' => 5,
+                    'validity' => '180',
+                    'commission_with_avg_amount' => 12.5,
+                    'category' => 'product',
+                ],
+                [
+                    'letter' => 'B',
+                    'legacy_name' => 'GreenWave Solutions',
+                    'name' => 'Revenus de produits B',
+                    'photo' => '/public/upload/package/revenus-produits-d.jpeg',
+                    'price' => 20,
+                    'validity' => '180',
+                    'commission_with_avg_amount' => 50,
+                    'category' => 'product',
+                ],
+                [
+                    'letter' => 'C',
+                    'legacy_name' => 'Quantum Nexus',
+                    'name' => 'Revenus de produits C',
+                    'photo' => '/public/upload/package/revenus-produits-e.jpeg',
+                    'price' => 50,
+                    'validity' => '180',
+                    'commission_with_avg_amount' => 100,
+                    'category' => 'product',
+                ],
+                [
+                    'letter' => 'D',
+                    'legacy_name' => 'AeroVista Dynamics',
+                    'name' => 'Revenus de produits D',
+                    'photo' => '/public/upload/package/revenus-produits-d.jpeg',
+                    'price' => 150,
+                    'validity' => '180',
+                    'commission_with_avg_amount' => 200,
+                    'category' => 'product',
+                ],
+                [
+                    'letter' => 'E',
+                    'legacy_name' => 'BlueOcean Ventures',
+                    'name' => 'Revenus de produits E',
+                    'photo' => '/public/upload/package/revenus-produits-e.jpeg',
+                    'price' => 200,
+                    'validity' => '180',
+                    'commission_with_avg_amount' => 220,
+                    'category' => 'product',
+                ],
+                [
+                    'letter' => 'F',
+                    'legacy_name' => 'SolarEdge Power',
+                    'name' => 'Revenus de produits F',
+                    'photo' => '/public/upload/package/revenus-produits-a.jpeg',
+                    'price' => 300,
+                    'validity' => '180',
+                    'commission_with_avg_amount' => 550,
+                    'category' => 'product',
+                ],
+            ];
 
-        foreach ($packages as $package) {
-            if (DB::table('packages')->where('name', $package['name'])->exists()) {
-                continue;
+            foreach ($packages as $package) {
+                $existing = DB::table('packages')
+                    ->whereIn('name', [$package['name'], $package['legacy_name']])
+                    ->orderByRaw('CASE WHEN name = ? THEN 0 ELSE 1 END', [$package['name']])
+                    ->first();
+
+                $attributes = [
+                    'name' => $package['name'],
+                    'title' => $package['name'],
+                    'photo' => $package['photo'],
+                    'category' => 'product',
+                    'validity' => '180',
+                    'updated_at' => now(),
+                ];
+
+                if ($package['letter'] === 'A') {
+                    $attributes['price'] = $package['price'];
+                    $attributes['commission_with_avg_amount'] = $package['commission_with_avg_amount'];
+                }
+
+                if ($existing) {
+                    DB::table('packages')->where('id', $existing->id)->update($attributes);
+                    continue;
+                }
+
+                DB::table('packages')->insert(array_merge([
+                    'name' => $package['name'],
+                    'title' => $package['name'],
+                    'photo' => $package['photo'],
+                    'price' => $package['price'],
+                    'validity' => $package['validity'],
+                    'commission_with_avg_amount' => $package['commission_with_avg_amount'],
+                    'category' => $package['category'],
+                    'code' => (string) Str::uuid(),
+                    'package_commission' => 0,
+                    'sponsor_income' => 0,
+                    'first_ref' => 0,
+                    'second_ref' => 0,
+                    'third_ref' => 0,
+                    'status' => 'active',
+                    'is_default' => '0',
+                    'description' => null,
+                    'desc' => null,
+                    'max_purchase_limit' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]));
             }
 
-            $now = now();
-            DB::table('packages')->insert(array_merge($package, [
-                'code' => (string) Str::uuid(),
-                'package_commission' => 0,
-                'sponsor_income' => 0,
-                'first_ref' => 0,
-                'second_ref' => 0,
-                'third_ref' => 0,
-                'status' => 'active',
-                'is_default' => '0',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]));
-        }
+            $productF = DB::table('packages')->where('name', 'Revenus de produits F')->first();
+            if (!$productF) {
+                throw new \RuntimeException('The F package is required before creating G and H.');
+            }
+
+            $pricesInFcfa = [
+                'G' => 220_000,
+                'H' => 350_000,
+            ];
+
+            foreach ($pricesInFcfa as $letter => $priceInFcfa) {
+                $name = "Revenus de produits {$letter}";
+                $price = fcfa_to_usd($priceInFcfa);
+                $photo = $letter === 'G'
+                    ? '/public/upload/package/revenus-produits-d.jpeg'
+                    : '/public/upload/package/revenus-produits-e.jpeg';
+                $existing = DB::table('packages')->where('name', $name)->first();
+                $now = now();
+
+                if ($existing) {
+                    DB::table('packages')->where('id', $existing->id)->update([
+                        'title' => $name,
+                        'photo' => $photo,
+                        'price' => $price,
+                        'validity' => $productF->validity,
+                        'commission_with_avg_amount' => $productF->commission_with_avg_amount,
+                        'updated_at' => $now,
+                    ]);
+                    continue;
+                }
+
+                $attributes = get_object_vars($productF);
+                unset($attributes['id'], $attributes['created_at'], $attributes['updated_at']);
+                $attributes['code'] = (string) Str::uuid();
+                $attributes['name'] = $name;
+                $attributes['title'] = $name;
+                $attributes['photo'] = $photo;
+                $attributes['price'] = $price;
+                $attributes['created_at'] = $now;
+                $attributes['updated_at'] = $now;
+
+                DB::table('packages')->insert($attributes);
+            }
+
+            DB::table('packages')
+                ->where(function ($query) {
+                    $query->whereNull('category')->orWhere('category', '!=', 'product');
+                })
+                ->update([
+                    'category' => 'product',
+                    'updated_at' => now(),
+                ]);
+        });
     }
 }

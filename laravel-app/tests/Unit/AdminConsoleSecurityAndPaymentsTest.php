@@ -21,6 +21,8 @@ class AdminConsoleSecurityAndPaymentsTest extends TestCase
     {
         $response = $this->runAdminRoute('support', 'admin.console.dashboard', 'GET');
         $this->assertSame(200, $response->getStatusCode());
+        $teamResponse = $this->runAdminRoute('support', 'admin.console.users.team', 'GET');
+        $this->assertSame(200, $teamResponse->getStatusCode());
 
         try {
             $this->runAdminRoute('support', 'admin.console.users.status', 'POST');
@@ -45,7 +47,13 @@ class AdminConsoleSecurityAndPaymentsTest extends TestCase
         foreach ([
             'admin.user.balance.add',
             'admin.console.products.update',
+            'admin.console.products.delete',
+            'admin.package.delete',
             'admin.console.users.gift',
+            'admin.console.users.balance',
+            'admin.console.users.country',
+            'admin.console.users.withdrawal-invite',
+            'admin.console.users.withdrawal-password',
             'admin.setting.insert',
         ] as $routeName) {
             try {

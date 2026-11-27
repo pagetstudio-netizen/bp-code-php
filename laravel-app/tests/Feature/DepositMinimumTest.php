@@ -19,6 +19,21 @@ test('recharge page separates FCFA and defaults to the configured minimum', func
         ->assertSee('onclick="getAmount(this, ' . $minimum . ')"', false);
 });
 
+test('Togo PPayPros channel is enabled when all three credentials are available', function () {
+    $user = User::factory()->create(['phone_code' => '+228']);
+    $togo = config('ppaypros.countries.TG');
+    $togo['mch_no'] = 'test-merchant';
+    $togo['app_id'] = 'test-app';
+    $togo['private_key'] = 'test-private-key';
+    config(['ppaypros.countries.TG' => $togo]);
+
+    $this->actingAs($user)
+        ->get(route('user.recharge'))
+        ->assertOk()
+        ->assertSee('Paiement mobile PPayPros')
+        ->assertDontSee('Activation en attente de configuration PPayPros');
+});
+
 test('Ppaypros rejects recharge amounts below the FCFA minimum', function () {
     $user = User::factory()->create();
 

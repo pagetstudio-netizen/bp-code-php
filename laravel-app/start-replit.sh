@@ -16,4 +16,18 @@ export APP_DEBUG=false
 export SESSION_SECURE_COOKIE=true
 export DB_CONNECTION="${DB_CONNECTION:-pgsql}"
 
-exec php -d register_argc_argv=0 -S "0.0.0.0:${PORT:-8000}" -t public public/replit-router.php
+php artisan schedule:work --no-interaction &
+SCHEDULER_PID=$!
+
+php -d register_argc_argv=0 -S "0.0.0.0:${PORT:-8000}" -t public public/replit-router.php &
+WEB_PID=$!
+
+cleanup() {
+  kill "$SCHEDULER_PID" "$WEB_PID" 2>/dev/null || true
+  wait "$SCHEDULER_PID" "$WEB_PID" 2>/dev/null || true
+}
+
+trap cleanup EXIT
+trap 'exit 0' INT TERM
+
+wait -n "$SCHEDULER_PID" "$WEB_PID"

@@ -65,13 +65,13 @@
                          style="text-align:center;width:50%"
                          data-type="our"
                          onclick="setProductTab('our')">
-                        <p class="title">Our products</p>
+                        <p class="title">Tous les produits</p>
                     </div>
                     <div class="nav"
                          style="text-align:center;width:50%"
                          data-type="mine"
                          onclick="setProductTab('mine')">
-                        <p class="title">my product</p>
+                        <p class="title">Mes produits</p>
                     </div>
                 </div>
             </div>
@@ -82,7 +82,7 @@
                 @forelse ($packages as $package)
                     @include('app.main.partials.product-card', ['package' => $package, 'buttonLabel' => 'Buy'])
                 @empty
-                    <div class="common_card" style="margin:15px">No products are currently available.</div>
+                    <div class="common_card" style="margin:15px">Aucun produit n’est disponible pour le moment.</div>
                 @endforelse
             </div>
 
@@ -90,18 +90,19 @@
                 @forelse ($myProducts as $purchase)
                     @include('app.main.partials.product-card', [
                         'package' => $purchase->package,
-                        'buttonLabel' => ucfirst($purchase->status),
+                        'purchase' => $purchase,
+                        'buttonLabel' => $purchase->status === 'active' ? 'Actif' : 'Terminé',
                     ])
                 @empty
-                    <div class="common_card" style="margin:15px">You haven't purchased any products yet.</div>
+                    <div class="common_card" style="margin:15px">Vous n’avez pas encore acheté de produit.</div>
                 @endforelse
             </div>
         @elseif ($showProductCards)
-            <div class="product_list active" id="fixed_fund">
-                @forelse ($packages->where('category', 'fixed') as $package)
+            <div class="product_list active" id="products">
+                @forelse ($packages as $package)
                     @include('app.main.partials.product-card', ['package' => $package, 'buttonLabel' => 'Buy'])
                 @empty
-                    <div class="common_card" style="margin:15px">No products are currently available.</div>
+                    <div class="common_card" style="margin:15px">Aucun produit n’est disponible pour le moment.</div>
                 @endforelse
             </div>
         @endif

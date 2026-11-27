@@ -43,17 +43,6 @@ class PurchaseController extends Controller
                     return ['error' => 'Package configuration is invalid.'];
                 }
 
-                $maxPurchases = max(0, (int) $package->max_purchase_limit);
-                $userPurchaseCount = Purchase::where('user_id', $user->id)
-                    ->where('package_id', $package->id)
-                    ->count();
-
-                if ($userPurchaseCount >= $maxPurchases) {
-                    return ['error' => "You have reached the maximum purchase limit of {$maxPurchases} for this package."];
-                }
-                if (!$this->checkIfCanBuyPackage($user, $package)) {
-                    return ['error' => 'You must purchase the required packages first.'];
-                }
                 if ($price > (float) $user->balance) {
                     return ['error' => 'You currently have low balance.'];
                 }
@@ -79,6 +68,9 @@ class PurchaseController extends Controller
                 $purchase->amount = $price;
                 $purchase->daily_income = $dailyIncome;
                 $purchase->hourly = $dailyIncome / 24;
+                $purchase->total_income_snapshot = round($totalCommission, 2);
+                $purchase->paid_cycles = 0;
+                $purchase->total_cycles_snapshot = $validityDays;
                 $purchase->date = now()->addHours(24);
                 $purchase->validity = Carbon::now()->addDays($validityDays);
                 $purchase->status = 'active';
@@ -98,43 +90,6 @@ class PurchaseController extends Controller
         }
 
         return back()->with('success', 'Investment successful.');
-    }
-
-    // Helper function to check if the user can buy the package based on previous purchases
-    protected function checkIfCanBuyPackage($user, $package)
-    {
-        // Get all purchases by the user
-        $purchasedPackages = Purchase::where('user_id', $user->id)->pluck('package_id')->toArray();
-
-        switch ($package->category) {
-            case 'welfare':
-                // Check if the user has bought the Fixed Package
-                $fixedPackage = Package::where('category', 'fixed')->first();
-                if (!$fixedPackage || !in_array($fixedPackage->id, $purchasedPackages)) {
-                    return false; // User must buy the Fixed Package first
-                }
-                break;
-
-            case 'activity':
-                // Check if the user has bought both Fixed and Welfare Packages
-                $fixedPackage = Package::where('category', 'fixed')->first();
-                $welfarePackage = Package::where('category', 'welfare')->first();
-                if (
-                    !$fixedPackage
-                    || !$welfarePackage
-                    || !in_array($fixedPackage->id, $purchasedPackages)
-                    || !in_array($welfarePackage->id, $purchasedPackages)
-                ) {
-                    return false; // User must buy both Fixed and Welfare Packages first
-                }
-                break;
-
-            case 'fixed':
-                // No additional check for fixed package, since it's the first package
-                break;
-        }
-
-        return true;
     }
 
     // Helper function to distribute commissions to the referral tree
@@ -174,7 +129,6 @@ class PurchaseController extends Controller
                 $ledger->debit = 0;
                 $ledger->status = 'approved';
                 $ledger->step = $level['step'];
-                $ledger->date = now();
                 $ledger->save();
             }
 

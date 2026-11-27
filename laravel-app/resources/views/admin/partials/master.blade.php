@@ -381,21 +381,23 @@
                 <li class="nav-item {{ $route === 'admin.console.products.index' ? 'active' : '' }}">
                     <a href="{{ route('admin.console.products.index') }}"><i class="bx bx-package"></i><span class="menu-title">Produits</span></a>
                 </li>
-                <li class="nav-item {{ in_array($route, ['admin.payment.pending', 'admin.payment.approved', 'admin.payment.rejected'], true) ? 'sidebar-group-active open active' : '' }}">
+                <li class="nav-item {{ in_array($route, ['admin.payment.pending', 'admin.payment.approved', 'admin.payment.rejected', 'admin.payment.all'], true) ? 'sidebar-group-active open active' : '' }}">
                     <a href="#"><i class="bx bx-credit-card"></i><span class="menu-title">Dépôts</span></a>
                     <ul class="menu-content">
                         <li class="{{ $route === 'admin.payment.pending' ? 'active' : '' }}"><a href="{{ route('admin.payment.pending') }}"><span class="menu-item">En attente</span></a></li>
                         <li class="{{ $route === 'admin.payment.approved' ? 'active' : '' }}"><a href="{{ route('admin.payment.approved') }}"><span class="menu-item">Approuvés</span></a></li>
                         <li class="{{ $route === 'admin.payment.rejected' ? 'active' : '' }}"><a href="{{ route('admin.payment.rejected') }}"><span class="menu-item">Refusés</span></a></li>
+                        <li class="{{ $route === 'admin.payment.all' ? 'active' : '' }}"><a href="{{ route('admin.payment.all') }}"><span class="menu-item">Tous</span></a></li>
                     </ul>
                 </li>
-                <li class="nav-item {{ in_array($route, ['admin.withdraw.pending', 'admin.withdraw.rejected', 'admin.withdraw.approved', 'admin.withdraw.process'], true) ? 'sidebar-group-active open active' : '' }}">
+                <li class="nav-item {{ in_array($route, ['admin.withdraw.pending', 'admin.withdraw.rejected', 'admin.withdraw.approved', 'admin.withdraw.process', 'admin.withdraw.all'], true) ? 'sidebar-group-active open active' : '' }}">
                     <a href="#"><i class="bx bx-wallet"></i><span class="menu-title">Retraits</span></a>
                     <ul class="menu-content">
                         <li class="{{ $route === 'admin.withdraw.pending' ? 'active' : '' }}"><a href="{{ route('admin.withdraw.pending') }}"><span class="menu-item">En attente</span></a></li>
                         <li class="{{ $route === 'admin.withdraw.process' ? 'active' : '' }}"><a href="{{ route('admin.withdraw.process') }}"><span class="menu-item">En traitement</span></a></li>
                         <li class="{{ $route === 'admin.withdraw.approved' ? 'active' : '' }}"><a href="{{ route('admin.withdraw.approved') }}"><span class="menu-item">Approuvés</span></a></li>
                         <li class="{{ $route === 'admin.withdraw.rejected' ? 'active' : '' }}"><a href="{{ route('admin.withdraw.rejected') }}"><span class="menu-item">Refusés</span></a></li>
+                        <li class="{{ $route === 'admin.withdraw.all' ? 'active' : '' }}"><a href="{{ route('admin.withdraw.all') }}"><span class="menu-item">Tous</span></a></li>
                     </ul>
                 </li>
                 <li class="nav-item {{ $route === 'admin.console.team.index' ? 'active' : '' }}">
