@@ -39,12 +39,12 @@
                                             <td>{{price($row->amount)}}</td>
                                             <td>{{$row->status}}</td>
                                             <td>
-                                                <a href="{{route('admin.bonus.status', $row->id)}}"
-                                                   class="btn @if($row->status == 'active') btn-success @else btn-danger @endif"
-                                                   style="padding: 3px 7px;font-size: 20px"
-                                                   data-toggle="tooltip"
-                                                   title='Bonus status change'>
-                                                    <i class="bx @if($row->status == 'active') bx-up-arrow @else bx-down-arrow @endif"></i></a>
+                                                <form method="POST" action="{{route('admin.bonus.status', $row->id)}}" class="d-inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn @if($row->status == 'active') btn-success @else btn-danger @endif" style="padding: 3px 7px;font-size: 20px" title="Bonus status change">
+                                                        <i class="bx @if($row->status == 'active') bx-up-arrow @else bx-down-arrow @endif"></i>
+                                                    </button>
+                                                </form>
 
                                                 <a href="{{route('admin.bonus.create', $row->id)}}"
                                                    class="btn btn-warning" style="padding: 3px 7px;font-size: 20px" data-toggle="tooltip" title='Edit'>

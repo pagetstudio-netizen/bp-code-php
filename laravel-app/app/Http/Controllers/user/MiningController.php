@@ -7,6 +7,7 @@ use App\Models\Rebate;
 use App\Models\User;
 use App\Models\Purchase;
 use App\Models\UserLedger;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 
 class MiningController extends Controller
@@ -28,30 +29,41 @@ class MiningController extends Controller
 
     public function received_amount()
     {
-        $user = Auth::user();
-        $rebate = Rebate::first();
+        $amount = DB::transaction(function () {
+            $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
+            $amount = round((float) $user->receive_able_amount, 2);
 
-        if ($user->receive_able_amount > 0){
-            $uu = User::where('id', $user->id)->first();
-            $uu->balance = $user->balance + $user->receive_able_amount;
+            if ($amount <= 0) {
+                return 0;
+            }
+
+            $user->balance = round((float) $user->balance + $amount, 2);
+            $user->receive_able_amount = 0;
+            $user->save();
 
             $ledger = new UserLedger();
             $ledger->user_id = $user->id;
             $ledger->reason = 'daily_income';
             $ledger->perticulation = 'Commission Received.';
-            $ledger->amount = $user->receive_able_amount;
-            $ledger->credit = $user->receive_able_amount;
+            $ledger->amount = $amount;
+            $ledger->credit = $amount;
+            $ledger->debit = 0;
             $ledger->status = 'approved';
-            $ledger->date = date("Y-m-d H:i:s");
+            $ledger->date = now();
             $ledger->save();
 
-            $uu->receive_able_amount = 0;
-            $uu->save();
+            return $amount;
+        }, 3);
 
-            return response()->json(['status'=>true, 'success'=>'My Commission Received.', 'received_balance'=> price($uu->receive_able_amount)]);
-        }else{
-            return response()->json(['status'=>false, 'error'=>'Income not added yet.']);
+        if ($amount <= 0) {
+            return response()->json(['status' => false, 'error' => 'Income not added yet.']);
         }
+
+        return response()->json([
+            'status' => true,
+            'success' => 'My Commission Received.',
+            'received_balance' => price($amount),
+        ]);
     }
 
 

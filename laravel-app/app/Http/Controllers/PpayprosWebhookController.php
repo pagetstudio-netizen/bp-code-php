@@ -47,9 +47,17 @@ class PpayprosWebhookController extends Controller
             $lockedDeposit = Deposit::query()->lockForUpdate()->findOrFail($deposit->id);
             $state = (int) ($payload['state'] ?? -1);
 
-            if ($state === 2 && $lockedDeposit->status === 'pending') {
+            if ($state === 2 && $lockedDeposit->status !== 'approved') {
                 $user = $lockedDeposit->user()->lockForUpdate()->firstOrFail();
                 $credit = (float) $lockedDeposit->final_amount;
+                $depositAmount = (float) $lockedDeposit->amount;
+                if (!is_finite($credit) || !is_finite($depositAmount) || $credit <= 0 || $credit > $depositAmount) {
+                    Log::warning('PPayPros reported a paid order with an invalid stored amount.', [
+                        'deposit_id' => $lockedDeposit->id,
+                    ]);
+                    return;
+                }
+
                 $user->balance = (float) $user->balance + $credit;
                 $user->save();
 
@@ -57,9 +65,11 @@ class PpayprosWebhookController extends Controller
                 $ledger->user_id = $user->id;
                 $ledger->reason = 'payment_approved';
                 $ledger->perticulation = 'PPayPros deposit approved';
-                $ledger->amount = $lockedDeposit->amount;
-                $ledger->debit = $credit;
+                $ledger->amount = $credit;
+                $ledger->debit = 0;
+                $ledger->credit = $credit;
                 $ledger->status = 'approved';
+                $ledger->date = now();
                 $ledger->save();
 
                 $lockedDeposit->status = 'approved';
@@ -73,12 +83,6 @@ class PpayprosWebhookController extends Controller
             } elseif (!in_array($lockedDeposit->status, ['approved', 'rejected'], true)) {
                 $lockedDeposit->provider_status = 'processing';
                 $lockedDeposit->save();
-            } elseif ($state === 2 && $lockedDeposit->status === 'rejected') {
-                $lockedDeposit->provider_status = 'paid_after_rejection';
-                $lockedDeposit->save();
-                Log::warning('PPayPros reported a successful payment after the deposit was rejected.', [
-                    'deposit_id' => $lockedDeposit->id,
-                ]);
             }
         });
 

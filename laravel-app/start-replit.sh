@@ -11,8 +11,9 @@ mkdir -p \
   "$APP_ROOT/storage/framework/views"
 
 cd "$APP_ROOT"
-export APP_ENV="${APP_ENV:-local}"
-export APP_DEBUG="${APP_DEBUG:-true}"
+export APP_ENV="${APP_ENV:-production}"
+export APP_DEBUG=false
+export SESSION_SECURE_COOKIE=true
 export DB_CONNECTION="${DB_CONNECTION:-pgsql}"
 
-exec php -S "0.0.0.0:${PORT:-8000}" -t public public/replit-router.php
+exec php -d register_argc_argv=0 -S "0.0.0.0:${PORT:-8000}" -t public public/replit-router.php

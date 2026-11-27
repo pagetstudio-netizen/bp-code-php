@@ -1,9 +1,10 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 
 test('profile page is displayed', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['password' => Hash::make('StrongPassword123')]);
 
     $response = $this
         ->actingAs($user)
@@ -51,12 +52,12 @@ test('email verification status is unchanged when the email address is unchanged
 });
 
 test('user can delete their account', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['password' => Hash::make('StrongPassword123')]);
 
     $response = $this
         ->actingAs($user)
         ->delete('/profile', [
-            'password' => 'password',
+            'password' => 'StrongPassword123',
         ]);
 
     $response

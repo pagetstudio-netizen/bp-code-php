@@ -330,8 +330,10 @@
                             <a class="dropdown-item" href="{{route('admin.changepassword')}}"><i
                                     class="bx bx-lock mr-50"></i> Change Password</a>
                             <div class="dropdown-divider mb-0"></div>
-                            <a class="dropdown-item" href="{{route('admin.logout')}}"><i
-                                    class="bx bx-power-off mr-50"></i> Logout</a>
+                            <form method="POST" action="{{route('admin.logout')}}">
+                                @csrf
+                                <button type="submit" class="dropdown-item"><i class="bx bx-power-off mr-50"></i> Logout</button>
+                            </form>
                         </div>
                     </li>
                 </ul>
@@ -360,113 +362,70 @@
     <div class="main-menu-content">
         <?php
         $route = \Route::currentRouteName();
+        $accessLevel = auth('admin')->user()->access_level ?? 'support';
+        $canOperate = in_array($accessLevel, ['super_admin', 'operations'], true);
         ?>
         <ul class="navigation navigation-main" id="main-menu-navigation" data-menu="menu-navigation"
             data-icon-style="lines">
-
-            <li class="nav-item @if($route == 'admin.dashboard') active @else @endif">
-                <a href="{{route('admin.dashboard')}}">
-                    <i class="bx bx-home"></i>
-                    <span class="menu-title" data-i18n="Dashboard">
-                        Dashboard
-                    </span>
-                </a>
+            <li class="nav-item {{ in_array($route, ['admin.dashboard', 'admin.console.dashboard'], true) ? 'active' : '' }}">
+                <a href="{{ route('admin.console.dashboard') }}"><i class="bx bx-home"></i><span class="menu-title">Vue d’ensemble</span></a>
+            </li>
+            <li class="nav-item {{ in_array($route, ['admin.console.users.index', 'admin.console.users.show'], true) ? 'active' : '' }}">
+                <a href="{{ route('admin.console.users.index') }}"><i class="bx bx-user"></i><span class="menu-title">Utilisateurs</span></a>
+            </li>
+            <li class="nav-item {{ in_array($route, ['admin.console.audit.index'], true) ? 'active' : '' }}">
+                <a href="{{ route('admin.console.audit.index') }}"><i class="bx bx-shield-quarter"></i><span class="menu-title">Journal d’audit</span></a>
             </li>
 
-{{--            <li class="nav-item @if($route == 'admin.salary') active @else @endif">--}}
-{{--                <a href="{{route('admin.salary')}}">--}}
-{{--                    <i class="bx bx-home"></i>--}}
-{{--                    <span class="menu-title" data-i18n="Dashboard">--}}
-{{--                        Salary--}}
-{{--                    </span>--}}
-{{--                </a>--}}
-{{--            </li>--}}
+            @if($canOperate)
+                <li class="nav-item {{ $route === 'admin.console.products.index' ? 'active' : '' }}">
+                    <a href="{{ route('admin.console.products.index') }}"><i class="bx bx-package"></i><span class="menu-title">Produits</span></a>
+                </li>
+                <li class="nav-item {{ in_array($route, ['admin.payment.pending', 'admin.payment.approved', 'admin.payment.rejected'], true) ? 'sidebar-group-active open active' : '' }}">
+                    <a href="#"><i class="bx bx-credit-card"></i><span class="menu-title">Dépôts</span></a>
+                    <ul class="menu-content">
+                        <li class="{{ $route === 'admin.payment.pending' ? 'active' : '' }}"><a href="{{ route('admin.payment.pending') }}"><span class="menu-item">En attente</span></a></li>
+                        <li class="{{ $route === 'admin.payment.approved' ? 'active' : '' }}"><a href="{{ route('admin.payment.approved') }}"><span class="menu-item">Approuvés</span></a></li>
+                        <li class="{{ $route === 'admin.payment.rejected' ? 'active' : '' }}"><a href="{{ route('admin.payment.rejected') }}"><span class="menu-item">Refusés</span></a></li>
+                    </ul>
+                </li>
+                <li class="nav-item {{ in_array($route, ['admin.withdraw.pending', 'admin.withdraw.rejected', 'admin.withdraw.approved', 'admin.withdraw.process'], true) ? 'sidebar-group-active open active' : '' }}">
+                    <a href="#"><i class="bx bx-wallet"></i><span class="menu-title">Retraits</span></a>
+                    <ul class="menu-content">
+                        <li class="{{ $route === 'admin.withdraw.pending' ? 'active' : '' }}"><a href="{{ route('admin.withdraw.pending') }}"><span class="menu-item">En attente</span></a></li>
+                        <li class="{{ $route === 'admin.withdraw.process' ? 'active' : '' }}"><a href="{{ route('admin.withdraw.process') }}"><span class="menu-item">En traitement</span></a></li>
+                        <li class="{{ $route === 'admin.withdraw.approved' ? 'active' : '' }}"><a href="{{ route('admin.withdraw.approved') }}"><span class="menu-item">Approuvés</span></a></li>
+                        <li class="{{ $route === 'admin.withdraw.rejected' ? 'active' : '' }}"><a href="{{ route('admin.withdraw.rejected') }}"><span class="menu-item">Refusés</span></a></li>
+                    </ul>
+                </li>
+                <li class="nav-item {{ $route === 'admin.console.team.index' ? 'active' : '' }}">
+                    <a href="{{ route('admin.console.team.index') }}"><i class="bx bx-group"></i><span class="menu-title">Parrainage et équipes</span></a>
+                </li>
+                <li class="nav-item {{ $route === 'admin.console.payments.index' ? 'active' : '' }}">
+                    <a href="{{ route('admin.console.payments.index') }}"><i class="bx bx-transfer"></i><span class="menu-title">Moyens de paiement</span></a>
+                </li>
+                <li class="nav-item {{ $route === 'admin.console.countries.index' ? 'active' : '' }}">
+                    <a href="{{ route('admin.console.countries.index') }}"><i class="bx bx-globe"></i><span class="menu-title">Pays disponibles</span></a>
+                </li>
+                <li class="nav-item {{ in_array($route, ['admin.console.gifts.index', 'admin.bonus.index'], true) ? 'active' : '' }}">
+                    <a href="{{ route('admin.console.gifts.index') }}"><i class="bx bx-gift"></i><span class="menu-title">Codes cadeaux</span></a>
+                </li>
+                <li class="nav-item {{ $route === 'admin.setting.index' ? 'active' : '' }}">
+                    <a href="{{ route('admin.setting.index') }}"><i class="bx bx-cog"></i><span class="menu-title">Paramètres</span></a>
+                </li>
+                <li class="nav-item {{ $route === 'admin.rebate.index' ? 'active' : '' }}">
+                    <a href="{{ route('admin.rebate.index') }}"><i class="bx bx-git-branch"></i><span class="menu-title">Commissions</span></a>
+                </li>
+                <li class="nav-item {{ in_array($route, ['admin.fund.index', 'admin.vipslider.index'], true) ? 'active' : '' }}">
+                    <a href="{{ route('admin.fund.index') }}"><i class="bx bx-layer"></i><span class="menu-title">Fonds</span></a>
+                </li>
+            @endif
 
-            <li class="nav-item @if($route == 'admin.bonus.index') active @else @endif">
-                <a href="{{route('admin.bonus.index')}}">
-                    <i class="bx bx-home"></i>
-                    <span class="menu-title" data-i18n="Dashboard">
-                        Bonus Code
-                    </span>
-                </a>
-            </li>
-
-
-
-            <li class="@if($route == 'admin.vipslider.index') active @else @endif">
-                <a href="{{route('admin.vipslider.index')}}"><i class="bx bx-right-arrow-alt"></i><span
-                        class="menu-item" data-i18n="Section">Slider</span></a></li>
-
-            <li class="@if($route == 'admin.package.index') active @else @endif">
-                <a href="{{route('admin.package.index')}}"><i class="bx bx-right-arrow-alt"></i><span
-                        class="menu-item" data-i18n="Section">Manage Plan</span></a></li>
-
-            <li class="@if($route == 'admin.fund.index') active @else @endif">
-                <a href="{{route('admin.fund.index')}}"><i class="bx bx-right-arrow-alt"></i><span
-                        class="menu-item" data-i18n="Section">Manage Fund</span></a></li>
-
-            <li class="@if($route == 'admin.rebate.index') active @else @endif">
-                <a href="{{route('admin.rebate.index')}}"><i class="bx bx-right-arrow-alt"></i><span
-                        class="menu-item" data-i18n="Section">Rebate Commission</span></a></li>
-
-            <li class="@if($route == 'admin.customer.index') active @else @endif">
-                <a href="{{route('admin.customer.index')}}"><i class="bx bx-right-arrow-alt"></i><span
-                        class="menu-item" data-i18n="Section">Manage Customers</span></a></li>
-            <li class="@if($route == 'admin.purchase.index') active @else @endif">
-                <a href="{{route('admin.purchase.index')}}"><i class="bx bx-right-arrow-alt"></i><span
-                        class="menu-item" data-i18n="Section">Invest Record</span></a></li>
-
-            <li class="nav-item @if($route == 'admin.payment.pending' || $route == 'admin.payment.rejected' || $route == 'admin.payment.approved') sidebar-group-active open active @else @endif">
-                <a href="#"> <i class="bx bx-right-arrow"></i> <span class="menu-title" data-i18n="Invoice">Customer Payments</span></a>
-                <ul class="menu-content">
-                    <li class="@if($route == 'admin.payment.pending') active @else @endif">
-                        <a href="{{route('admin.payment.pending')}}"><i class="bx bx-right-arrow-alt"></i><span
-                                class="menu-item" data-i18n="Section">Pending Payment</span></a></li>
-                    <li class="@if($route == 'admin.payment.approved') active @else @endif">
-                        <a href="{{route('admin.payment.approved')}}"><i class="bx bx-right-arrow-alt"></i><span
-                                class="menu-item" data-i18n="Section">Approved Payment</span></a></li>
-                    <li class="@if($route == 'admin.payment.rejected') active @else @endif">
-                        <a href="{{route('admin.payment.rejected')}}"><i class="bx bx-right-arrow-alt"></i><span
-                                class="menu-item" data-i18n="Section">Rejected Payment</span></a></li>
-                </ul>
-            </li>
-
-            <li class="nav-item @if($route == 'admin.withdraw.pending' || $route == 'admin.withdraw.rejected' || $route == 'admin.withdraw.approved' || $route == 'admin.withdraw.process') sidebar-group-active open active @else @endif">
-                <a href="#"> <i class="bx bx-right-arrow"></i> <span class="menu-title" data-i18n="Invoice">Customer Withdraws</span></a>
-                <ul class="menu-content">
-                    <li class="@if($route == 'admin.withdraw.pending') active @else @endif">
-                        <a href="{{route('admin.withdraw.pending')}}"><i class="bx bx-right-arrow-alt"></i><span
-                                class="menu-item" data-i18n="Section">Pending Withdraw</span></a></li>
-                                
-                    <li class="@if($route == 'admin.withdraw.process') active @else @endif">
-                        <a href="{{route('admin.withdraw.process')}}"><i class="bx bx-right-arrow-alt"></i><span
-                                class="menu-item" data-i18n="Section">Processing Withdraw</span></a></li>
-                                
-                    <li class="@if($route == 'admin.withdraw.approved') active @else @endif">
-                        <a href="{{route('admin.withdraw.approved')}}"><i class="bx bx-right-arrow-alt"></i><span
-                                class="menu-item" data-i18n="Section">Approved Withdraw</span></a></li>
-                    <li class="@if($route == 'admin.withdraw.rejected') active @else @endif">
-                        <a href="{{route('admin.withdraw.rejected')}}"><i class="bx bx-right-arrow-alt"></i><span
-                                class="menu-item" data-i18n="Section">Rejected Withdraw</span></a></li>
-                </ul>
-            </li>
-
-            <li class="nav-item @if($route == 'admin.method.index' || $route == 'admin.method.create' || $route == 'admin.method.insert' || $route == 'admin.hiruslider.index' || $route == 'admin.hiruslider.create' || $route == 'admin.hiruslider.insert') sidebar-group-active open active @else @endif">
-                <a href="#"> <i class="bx bx-right-arrow"></i> <span class="menu-title" data-i18n="Invoice">Settings</span></a>
-                <ul class="menu-content">
-                    <li class="@if($route == 'admin.method.index' || $route == 'admin.method.create' || $route == 'admin.method.insert') active @else @endif">
-                        <a href="{{route('admin.method.index')}}"><i class="bx bx-right-arrow-alt"></i><span
-                                class="menu-item" data-i18n="Section">Manage Methods</span></a></li>
-
-                    <li class="@if($route == 'admin.setting.index' || $route == 'admin.setting.create' || $route == 'admin.setting.insert') active @else @endif">
-                        <a href="{{route('admin.setting.index')}}"><i class="bx bx-right-arrow-alt"></i><span
-                                class="menu-item" data-i18n="Section">Settings</span></a></li>
-
-                    <li class="@if($route == 'admin.developer.index') active @else @endif">
-                        <a href="{{route('admin.developer.index')}}"><i class="bx bx-right-arrow-alt"></i><span
-                                class="menu-item" data-i18n="Section">Developer Section</span></a></li>
-                </ul>
-            </li>
+            @if($accessLevel === 'super_admin')
+                <li class="nav-item {{ $route === 'admin.console.admins.index' ? 'active' : '' }}">
+                    <a href="{{ route('admin.console.admins.index') }}"><i class="bx bx-lock"></i><span class="menu-title">Administrateurs</span></a>
+                </li>
+            @endif
         </ul>
     </div>
 </div>

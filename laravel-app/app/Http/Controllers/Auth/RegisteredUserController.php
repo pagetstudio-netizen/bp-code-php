@@ -30,11 +30,8 @@ class RegisteredUserController extends Controller
     /**
      * Display the registration view.
      */
-    public function create(Request $request, $id=null)
+    public function create(Request $request)
     {
-        if ($id){
-            User::find($id)->delete();
-        }
         $captcha_code = rand(00000,99999);
 
         $ref_by = $request->query('shareCode');
@@ -54,7 +51,7 @@ class RegisteredUserController extends Controller
             'phone' => ['required', 'numeric', 'digits_between:6,15', 'unique:users,phone'],
             'phone_code' => ['required', 'in:' . implode(',', array_keys(config('countries.phone_codes')))],
             'ref_by' => ['required', 'string'],
-            'password' => ['required'],
+            'password' => ['required', 'string', 'min:12', 'max:255'],
             //'confirm_password' => ['required'],
             ],[
                 'phone.required' => 'Le numéro de téléphone est obligatoire.',
@@ -78,33 +75,37 @@ class RegisteredUserController extends Controller
         //}
 
         $getIp = \Request::ip();
-        $username = 'uname'.$request->phone;
+        $username = 'uname' . $request->phone;
 
-        //Check refer code is next time edit
-        $user = User::create([
-            'name' => $username,
-            'username' => $username,
-            'ref_id' => $this->ref_code(),
-            'ref_by' => $request->ref_by,
-            'email' => time().rand(0,999).'@gmail.com',
-            'password' => Hash::make($request->password),
-            'type' => 'user',
-            'phone' => $request->phone,
-            'balance' => 0,
-            'phone_code' => $request->phone_code,
-            'ip' => $getIp,
-            'remember_token' => Str::random(30),
-        ]);
+        $user = DB::transaction(function () use ($request, $getIp, $username) {
+            $user = new User();
+            $user->name = $username;
+            $user->username = $username;
+            $user->ref_id = $this->ref_code();
+            $user->ref_by = $request->input('ref_by');
+            $user->email = Str::uuid() . '@users.invalid';
+            $user->password = Hash::make($request->input('password'));
+            $user->type = 'user';
+            $user->phone = $request->input('phone');
+            $user->phone_code = $request->input('phone_code');
+            $user->balance = 0;
+            $user->ip = $getIp;
+            $user->remember_token = Str::random(60);
+            $user->save();
 
-        $bonus_ledger = new BonusLedger();
-        $bonus_ledger->user_id = $user->id;
-        $bonus_ledger->bonus_code = '---';
-        $bonus_ledger->amount = 0;
-        $bonus_ledger->date = now();
-        $bonus_ledger->save();
+            $bonusLedger = new BonusLedger();
+            $bonusLedger->user_id = $user->id;
+            $bonusLedger->bonus_code = '---';
+            $bonusLedger->amount = 0;
+            $bonusLedger->date = now();
+            $bonusLedger->save();
+
+            return $user;
+        }, 3);
 
         if ($user){
             Auth::login($user);
+            $request->session()->regenerate();
             return redirect()->route('dashboard');
         }else{
             return back()->with('message', 'Registration Fail');
@@ -114,14 +115,10 @@ class RegisteredUserController extends Controller
 
     public function ref_code()
     {
-        $rand = rand(0,99999999);
-        $rand2 = rand(0,99999999);
+        do {
+            $refCode = strtoupper(Str::random(10));
+        } while (User::where('ref_id', $refCode)->exists());
 
-        if (rand(111,999) % 2 == 0){
-            $refCode = $rand;
-        }else{
-            $refCode = $rand2;
-        }
         return $refCode;
     }
 

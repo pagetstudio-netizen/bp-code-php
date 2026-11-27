@@ -63,17 +63,18 @@
                                             <td>{{$row->status}}</td>
                                             <td>
                                                 @if($row->ban_unban == 'unban')
-                                                    <a href="{{route('admin.user.ban', $row->id)}}"
-                                                       class="btn btn-danger"
-                                                       style="padding: 3px 7px;font-size: 20px" title='Account Ban'>
-                                                        <i class="bx bx-user-minus"></i></a>
+                                                    <form action="{{route('admin.user.ban', $row->id)}}" method="POST" style="display:inline">@csrf
+                                                        <button type="submit" class="btn btn-danger" style="padding: 3px 7px;font-size: 20px" title="Account Ban">
+                                                            <i class="bx bx-user-minus"></i>
+                                                        </button>
+                                                    </form>
                                                         <span style="color: green">UnBan <i class="bx bx-check"></i> </span>
                                                 @else
-                                                    <a href="{{route('admin.user.unban', $row->id)}}"
-                                                       class="btn btn-success"
-                                                       style="padding: 3px 7px;font-size: 20px"
-                                                       title='Account UnBan'>
-                                                        <i class="bx bx-user-plus"></i></a>
+                                                    <form action="{{route('admin.user.unban', $row->id)}}" method="POST" style="display:inline">@csrf
+                                                        <button type="submit" class="btn btn-success" style="padding: 3px 7px;font-size: 20px" title="Account UnBan">
+                                                            <i class="bx bx-user-plus"></i>
+                                                        </button>
+                                                    </form>
                                                         <span style="color: red">Ban <i class="bx bx-closet"></i> </span>
                                                 @endif
                                             </td>
@@ -85,12 +86,11 @@
                                                    data-toggle="modal" title='Bonus Gift'>
                                                     <i class="bx bx-gift"></i></a>
 
-                                                <a href="{{route('admin.customer.login', $row->id)}}"
-                                                   target="_blank"
-                                                   class="btn btn-info"
-                                                   style="padding: 3px 7px;font-size: 20px"
-                                                   data-toggle="tooltip" title='Login Into User Account'>
-                                                    <i class="bx bx-user"></i></a>
+                                                <form action="{{route('admin.customer.login', $row->id)}}" method="POST" target="_blank" style="display:inline">@csrf
+                                                    <button type="submit" class="btn btn-info" style="padding: 3px 7px;font-size: 20px" title="Login Into User Account">
+                                                        <i class="bx bx-user"></i>
+                                                    </button>
+                                                </form>
 
                                                 <a href="javascript:void(0)"
                                                    class="btn btn-primary"
@@ -99,12 +99,11 @@
                                                    data-toggle="modal" title='Change Password'>
                                                     <i class="bx bx-lock"></i></a>
 
-                                                <a href="{{route('admin.customer.status', $row->id)}}"
-                                                   class="btn @if($row->status == 'active') btn-success @else btn-danger @endif"
-                                                   style="padding: 3px 7px;font-size: 20px"
-                                                   data-toggle="tooltip"
-                                                   title='@if($row->status == 'active') User status inactive after click @else User status active after click @endif'>
-                                                    <i class="bx @if($row->status == 'active') bx-up-arrow @else bx-down-arrow @endif"></i></a>
+                                                <form action="{{route('admin.customer.status', $row->id)}}" method="POST" style="display:inline">@csrf
+                                                    <button type="submit" class="btn @if($row->status == 'active') btn-success @else btn-danger @endif" style="padding: 3px 7px;font-size: 20px" title="Change user status">
+                                                        <i class="bx @if($row->status == 'active') bx-up-arrow @else bx-down-arrow @endif"></i>
+                                                    </button>
+                                                </form>
                                             </td>
                                         </tr>
 
@@ -123,13 +122,13 @@
                                                         <div class="modal-body">
                                                             <div class="form-group">
                                                                 <label for="password">Password </label>
-                                                                <input name="password" id="password" class="form-control is-valid" placeholder="Set User Password Again">
+                                                                <input type="password" name="password" id="password{{$row->id}}" minlength="12" required autocomplete="new-password" class="form-control" placeholder="Set a password with at least 12 characters">
                                                             </div>
                                                         </div>
 
                                                         <!-- Modal footer -->
                                                         <div class="modal-footer">
-                                                            <input type="submit" value="Submit" onclick="resetPassword('{{$row->id}}')" class="btn btn-primary">
+                                                            <button type="button" onclick="resetPassword('{{$row->id}}')" class="btn btn-primary">Submit</button>
                                                             <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
                                                         </div>
 
@@ -210,7 +209,7 @@
     <script>
         function resetPassword(id)
         {
-            var password = document.querySelector('input[name="password"]').value;
+            var password = document.querySelector('#myModal'+id+' input[name="password"]').value;
             var data = {
                 id: id,
                 password: password

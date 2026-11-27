@@ -235,7 +235,7 @@
 
         $.ajax({
             url: "{{route('user.received.amount')}}",
-            type: 'get',
+            type: 'post',
             dataType: 'json',
             success: function(res) {
                 loadingOff()

@@ -63,17 +63,23 @@
       </div> 
       <div class="common_card position"> 
         <div class="common_card_content" style="background: #FFFFFF;"> 
+          @if($withdrawalsBlocked ?? false)
+            <div role="alert" style="margin:15px;padding:14px;border-radius:8px;background:#fff2e5;color:#7a3d00">
+              Les retraits de ce compte sont temporairement suspendus.
+              @if(!empty($withdrawalBlockReason))<br><small>Motif : {{ $withdrawalBlockReason }}</small>@endif
+            </div>
+          @endif
           <form class="layui-form" lay-filter="withdrawForm" method="post" action="{{route('user.withdraw.request')}}"> 
             @csrf
             <div class="demo-login-container"> 
               <div class="layui-form-item"> 
                 <div class="layui-input-wrap"> 
-                  <input style="background: none" type="number" name="amount" id="withdrawal_amount" min="{{ number_format(usd_to_fcfa((float) setting('minimum_withdraw')), 0, '.', '') }}" max="{{ number_format(usd_to_fcfa((float) setting('maximum_withdraw')), 0, '.', '') }}" value="" lay-verify="required" placeholder="Saisissez le montant en FCFA" autocomplete="off" class="layui-input">
+                  <input style="background: none" type="number" name="amount" id="withdrawal_amount" min="{{ number_format(usd_to_fcfa((float) setting('minimum_withdraw')), 0, '.', '') }}" max="{{ number_format(usd_to_fcfa((float) setting('maximum_withdraw')), 0, '.', '') }}" value="" lay-verify="required" placeholder="Saisissez le montant en FCFA" autocomplete="off" class="layui-input" @disabled($withdrawalsBlocked ?? false)>
                 </div> 
               </div> 
               <div class="layui-form-item"> 
                 <div class="layui-input-wrap"> 
-                  <input style="background: none" type="password" name="trade_password" value="" lay-verify="required" placeholder="trade password" lay-reqtext="trade password" autocomplete="off" class="layui-input" lay-affix="eye"> 
+                  <input style="background: none" type="password" name="trade_password" value="" lay-verify="required" placeholder="Mot de passe de transaction" lay-reqtext="Mot de passe de transaction" autocomplete="current-password" class="layui-input" lay-affix="eye" @disabled($withdrawalsBlocked ?? false)>
                   <div class="layui-input-affix layui-input-suffix">
                     <i class="layui-icon layui-icon-eye-invisible"></i>
                   </div> 
@@ -98,7 +104,7 @@
                 </div>
               </div>-->
               <div class="layui-form-item" style="margin-top: 30px"> 
-                <button class="layui-btn layui-btn-lg layui-btn-fluid layui-btn-radius" id="withdraw" style="background: linear-gradient( 102deg, #27C85D 0%, #16baaa 100%);border: none;color: #FFFFFF!important;" lay-submit="" lay-filter="withdraw">Apply Withdrawal</button> 
+                <button class="layui-btn layui-btn-lg layui-btn-fluid layui-btn-radius" id="withdraw" style="background: linear-gradient( 102deg, #27C85D 0%, #16baaa 100%);border: none;color: #FFFFFF!important;" lay-submit="" lay-filter="withdraw" @disabled($withdrawalsBlocked ?? false)>Apply Withdrawal</button>
               </div> 
               <div class="layui-form-item" style="margin-top: 30px"> 
                 <a href="/withdrawRecord" class="layui-btn layui-btn-primary layui-btn-lg layui-btn-fluid layui-btn-radius" id="withdraw" style="">Withdrawal Record</a> 

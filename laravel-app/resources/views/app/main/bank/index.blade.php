@@ -69,7 +69,7 @@
                                 <div class="layui-input-prefix"> 
                                     <i class="layui-icon layui-icon-password"></i> 
                                 </div> 
-                                  <input type="password" name="trade_password" lay-verify="required" placeholder="Mot de passe de transaction" autocomplete="off" class="layui-input">
+                                  <input type="password" name="trade_password" lay-verify="required" placeholder="Mot de passe de transaction" autocomplete="current-password" class="layui-input">
                             </div> 
                         </div> 
                         <div class="layui-form-item" style="border: none"> 

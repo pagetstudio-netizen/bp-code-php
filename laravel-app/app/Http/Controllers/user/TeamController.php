@@ -61,6 +61,23 @@ class TeamController extends Controller
         return view('app.main.team.index', compact('team_size', 'teamTotalCommission', 'levels'));
     }
 
+    public function share()
+    {
+        $user = Auth::user();
+        $firstLevelUsers = User::where('ref_by', $user->ref_id)->get(['id', 'ref_id']);
+        $secondLevelUsers = User::whereIn('ref_by', $firstLevelUsers->pluck('ref_id'))->get(['id', 'ref_id']);
+        $thirdLevelCount = User::whereIn('ref_by', $secondLevelUsers->pluck('ref_id'))->count();
+        $teamSize = $firstLevelUsers->count() + $secondLevelUsers->count() + $thirdLevelCount;
+
+        $totalCommission = UserLedger::where('user_id', $user->id)
+            ->where('reason', 'commission')
+            ->whereIn('step', ['first', 'second', 'third'])
+            ->sum('amount');
+        $invitationLink = url('/register') . '?shareCode=' . urlencode((string) $user->ref_id);
+
+        return view('app.main.team.share', compact('teamSize', 'totalCommission', 'invitationLink'));
+    }
+
     public function income()
     {
         return  view('app.main.income');

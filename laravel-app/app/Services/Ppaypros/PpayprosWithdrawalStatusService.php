@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\UserLedger;
 use App\Models\Withdrawal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class PpayprosWithdrawalStatusService
@@ -37,12 +38,13 @@ class PpayprosWithdrawalStatusService
             $state = (int) ($data['state'] ?? -1);
 
             if ($state === 2) {
-                if ($withdrawal->status !== 'rejected') {
-                    $withdrawal->status = 'approved';
-                    $withdrawal->provider_status = 'paid';
-                } else {
-                    $withdrawal->provider_status = 'paid_after_rejection';
+                if ($withdrawal->status === 'rejected' && in_array($withdrawal->provider_status, ['failed', 'closed'], true)) {
+                    $this->recoverRefundAfterLatePayment($withdrawal);
                 }
+                $withdrawal->status = 'approved';
+                $withdrawal->provider_status = $withdrawal->provider_status === 'paid_after_rejection'
+                    ? 'paid_after_rejection'
+                    : 'paid';
             } elseif (in_array($state, [3, 4], true)) {
                 if (!in_array($withdrawal->status, ['approved', 'rejected'], true)) {
                     $this->refundIncome($withdrawal);
@@ -76,6 +78,52 @@ class PpayprosWithdrawalStatusService
         $ledger->amount = $refundAmount;
         $ledger->credit = $refundAmount;
         $ledger->status = 'approved';
+        $ledger->date = now();
         $ledger->save();
+    }
+
+    private function recoverRefundAfterLatePayment(Withdrawal $withdrawal): void
+    {
+        $user = User::query()->lockForUpdate()->findOrFail($withdrawal->user_id);
+        $refundAmount = round((float) $withdrawal->amount, 2);
+
+        if (!is_finite($refundAmount) || $refundAmount <= 0) {
+            Log::critical('PPayPros paid a rejected withdrawal with an invalid refund amount.', [
+                'withdrawal_id' => $withdrawal->id,
+            ]);
+            $user->withdrawals_blocked = true;
+            $user->withdrawal_block_reason = 'Une opération de retrait doit être vérifiée par le support.';
+            $user->save();
+            $withdrawal->provider_status = 'paid_after_rejection';
+
+            return;
+        }
+
+        if ((float) $user->income >= $refundAmount) {
+            $user->income = round((float) $user->income - $refundAmount, 2);
+            $user->save();
+
+            $ledger = new UserLedger();
+            $ledger->user_id = $user->id;
+            $ledger->reason = 'withdraw_late_payment_recovery';
+            $ledger->perticulation = 'Recovery of a refund after provider confirmed payment';
+            $ledger->amount = $refundAmount;
+            $ledger->debit = $refundAmount;
+            $ledger->credit = 0;
+            $ledger->status = 'approved';
+            $ledger->date = now();
+            $ledger->save();
+        } else {
+            $user->withdrawals_blocked = true;
+            $user->withdrawal_block_reason = 'Une opération de retrait doit être vérifiée par le support.';
+            $user->save();
+
+            Log::critical('PPayPros paid a withdrawal after refund, but the user balance cannot cover recovery.', [
+                'withdrawal_id' => $withdrawal->id,
+                'user_id' => $user->id,
+            ]);
+        }
+
+        $withdrawal->provider_status = 'paid_after_rejection';
     }
 }

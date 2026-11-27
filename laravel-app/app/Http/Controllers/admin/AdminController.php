@@ -12,6 +12,7 @@ use App\Models\UserLedger;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
@@ -30,86 +31,118 @@ class AdminController extends Controller
     }
 
 
-    public function commission()
+    public function commission(Request $request)
     {
-        $purchases = Purchase::where('status', 'active')->get();
-        foreach ($purchases as $purchase){
-            $user = User::where('id', $purchase->user_id)->first();
-            if ($user){
-                $package = Package::where('id', $purchase->package_id)->first();
-                if ($package){
+        $request->validate(['reason' => ['required', 'string', 'min:8', 'max:1000']]);
+        $processed = 0;
+        $duePurchaseIds = Purchase::where('status', 'active')
+            ->where('date', '<=', now())
+            ->orderBy('id')
+            ->pluck('id');
 
-                    if (now()->greaterThanOrEqualTo($purchase->date)){
-                        $amount = $user->receive_able_amount + $purchase->daily_income;
-                        $user->receive_able_amount = $amount;
-                        $user->save();
-
-                        $purchase->date = now()->addHours(24);
-                        $purchase->save();
-
-                        $ledger = new UserLedger();
-                        $ledger->user_id = $user->id;
-                        $ledger->reason = 'balance_added';
-                        $ledger->perticulation = $package->name. ' commission Add. received now';
-                        $ledger->amount = $purchase->daily_income;
-                        $ledger->credit = $purchase->daily_income;
-                        $ledger->status = 'approved';
-                        $ledger->date = date("Y-m-d H:i:s");
-                        $ledger->save();
-
-                        $checkExpire = new Carbon($purchase->validity);
-                        if ($checkExpire->isPast()){
-                            $ppp = Purchase::where('id', $purchase->id)->first();
-                            $ppp->status = 'inactive';
-                            $ppp->save();
-                        }
-                    }
+        foreach ($duePurchaseIds as $purchaseId) {
+            $processed += DB::transaction(function () use ($purchaseId) {
+                $purchase = Purchase::query()->lockForUpdate()->find($purchaseId);
+                if (!$purchase || $purchase->status !== 'active' || Carbon::parse($purchase->date)->isFuture()) {
+                    return 0;
                 }
-            }
+
+                $user = User::query()->lockForUpdate()->find($purchase->user_id);
+                $package = Package::find($purchase->package_id);
+                $amount = round((float) $purchase->daily_income, 2);
+                if (!$user || !$package || !is_finite($amount) || $amount <= 0) {
+                    return 0;
+                }
+
+                $user->receive_able_amount = round((float) $user->receive_able_amount + $amount, 2);
+                $user->save();
+
+                $purchase->date = now()->addHours(24);
+                if (Carbon::parse($purchase->validity)->lessThanOrEqualTo(now())) {
+                    $purchase->status = 'inactive';
+                }
+                $purchase->save();
+
+                $ledger = new UserLedger();
+                $ledger->user_id = $user->id;
+                $ledger->reason = 'daily_income';
+                $ledger->perticulation = $package->name . ' daily commission';
+                $ledger->amount = $amount;
+                $ledger->credit = $amount;
+                $ledger->debit = 0;
+                $ledger->status = 'approved';
+                $ledger->date = now();
+                $ledger->save();
+
+                return 1;
+            }, 3);
         }
 
+        $dueFundIds = FundInvest::where('status', 'active')
+            ->where('validity_expired', '<=', now())
+            ->orderBy('id')
+            ->pluck('id');
 
-
-
-        $userFunds = FundInvest::where('status', 'active')->get();
-        foreach ($userFunds as $fund) {
-            $xTime = Carbon::parse($fund->validity_expired);
-            if ($xTime->isPast()) {
-                if ($fund->status == 'active') {
-                    //Update FunInvest Record
-                    $fIn = FundInvest::where('id', $fund->id)->first();
-                    $fIn->status = 'inactive';
-
-                    //Insert Balance into user balance
-                    if ($fIn->save()){
-                        $user = User::where('id', $fund->user_id)->first();
-                        $user->balance = $user->balance + $fund->return_amount;
-                        $user->save();
-
-                        $ledger = new UserLedger();
-                        $ledger->user_id = $user->id;
-                        $ledger->reason = 'fund';
-                        $ledger->perticulation = 'Congratulations You have received your fund with commission. ';
-                        $ledger->amount = $fund->return_amount;
-                        $ledger->debit = $fund->return_amount;
-                        $ledger->status = 'approved';
-                        $ledger->date = date('d-m-Y H:i');
-                        $ledger->save();
-                    }
+        foreach ($dueFundIds as $fundId) {
+            $processed += DB::transaction(function () use ($fundId) {
+                $fund = FundInvest::query()->lockForUpdate()->find($fundId);
+                if (!$fund || $fund->status !== 'active' || Carbon::parse($fund->validity_expired)->isFuture()) {
+                    return 0;
                 }
-            }
+
+                $user = User::query()->lockForUpdate()->find($fund->user_id);
+                $amount = round((float) $fund->return_amount, 2);
+                if (!$user || !is_finite($amount) || $amount < 0) {
+                    return 0;
+                }
+
+                $fund->status = 'inactive';
+                $fund->save();
+
+                if ($amount > 0) {
+                    $user->balance = round((float) $user->balance + $amount, 2);
+                    $user->save();
+
+                    $ledger = new UserLedger();
+                    $ledger->user_id = $user->id;
+                    $ledger->reason = 'fund';
+                    $ledger->perticulation = 'Fund maturity payout';
+                    $ledger->amount = $amount;
+                    $ledger->credit = $amount;
+                    $ledger->debit = 0;
+                    $ledger->status = 'approved';
+                    $ledger->date = now();
+                    $ledger->save();
+                }
+
+                return 1;
+            }, 3);
         }
+
+        return redirect()->route('admin.developer.index')
+            ->with('success', "Traitement terminé : {$processed} opération(s) traitée(s).");
     }
 
 
     public function login_submit(Request $request)
     {
-        $credentials = $request->only('email', 'password');
+        $credentials = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
+        ]);
         if (Auth::guard('admin')->attempt($credentials)) {
             $admin = Auth::guard('admin')->user();
-            if ($admin->type == 'admin') {
+            if (
+                in_array($admin->type, ['admin', 'super_admin'], true)
+                && ($admin->is_active ?? true)
+                && in_array($admin->access_level ?? 'support', ['support', 'operations', 'super_admin'], true)
+            ) {
+                $request->session()->regenerate();
                 return redirect()->route('admin.dashboard')->with('success', 'Logged In Successful.');
             } else {
+                Auth::guard('admin')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
                 return error_redirect('admin.login', 'error', 'Admin Credentials Very Secured Please Don"t try Again.');
             }
         } else {
@@ -117,10 +150,12 @@ class AdminController extends Controller
         }
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
         if (Auth::guard('admin')->check()) {
             Auth::guard('admin')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
             return redirect()->route('admin.login')->with('success', 'Logged out successful.');
         } else {
             return error_redirect('admin.login', 'error', 'You are already logged out.');
@@ -144,13 +179,20 @@ class AdminController extends Controller
 
     public function profile_update()
     {
-        $admin = Admin::first();
+        $admin = Auth::guard('admin')->user();
         return view('admin.profile.update-details', compact('admin'));
     }
 
     public function profile_update_submit(Request $request)
     {
-        $admin = Admin::find(1);
+        $admin = Auth::guard('admin')->user();
+        $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'max:150', \Illuminate\Validation\Rule::unique('admins', 'email')->ignore($admin->id)],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'photo' => ['nullable', 'image', 'max:5120'],
+        ]);
         $path = uploadImage(false, $request, 'photo', 'admin/assets/images/profile/', $admin->photo);
         $admin->photo = $path ?? $admin->photo;
         $admin->name = $request->name;
@@ -170,7 +212,8 @@ class AdminController extends Controller
     public function check_password(Request $request)
     {
         $admin = admin()->user();
-        $password = $request->password;
+        $data = $request->validate(['password' => ['required', 'string', 'max:255']]);
+        $password = $data['password'];
         if (Hash::check($password, $admin->password)) {
             return response()->json(['message' => 'Password matched.', 'status' => true]);
         } else {
@@ -180,32 +223,21 @@ class AdminController extends Controller
 
     public function change_password_submit(Request $request)
     {
-        $validate = Validator::make($request->all(), [
-            'old_password' => 'required',
-            'new_password' => 'required',
-            'confirm_password' => 'required'
+        $admin = admin()->user();
+        $data = $request->validate([
+            'old_password' => ['required', 'string', 'max:255'],
+            'new_password' => ['required', 'string', 'min:12', 'max:255'],
+            'confirm_password' => ['required', 'string', 'same:new_password', 'max:255'],
         ]);
-        if ($validate->fails()) {
-            session()->put('errors', true);
-            return redirect()->route('admin.changepassword')->withErrors($validate->errors());
+
+        if (!Hash::check($data['old_password'], $admin->password)) {
+            return back()->withErrors(['old_password' => 'Mot de passe actuel incorrect.']);
         }
 
-        $admin = admin()->user();
-        $password = $request->old_password;
-        if (Hash::check($password, $admin->password)) {
-            if (strlen($request->new_password) > 5 && strlen($request->confirm_password) > 5){
-                if ($request->new_password === $request->confirm_password) {
-                    $admin->password = Hash::make($request->new_password);
-                    $admin->update();
-                    return redirect()->route('admin.changepassword')->with('success', 'Password changed successfully');
-                } else {
-                    return error_redirect('admin.changepassword', 'error', 'New password and confirm password dose not match');
-                }
-            }else{
-                return error_redirect('admin.changepassword', 'error',  'Password must be greater then 6 or equal.');
-            }
-        } else {
-            return error_redirect('admin.changepassword', 'error',  'Password dose not match');
-        }
+        $admin->password = Hash::make($data['new_password']);
+        $admin->save();
+        $request->session()->regenerate();
+
+        return redirect()->route('admin.changepassword')->with('success', 'Mot de passe modifié.');
     }
 }

@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -34,8 +35,13 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(Request $request){
        $allowedPhoneCodes = array_keys(config('countries.phone_codes'));
-       $phoneCode = $request->input('phone_code');
-       $userQuery = User::where('phone', $request->phone);
+       $data = $request->validate([
+           'phone_code' => ['nullable', 'string', Rule::in($allowedPhoneCodes)],
+           'phone' => ['required', 'string', 'max:40'],
+           'password' => ['required', 'string', 'max:255'],
+       ]);
+       $phoneCode = $data['phone_code'] ?? null;
+       $userQuery = User::where('phone', $data['phone']);
 
        if ($phoneCode && in_array($phoneCode, $allowedPhoneCodes, true)) {
            $userQuery->where(function ($query) use ($phoneCode, $allowedPhoneCodes) {
@@ -51,19 +57,19 @@ class AuthenticatedSessionController extends Controller
            return redirect()->back()->with('error', 'Incorrect login information.');
         }
 
-        //Check user ban or unban
-        if ($user->ban_unban == 'ban')
+         if ($user->ban_unban === 'ban' || $user->status !== 'active')
         {
-            return redirect()->back()->with('error', 'Account ban.');
+            return redirect()->back()->with('error', 'Incorrect login information.');
         }
 
         if ($user){
             //Check password
-            if (Hash::check($request->password, $user->password)){
+            if (Hash::check($data['password'], $user->password)){
                 Auth::login($user);
+                $request->session()->regenerate();
                 return redirect()->route('dashboard')->with('success', 'Login Successful');
             }else{
-                return redirect()->back()->with('error', 'Account ban.');
+                return redirect()->back()->with('error', 'Incorrect login information.');
             }
         }else{
             return redirect()->back()->with('error', 'Incorrect login information.');

@@ -22,6 +22,8 @@ class Admin extends Authenticatable
         'email',
         'password',
         'type',
+        'is_active',
+        'access_level',
     ];
 
     /**
@@ -41,5 +43,6 @@ class Admin extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'is_active' => 'boolean',
     ];
 }

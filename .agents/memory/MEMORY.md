@@ -1,0 +1,1 @@
+- [Laravel SQLite test isolation](database-test-isolation.md) — clear `DATABASE_URL` from SQLite and verify its driver before database tests.

@@ -7,15 +7,13 @@ use App\Models\FundInvest;
 use App\Models\User;
 use App\Models\UserLedger;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
-class UserFundInvestController extends Model
+class UserFundInvestController extends Controller
 {
-    use HasFactory;
-
     public function fund()
     {
         return view('app.main.fund');
@@ -28,35 +26,50 @@ class UserFundInvestController extends Model
 
     public function fund_confirmation($id)
     {
-        $fund = Fund::find($id);
+        $result = DB::transaction(function () use ($id) {
+            $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
+            $fund = Fund::query()->lockForUpdate()->find($id);
 
-        $user = Auth::user();
+            if (!$fund) {
+                return ['error' => 'Fund not found.'];
+            }
 
-        if ($user->balance >= $fund->minimum_invest){
-            //User balance update
-            User::where('id', $user->id)->update(['balance'=> $user->balance - $fund->minimum_invest]);
+            $amount = round((float) $fund->minimum_invest, 2);
+            $validityDays = (int) $fund->validity;
+            if ($amount <= 0 || $validityDays <= 0) {
+                return ['error' => 'Fund configuration is invalid.'];
+            }
+            if ($amount > (float) $user->balance) {
+                return ['error' => 'Insufficient balance.'];
+            }
 
-            //Insert new record into fundInvest for purchase
-            $model = new FundInvest();
-            $model->user_id = Auth::id();
-            $model->fund_id = $fund->id;
-            $model->validity_expired = Carbon::now()->addDays($fund->validity);
-            $model->price = $fund->minimum_invest;
-            $model->return_amount = $fund->commission;
-            $model->status = 'active';
-            $model->save();
+            $user->balance = round((float) $user->balance - $amount, 2);
+            $user->save();
 
-            //Create a ledger
+            $investment = new FundInvest();
+            $investment->user_id = $user->id;
+            $investment->fund_id = $fund->id;
+            $investment->validity_expired = Carbon::now()->addDays($validityDays);
+            $investment->price = $amount;
+            $investment->return_amount = $fund->commission;
+            $investment->status = 'active';
+            $investment->save();
+
             $ledger = new UserLedger();
-            $ledger->user_id = Auth::id();
+            $ledger->user_id = $user->id;
             $ledger->reason = 'invest_fund';
-            $ledger->perticulation = 'Congratulations '.$user->name. ' Start Fund Streaming';
-            $ledger->amount = $fund->minimum_invest;
+            $ledger->perticulation = 'Started fund investment';
+            $ledger->amount = $amount;
+            $ledger->debit = $amount;
+            $ledger->status = 'approved';
             $ledger->date = Carbon::now();
             $ledger->save();
-            return redirect()->route('fund')->with('success', 'Start Streaming');
-        }else{
-            return redirect()->route('fund')->with('message', 'Sufficient balance.');
-        }
+
+            return ['success' => true];
+        }, 3);
+
+        return isset($result['error'])
+            ? redirect()->route('fund')->with('error', $result['error'])
+            : redirect()->route('fund')->with('success', 'Start Streaming');
     }
 }

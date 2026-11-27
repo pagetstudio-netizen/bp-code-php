@@ -1,0 +1,301 @@
+<?php
+
+namespace App\Http\Controllers\admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Bonus;
+use App\Models\BonusLedger;
+use App\Models\Package;
+use App\Models\PaymentCountry;
+use App\Models\PaymentMethod;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Validator;
+
+class AdminCatalogController extends Controller
+{
+    public function products()
+    {
+        $packages = Package::orderByDesc('id')->paginate(25);
+        $packages->getCollection()->each(function ($package) {
+            $package->duration = $package->validity;
+        });
+
+        return view('admin.console.products.index', compact('packages'));
+    }
+
+    public function storeProduct(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'duration' => ['required', 'integer', 'min:1', 'max:3650'],
+            'commission_with_avg_amount' => ['required', 'numeric', 'min:0'],
+            'category' => ['required', Rule::in(['fixed', 'welfare', 'activity'])],
+            'max_purchase_limit' => ['required', 'integer', 'min:1', 'max:1000'],
+            'photo' => ['required', 'image', 'max:5120'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $package = new Package();
+        $package->name = $data['name'];
+        $package->title = $data['name'];
+        $package->photo = uploadImage(false, $request, 'photo', 'upload/package/', 200, 200, null);
+        if (!$package->photo) {
+            return back()->withErrors(['photo' => 'La photo du produit n’a pas pu être enregistrée.'])->withInput();
+        }
+        $package->code = (string) Str::uuid();
+        $package->price = $data['price'];
+        $package->validity = (string) $data['duration'];
+        $package->package_commission = 0;
+        $package->commission_with_avg_amount = $data['commission_with_avg_amount'];
+        $package->sponsor_income = 0;
+        $package->first_ref = 0;
+        $package->second_ref = 0;
+        $package->third_ref = 0;
+        $package->status = 'active';
+        $package->is_default = '0';
+        $package->category = $data['category'];
+        $package->max_purchase_limit = $data['max_purchase_limit'];
+        $package->save();
+
+        return redirect()->route('admin.console.products.index')
+            ->with('success', 'Le produit a été créé. Configurez ses paramètres avant de le proposer aux utilisateurs.');
+    }
+
+    public function updateProduct(Request $request, int $package)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'duration' => ['required', 'integer', 'min:1', 'max:3650'],
+            'commission_with_avg_amount' => ['required', 'numeric', 'min:0'],
+            'category' => ['required', Rule::in(['fixed', 'welfare', 'activity'])],
+            'max_purchase_limit' => ['required', 'integer', 'min:1', 'max:1000'],
+            'photo' => ['nullable', 'image', 'max:5120'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $product = Package::findOrFail($package);
+        $product->name = $data['name'];
+        $product->title = $data['name'];
+        $product->price = $data['price'];
+        $product->validity = (string) $data['duration'];
+        $product->commission_with_avg_amount = $data['commission_with_avg_amount'];
+        $product->category = $data['category'];
+        $product->max_purchase_limit = $data['max_purchase_limit'];
+        if ($request->hasFile('photo')) {
+            $path = uploadImage(false, $request, 'photo', 'upload/package/', 200, 200, $product->photo);
+            if (!$path) {
+                return back()->withErrors(['photo' => 'La nouvelle photo n’a pas pu être enregistrée.'])->withInput();
+            }
+            $product->photo = $path;
+        }
+        $product->save();
+
+        return back()->with('success', 'Le produit a été mis à jour pour les nouvelles souscriptions.');
+    }
+
+    public function deactivateProduct(Request $request, int $package)
+    {
+        $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+        $product = Package::findOrFail($package);
+        $product->status = 'inactive';
+        $product->save();
+
+        return back()->with('success', 'Le produit a été désactivé; les achats existants sont conservés.');
+    }
+
+    public function paymentMethods()
+    {
+        $methods = PaymentMethod::orderByDesc('id')->paginate(25);
+        $countries = $this->countryOptions();
+
+        return view('admin.console.payments.index', compact('methods', 'countries'));
+    }
+
+    public function storePaymentMethod(Request $request)
+    {
+        $data = $this->validatedPaymentMethod($request);
+        $method = new PaymentMethod();
+        $this->setPaymentMethodFields($method, $data);
+        $method->save();
+
+        return redirect()->route('admin.console.payments.index')->with('success', 'Le moyen de paiement a été ajouté.');
+    }
+
+    public function updatePaymentMethod(Request $request, int $method)
+    {
+        $data = $this->validatedPaymentMethod($request);
+        $record = PaymentMethod::findOrFail($method);
+        $this->setPaymentMethodFields($record, $data);
+        $record->save();
+
+        return back()->with('success', 'Le moyen de paiement a été mis à jour.');
+    }
+
+    public function deactivatePaymentMethod(Request $request, int $method)
+    {
+        $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+        $record = PaymentMethod::findOrFail($method);
+        $record->status = 'inactive';
+        $record->save();
+
+        return back()->with('success', 'Le moyen de paiement a été désactivé; son historique est conservé.');
+    }
+
+    public function countries()
+    {
+        $countries = $this->countryOptions();
+
+        return view('admin.console.countries.index', compact('countries'));
+    }
+
+    public function updateCountry(Request $request, string $country)
+    {
+        $data = $request->validate([
+            'is_active' => ['required', 'boolean'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        if (!Schema::hasTable('payment_countries')) {
+            return back()->withErrors(['country' => 'La migration des pays de paiement doit être appliquée avant cette modification.']);
+        }
+
+        $record = PaymentCountry::where('country_code', strtoupper($country))->firstOrFail();
+        $record->is_active = (bool) $data['is_active'];
+        $record->save();
+
+        return back()->with('success', 'La disponibilité du pays a été mise à jour.');
+    }
+
+    public function giftCodes()
+    {
+        $bonuses = Bonus::orderByDesc('id')->paginate(25);
+        $uses = BonusLedger::with(['user', 'bonus'])->orderByDesc('id')->limit(25)->get();
+
+        return view('admin.console.gift-codes.index', compact('bonuses', 'uses'));
+    }
+
+    public function storeGiftCode(Request $request)
+    {
+        $data = $request->validate([
+            'bonus_name' => ['required', 'string', 'max:150'],
+            'set_service_counter' => ['required', 'integer', 'min:1'],
+            'code' => ['required', 'string', 'max:120', 'unique:bonuses,code'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'status' => ['nullable', 'in:active,inactive'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $bonus = new Bonus();
+        $bonus->bonus_name = $data['bonus_name'];
+        $bonus->counter = 0;
+        $bonus->set_service_counter = $data['set_service_counter'];
+        $bonus->code = $data['code'];
+        $bonus->amount = $data['amount'];
+        $bonus->status = $data['status'] ?? 'inactive';
+        $bonus->save();
+
+        return redirect()->route('admin.console.gifts.index')->with('success', 'Le code cadeau a été créé.');
+    }
+
+    public function toggleGiftCode(Request $request, int $bonus)
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:active,inactive'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $record = Bonus::findOrFail($bonus);
+        $record->status = $data['status'];
+        $record->save();
+
+        return back()->with('success', 'Le statut du code cadeau a été mis à jour.');
+    }
+
+    private function validatedPaymentMethod(Request $request): array
+    {
+        $countryCodes = $this->countryOptions()->pluck('country_code')->all();
+        $validator = Validator::make($request->all(), [
+            'name' => ['required', 'string', 'max:150'],
+            'country_code' => ['required', 'string', Rule::in($countryCodes)],
+            'type' => ['required', 'in:deposit,withdrawal,both'],
+            'status' => ['required', 'in:active,inactive'],
+            'number' => ['nullable', 'string', 'max:15'],
+            'minimum_recharge' => ['nullable', 'numeric', 'min:0'],
+            'maximum_recharge' => ['nullable', 'numeric', 'min:0'],
+            'recharge_charge' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'minimum_withdraw' => ['nullable', 'numeric', 'min:0'],
+            'maximum_withdraw' => ['nullable', 'numeric', 'min:0'],
+            'withdraw_charge' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+        $validator->after(function ($validator) use ($request) {
+            foreach ([
+                ['minimum_recharge', 'maximum_recharge', 'Le dépôt maximum doit être supérieur ou égal au minimum.'],
+                ['minimum_withdraw', 'maximum_withdraw', 'Le retrait maximum doit être supérieur ou égal au minimum.'],
+            ] as [$minimum, $maximum, $message]) {
+                if (
+                    is_numeric($request->input($minimum))
+                    && is_numeric($request->input($maximum))
+                    && (float) $request->input($maximum) < (float) $request->input($minimum)
+                ) {
+                    $validator->errors()->add($maximum, $message);
+                }
+            }
+        });
+
+        return $validator->validate();
+    }
+
+    private function setPaymentMethodFields(PaymentMethod $method, array $data): void
+    {
+        $method->name = $data['name'];
+        $method->country_code = $data['country_code'];
+        $method->operation_type = $data['type'];
+        $method->tag = Str::limit(Str::slug($data['name']) . '-' . strtolower($data['country_code']), 64, '');
+        if (!filled($method->type ?? null)) {
+            $method->type = Str::limit(Str::slug($data['name']), 64, '');
+        }
+        $method->status = $data['status'];
+        $method->number = $data['number'] ?? '';
+        $method->minimum_recharge = $data['minimum_recharge'] ?? 0;
+        $method->maximum_recharge = $data['maximum_recharge'] ?? 0;
+        $method->recharge_charge = $data['recharge_charge'] ?? 0;
+        $method->minimum_withdraw = $data['minimum_withdraw'] ?? 0;
+        $method->maximum_withdraw = $data['maximum_withdraw'] ?? 0;
+        $method->withdraw_charge = $data['withdraw_charge'] ?? 0;
+        $method->photo = $method->photo ?: '';
+    }
+
+    private function countryOptions()
+    {
+        $defaults = [
+            ['country_code' => 'BJ', 'name' => 'Bénin', 'phone_code' => '+229', 'currency' => 'XOF', 'is_active' => true],
+            ['country_code' => 'TG', 'name' => 'Togo', 'phone_code' => '+228', 'currency' => 'XOF', 'is_active' => true],
+            ['country_code' => 'CI', 'name' => 'Côte d’Ivoire', 'phone_code' => '+225', 'currency' => 'XOF', 'is_active' => true],
+            ['country_code' => 'CM', 'name' => 'Cameroun', 'phone_code' => '+237', 'currency' => 'XAF', 'is_active' => true],
+        ];
+
+        $saved = Schema::hasTable('payment_countries')
+            ? PaymentCountry::all()->keyBy('country_code')
+            : collect();
+
+        return collect($defaults)->map(function (array $default) use ($saved) {
+            $record = $saved->get($default['country_code']);
+            $active = $record ? (bool) $record->is_active : true;
+            return (object) array_merge($default, [
+                'id' => $default['country_code'],
+                'code' => $default['country_code'],
+                'name' => $record->name ?? $default['name'],
+                'phone_code' => $record->phone_code ?? $default['phone_code'],
+                'currency' => $record->currency ?? $default['currency'],
+                'is_active' => $active,
+                'status' => $active ? 'active' : 'inactive',
+            ]);
+        });
+    }
+}

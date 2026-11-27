@@ -125,5 +125,9 @@
                 selectedList.classList.add('active');
             }
         }
+
+        if (new URLSearchParams(window.location.search).get('tab') === 'mine') {
+            setProductTab('mine');
+        }
     </script>
 @endif

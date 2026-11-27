@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
+use Illuminate\Support\Facades\Hash;
 
 test('login screen can be rendered', function () {
     $response = $this->get('/login');
@@ -10,11 +11,12 @@ test('login screen can be rendered', function () {
 });
 
 test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['password' => Hash::make('StrongPassword123')]);
 
     $response = $this->post('/login', [
-        'email' => $user->email,
-        'password' => 'password',
+        'phone_code' => $user->phone_code,
+        'phone' => $user->phone,
+        'password' => 'StrongPassword123',
     ]);
 
     $this->assertAuthenticated();
@@ -22,11 +24,12 @@ test('users can authenticate using the login screen', function () {
 });
 
 test('users can not authenticate with invalid password', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['password' => Hash::make('StrongPassword123')]);
 
     $this->post('/login', [
-        'email' => $user->email,
-        'password' => 'wrong-password',
+        'phone_code' => $user->phone_code,
+        'phone' => $user->phone,
+        'password' => 'WrongPassword123',
     ]);
 
     $this->assertGuest();

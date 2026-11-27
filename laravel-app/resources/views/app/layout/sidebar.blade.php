@@ -36,6 +36,7 @@
                             </div>
                         </div>
                     </div>
+                    <form id="user-logout-form" method="POST" action="{{route('logout')}}" style="display:none">@csrf</form>
                     <div data-v-a2a35538="" class="level-box">
                         <div data-v-a2a35538="" class="ico"><img data-v-a2a35538=""
                                                                  src="{{asset('public')}}/static/img/vip1.bd67ca1f.png">
@@ -80,6 +81,7 @@
                                      src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAcCAYAAABoMT8aAAAACXBIWXMAABYlAAAWJQFJUiTwAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAADMSURBVHgB7dTNDYIwFAdwygSM4AgmwB03cAPdxDKJOIFuoOd+pKPoAm19PdC0UKQvXnmXPgj/32tS0qLYKiqlVMU57zCZMgjvtNZvQshTSnlBA8aYbuyttTQX8UBd1wMsNyxCpi+EEAMsJ/8BIRTwPhvAIkkAgywCuchPIAdZBVIInNChbduX68scAKbayXM19qsA/AtXmHgOpvdN0zw8hg3D1mm0m3/Ci0BuOAlgwjMAG44AOOsjLHdM2FUZBD7Y8KzcrcQY2xdboeoLuHmbEwiX+jgAAAAASUVORK5CYII="
                                      class="view"></li>
 
+                            {{-- The user-facing cache-clearing action was disabled; cache operations are server-only. --}}
                             <li data-v-a2a35538="" class="db"
                                 onclick="window.location.href='{{route('deposit.history')}}'">
                                 <div data-v-a2a35538="" class="icos"><img data-v-a2a35538=""
@@ -90,7 +92,8 @@
                                 </div>
                                 <img data-v-a2a35538=""
                                      src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAcCAYAAABoMT8aAAAACXBIWXMAABYlAAAWJQFJUiTwAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAADMSURBVHgB7dTNDYIwFAdwygSM4AgmwB03cAPdxDKJOIFuoOd+pKPoAm19PdC0UKQvXnmXPgj/32tS0qLYKiqlVMU57zCZMgjvtNZvQshTSnlBA8aYbuyttTQX8UBd1wMsNyxCpi+EEAMsJ/8BIRTwPhvAIkkAgywCuchPIAdZBVIInNChbduX68scAKbayXM19qsA/AtXmHgOpvdN0zw8hg3D1mm0m3/Ci0BuOAlgwjMAG44AOOsjLHdM2FUZBD7Y8KzcrcQY2xdboeoLuHmbEwiX+jgAAAAASUVORK5CYII="
-                                     class="view"></li>
+                                      class="view"></li>
+                            --}}
 
                             <li data-v-a2a35538="" class="db"
                                 onclick="window.location.href='{{route('withdraw.history')}}'">
@@ -163,7 +166,7 @@
                                      src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAcCAYAAABoMT8aAAAACXBIWXMAABYlAAAWJQFJUiTwAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAADMSURBVHgB7dTNDYIwFAdwygSM4AgmwB03cAPdxDKJOIFuoOd+pKPoAm19PdC0UKQvXnmXPgj/32tS0qLYKiqlVMU57zCZMgjvtNZvQshTSnlBA8aYbuyttTQX8UBd1wMsNyxCpi+EEAMsJ/8BIRTwPhvAIkkAgywCuchPIAdZBVIInNChbduX68scAKbayXM19qsA/AtXmHgOpvdN0zw8hg3D1mm0m3/Ci0BuOAlgwjMAG44AOOsjLHdM2FUZBD7Y8KzcrcQY2xdboeoLuHmbEwiX+jgAAAAASUVORK5CYII="
                                      class="view"></li>
 
-                            <li data-v-a2a35538="" class="db" onclick="window.location.href='{{url('logout')}}'">
+                            <li data-v-a2a35538="" class="db" onclick="document.getElementById('user-logout-form').submit()">
                                 <div data-v-a2a35538="" class="icos">
                                     <img data-v-a2a35538=""
                                          src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACIAAAAiCAYAAAA6RwvCAAAACXBIWXMAABYlAAAWJQFJUiTwAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAJKSURBVHgB7ZjNbtNAEMdn7Foyt1yRIkjewCkSuJzMBYVTwxPE8ATwBA1PAG/QzRMkx3LCvYAlBPgNalARV98wRNntrFuriRV/VOtsK7X/i2edSfLz7MzujhEKctyhZwKMyexBCxIA0+/hEavzw9XBrjs8oBsTaFsoom9fPg4qXXKDItGjSJxkA4GJQPGTrARU/h/gIVxEliLzjiIzKfPdyQ0DwM9tC8UgDI9iUJTjjTpmmv6QMCjEPlRE29h0sw0IqSiYy4geS1sgdqp8Dbghun0glCOVib8DW5ZFCfofIDa5OYfrBLlI/Emd39ZBVvXk9e8ZgkhsvngbsP7aVGnLkaf+qUMQIzL9f2h98vyTzrWAfGbdiJbXqbQFglOE0Vq+4WHXL4PRvo5sgpG2UrK6/p8eGMuDRs6cH4fsActh3FenclccS5jH/q+RWtXgcgLnZ5d6GYZP0zDPq8UWizcpWtl3TURPDURAQE/lNXSOV0v2L1h+fgbhiLESSMi6jC4MriialjE9wPsMj848yBdzrQvaCgTLITiHZ19ZP9ZaNZshaH0BjeWbVVgJhJS2qbEhTShBs2QtQkhpi4isGOTm4B5f9IsQUloi4uw9H4EwopDdj8t8th6R3b0XH0xhzKhVOazy2zoIHRGzTU3UdI53p/iiNoI4nteBtoSQ/VbjUzwRBTSP2ZZupvaMeuEpKDPQhihg/3yAUY3vpR65Q3lI8aBtUVNf10+vTc3Stl/SRTkSawzU+zZp6rHsA5deU4CibDtNgiBo9GrjDAch4tlxobZTAAAAAElFTkSuQmCC">

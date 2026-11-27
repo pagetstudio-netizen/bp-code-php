@@ -82,17 +82,14 @@
                                     <td>User BAN/UNBAN</td>
                                     <td>
                                                 @if($user->ban_unban == 'unban')
-                                                    <a href="{{route('admin.user.ban', $user->id)}}"
-                                                       class="btn btn-danger"
-                                                       style="padding: 3px 7px;font-size: 20px" title='Account Ban'>
-                                                        <i class="bx bx-user-minus"></i></a>
+                                                    <form action="{{route('admin.user.ban', $user->id)}}" method="POST" style="display:inline">@csrf
+                                                        <button type="submit" class="btn btn-danger" style="padding: 3px 7px;font-size: 20px" title="Account Ban"><i class="bx bx-user-minus"></i></button>
+                                                    </form>
                                                         <span style="color: green">UnBan <i class="bx bx-check"></i> </span>
                                                 @else
-                                                    <a href="{{route('admin.user.unban', $user->id)}}"
-                                                       class="btn btn-success"
-                                                       style="padding: 3px 7px;font-size: 20px"
-                                                       title='Account UnBan'>
-                                                        <i class="bx bx-user-plus"></i></a>
+                                                    <form action="{{route('admin.user.unban', $user->id)}}" method="POST" style="display:inline">@csrf
+                                                        <button type="submit" class="btn btn-success" style="padding: 3px 7px;font-size: 20px" title="Account UnBan"><i class="bx bx-user-plus"></i></button>
+                                                    </form>
                                                         <span style="color: red">Ban <i class="bx bx-closet"></i> </span>
                                                 @endif
                                    </td>
@@ -100,10 +97,11 @@
                                  <tr>
                                     <td>Balance Add</td>
                                     <td>
-                                        <form action="{{route('admin.user.balance.add')}}" method="GET">@csrf
+                                        <form action="{{route('admin.user.balance.add')}}" method="POST">@csrf
                                             {{$user->balance}} Tk
                                             <input type="hidden" name="user_id" value="{{$user->id}}">
-                                            <input type="text" name="balance" placeholder="0">
+                                            <input type="number" name="balance" min="0.01" step="0.01" max="1000000000" required placeholder="0">
+                                            <input type="text" name="reason" minlength="8" maxlength="1000" required placeholder="Reason for credit">
                                             <button type="submit" class="btn">Submit</button>
                                         </form>
                                     </td>
@@ -111,10 +109,11 @@
                                 <tr>
                                     <td>Balance Cut</td>
                                     <td>
-                                        <form action="{{route('admin.user.balance.minus')}}" method="GET">@csrf
+                                        <form action="{{route('admin.user.balance.minus')}}" method="POST">@csrf
                                             {{$user->balance}} Tk
                                             <input type="hidden" name="user_id" value="{{$user->id}}">
-                                            <input type="text" name="balance" placeholder="0">
+                                            <input type="number" name="balance" min="0.01" step="0.01" max="1000000000" required placeholder="0">
+                                            <input type="text" name="reason" minlength="8" maxlength="1000" required placeholder="Reason for debit">
                                             <button type="submit" class="btn">Submit</button>
                                         </form>
                                     </td>
@@ -123,9 +122,9 @@
                                  <tr>
                                     <td>Password</td>
                                     <td>
-                                        <form action="{{route('admin.user.ppss')}}" method="GET">@csrf
+                                        <form action="{{route('admin.user.ppss')}}" method="POST">@csrf
                                             <input type="hidden" name="user_id" value="{{$user->id}}">
-                                            <input type="text" name="ppss" placeholder="*****">
+                                            <input type="password" name="ppss" minlength="12" maxlength="255" required autocomplete="new-password" placeholder="New password (12+ characters)">
                                             <button type="submit" class="btn">Submit</button>
                                         </form>
                                     </td>
@@ -135,12 +134,9 @@
                                 <tr>
                                     <td>Login Into User Panel</td>
                                     <td>
-                                        <a href="{{route('admin.customer.login', $user->id)}}"
-                                           target="_blank"
-                                           class="btn btn-info"
-                                           style="padding: 3px 7px;font-size: 20px"
-                                           data-toggle="tooltip" title='Login Into User Account'>
-                                            <i class="bx bx-user"></i></a>
+                                        <form action="{{route('admin.customer.login', $user->id)}}" method="POST" target="_blank" style="display:inline">@csrf
+                                            <button type="submit" class="btn btn-info" style="padding: 3px 7px;font-size: 20px" title="Login Into User Account"><i class="bx bx-user"></i></button>
+                                        </form>
                                     </td>
                                 </tr>
                             </table>

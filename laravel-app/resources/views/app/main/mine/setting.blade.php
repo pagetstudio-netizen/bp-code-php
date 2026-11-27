@@ -95,40 +95,28 @@
   <div class="position" style="margin: 15px;top: -80px"> 
    <div class="common_card"> 
     <div class="common_card_content"> 
-     <form class="layui-form"> 
+      <form class="layui-form"> 
+       @csrf
       <div class="demo-login-container"> 
+        <div class="label">Mot de passe du compte</div>
+        <div class="layui-form-item">
+         <div class="layui-input-wrap">
+          <input type="password" name="account_password" lay-verify="required" placeholder="Confirmez votre mot de passe du compte" autocomplete="current-password" class="layui-input" style="border-radius:8px;">
+         </div>
+        </div>
        <div class="label">
-        Verification code (OTP)
-       </div> 
-       <div class="layui-form-item"> 
-        <div class="layui-row" style="background: none"> 
-         <div class="layui-col-xs8"> 
-          <div class="layui-input-wrap border_noe"> 
-           <input type="number" name="code" id="code" lay-verify="required" placeholder="Verification code (OTP)" autocomplete="off" class="layui-input border_noe" style="border-radius:8px;"> 
-          </div> 
-         </div> 
-         <div class="layui-col-xs4"> 
-          <div style="margin-left: 11px;"> 
-           <div class="layui-btn layui-btn-fluid layui-btn-primary" style="color: #1A53CF ;font-size:16px;font-weight:700;border: none;line-height: 50px;" id="getCode">
-            Send
-           </div> 
-          </div> 
-         </div> 
-        </div> 
-       </div> 
-       <div class="label">
-        Trade Password
+         Mot de passe de transaction
        </div> 
        <div class="layui-form-item"> 
         <div class="layui-input-wrap"> 
-         <input type="password" name="trade_password" value="" lay-verify="required" placeholder="trade password" lay-reqtext="trade password" autocomplete="off" class="layui-input" style="border-radius:8px;" lay-affix="eye">
+          <input type="password" name="trade_password" value="" minlength="12" lay-verify="required" placeholder="Au moins 12 caractères" lay-reqtext="Mot de passe de transaction" autocomplete="new-password" class="layui-input" style="border-radius:8px;" lay-affix="eye">
          <div class="layui-input-affix layui-input-suffix">
           <i class="layui-icon layui-icon-eye-invisible"></i>
          </div> 
         </div> 
        </div> 
        <div class="layui-form-item" style="border: none;background: none"> 
-        <button class="layui-btn layui-btn-danger layui-btn-lg layui-btn-fluid layui-btn-radius login_btn" lay-submit="" lay-filter="trade_password">Update Trade Password</button> 
+         <button class="layui-btn layui-btn-danger layui-btn-lg layui-btn-fluid layui-btn-radius login_btn" lay-submit="" lay-filter="trade_password">Mettre à jour</button> 
        </div> 
       </div> 
      </form> 
@@ -137,11 +125,11 @@
    <div class="common_card"> 
     <div class="common_card_content"> 
      <div class="demo-login-container" style=""> 
-      <p class="common_explain">Explain</p> 
+       <p class="common_explain">Informations</p> 
       <div class="common_content"> 
-       <p> 1. The transaction password is an important credential for you to withdraw funds, add bank accounts, and delete bank accounts. Please ensure proper storage. </p> 
-       <p> 2. Do not set the transaction password to match the login password. </p> 
-       <p> 3. If you forget your transaction password, please reset it through your mobile OTP verification code: </p> 
+        <p> 1. Le mot de passe de transaction est requis pour enregistrer un moyen de retrait et demander un retrait. </p> 
+        <p> 2. Choisissez un mot de passe différent de celui de votre compte. </p> 
+        <p> 3. Pour le modifier, confirmez votre mot de passe de compte ci-dessus. </p> 
       </div> 
      </div> 
     </div> 
@@ -158,61 +146,24 @@
         var slider = layui.slider;
         var element = layui.element;
 
-        // 提交事件
         form.on('submit(trade_password)', function(data){
-            var data = data.field; // 获取表单字段值
-            $.post('/tradePassword',data,function (res) {
-                console.log(res)
-                if(res.status==1){
-                    layer.msg(res.msg,{time:3000,end:function () {
-                            window.location.href='/my';
-                        }});
-
-                }else{
-                    layer.msg(res.msg);
+            $.ajax({
+                url: '{{route('user.trade-password.update')}}',
+                type: 'POST',
+                data: data.field,
+                headers: {'Accept': 'application/json'},
+                success: function(response) {
+                    layer.msg(response.msg || 'Mot de passe de transaction mis à jour.');
+                    document.querySelector('input[name="account_password"]').value = '';
+                    document.querySelector('input[name="trade_password"]').value = '';
+                },
+                error: function(xhr) {
+                    layer.msg(xhr.responseJSON && xhr.responseJSON.msg
+                        ? xhr.responseJSON.msg
+                        : 'La mise à jour a échoué.');
                 }
-            })
-            return false; // 阻止默认 form 跳转
-        });
-        var timeLeft = 120; // 倒计时时间，单位为秒
-        var timer;
-        $('#getCode').click(function() {
-            $('#getCode').attr('disabled', true); // 禁用按钮，防止重复点击
-            $.post('/sendSms',{'type':'register','tel':'9078333621'},function (res) {
-                layer.msg(res.msg);
-                if(res.status==1){
-
-                    $('#getCode').text(timeLeft + 's');
-                    setTimeout(function () {
-                        $("#code").val(res.result.otp)
-                        layer.open({
-                            type: 1,
-                            area: ['100%', 'auth'], // 宽高
-                            title: false, // 不显示标题栏
-                            closeBtn: 0,
-                            offset: 't',
-                            anim: 1,
-                            time:3000,
-                            shade:0,
-                            shadeClose: true, // 点击遮罩关闭层
-                            content: '<div style="padding: 20px;background: linear-gradient( 140deg, #17A477 0%, #17C073 100%);color: #FFFFFF ">YOU NEED TO ENSURE THAT YOUR PHONENUMBER IS CORRECT, AND TO WITHDRAWFUNDS, YOU NEED TO COLLECT AN OTPVERIFICATION CODE ON YOUR PHONE</div>'
-                        });
-                    },3000)
-
-                    timer = setInterval(function() {
-                        timeLeft--;
-                        $('#getCode').text(timeLeft + 's');
-
-                        if (timeLeft <= 0) {
-                            clearInterval(timer);
-                            $('#getCode').attr('disabled', false).text('Send');
-                        }
-                    }, 1000);
-                }else{
-                    $('#getCode').attr('disabled', false);
-                }
-            })
-
+            });
+            return false;
         });
 
     });

@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Admin;
-use App\Models\AdminLedger;
 use App\Models\Bonus;
 use App\Models\Commission;
 use App\Models\Deposit;
@@ -17,6 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ManageUserController extends Controller
 {
@@ -28,107 +28,120 @@ class ManageUserController extends Controller
 
     public function customersStatus($id)
     {
-        $user = User::find($id);
+        $user = User::findOrFail($id);
         if ($user->status == 'active') {
             $user->status = 'inactive';
+            $user->ban_unban = 'ban';
         } else {
             $user->status = 'active';
+            $user->ban_unban = 'unban';
         }
         $user->update();
         return redirect()->route('admin.customer.index')->with('success', 'Successfully changed user status.');
     }
 
-    public function user_acc_login($id)
+    public function user_acc_login(Request $request, $id)
     {
-        $user = User::find($id);
-        if ($user){
-            Auth::login($user);
-            return redirect()->route('dashboard')->with('success', 'Successfully logged in into user panel from admin panel.');
-        }else{
-            abort(403);
-        }
+        $user = User::findOrFail($id);
+        Auth::guard('web')->login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('dashboard')->with('success', 'Successfully logged in into user panel from admin panel.');
     }
 
     public function user_acc_password(Request $request)
     {
-        $user = User::find($request->id);
-        if ($user){
-            $user->password = Hash::make($request->password);
-            $user->update();
-        }else{
-            abort(403);
+        $data = $request->validate([
+            'id' => ['required', 'integer', 'exists:users,id'],
+            'password' => ['required', 'string', 'min:12', 'max:255'],
+        ]);
+
+        $user = User::findOrFail($data['id']);
+        $user->password = Hash::make($data['password']);
+        $user->save();
+
+        return response()->json(['status' => true, 'message' => 'User password updated.']);
+    }
+
+    public function pendingPayment(Request $request)
+    {
+        return $this->paymentList($request, 'pending', 'En attente');
+    }
+
+
+
+    public function rejectedPayment(Request $request)
+    {
+        return $this->paymentList($request, 'rejected', 'Refusés');
+    }
+
+    public function approvedPayment(Request $request)
+    {
+        return $this->paymentList($request, 'approved', 'Approuvés');
+    }
+
+    private function paymentList(Request $request, string $status, string $title)
+    {
+        $countries = $this->countryOptions();
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'country' => ['nullable', 'string', Rule::in($countries->pluck('code')->all())],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
+        $query = Deposit::with('user')->where('status', $status)->orderByDesc('id');
+        if (!empty($filters['search'])) {
+            $search = trim($filters['search']);
+            $query->where(function ($builder) use ($search) {
+                $builder->where('transaction_id', 'like', '%' . $search . '%')
+                    ->orWhere('order_id', 'like', '%' . $search . '%')
+                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                        $userQuery->where('phone', 'like', '%' . $search . '%')
+                            ->orWhere('email', 'like', '%' . $search . '%')
+                            ->orWhere('ref_id', 'like', '%' . $search . '%')
+                            ->orWhere('name', 'like', '%' . $search . '%')
+                            ->orWhere('username', 'like', '%' . $search . '%');
+                    });
+            });
         }
-        return response()->json(['status'=>true, 'message'=>'Successfully user password set again.']);
+        if (!empty($filters['country'])) {
+            $phoneCode = $countries->firstWhere('code', $filters['country'])->phone_code;
+            $query->whereHas('user', fn ($userQuery) => $userQuery->where('phone_code', $phoneCode));
+        }
+        if (!empty($filters['from'])) {
+            $query->whereDate('created_at', '>=', $filters['from']);
+        }
+        if (!empty($filters['to'])) {
+            $query->whereDate('created_at', '<=', $filters['to']);
+        }
+
+        $payments = $query->paginate(25)->withQueryString();
+        return view('admin.pages.payment.list', compact('payments', 'title', 'filters', 'countries'));
     }
 
-    public function pendingPayment()
+    private function countryOptions()
     {
-        $title = 'Pending';
+        $defaults = [
+            ['code' => 'BJ', 'name' => 'Bénin', 'phone_code' => '+229'],
+            ['code' => 'TG', 'name' => 'Togo', 'phone_code' => '+228'],
+            ['code' => 'CI', 'name' => 'Côte d’Ivoire', 'phone_code' => '+225'],
+            ['code' => 'CM', 'name' => 'Cameroun', 'phone_code' => '+237'],
+        ];
 
-        $payments = Deposit::with('user')->where('status', 'pending')->orderByDesc('id')->paginate(100);
-        return view('admin.pages.payment.list', compact('payments', 'title'));
-    }
-
-
-
-    public function rejectedPayment()
-    {
-        $title = 'Rejected';
-        $payments = Deposit::with('user')->where('status', 'rejected')->orderByDesc('id')->get();
-        return view('admin.pages.payment.list', compact('payments', 'title'));
-    }
-
-    public function approvedPayment()
-    {
-        $title = 'Approved';
-        $payments = Deposit::with('user')->where('status', 'approved')->orderByDesc('id')->get();
-        return view('admin.pages.payment.list', compact('payments', 'title'));
+        return collect($defaults)->map(fn (array $country) => (object) $country);
     }
 
     public function paymentStatus(Request $request, $id)
     {
-        $payment = Deposit::find($id);
+        $data = $request->validate([
+            'status' => ['required', 'in:approved,rejected'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
 
-        if (!$payment) {
-            abort(404);
-        }
-
-        if ($payment->provider === 'ppaypros') {
-            return redirect()->back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
-        }
-
-        if ($request->status == 'approved'){
-            $user = User::find($payment->user_id);
-            $user->balance += $payment->final_amount;
-            $user->update();
-
-            Admin::where('id', Admin::select('id')->first()->id)->update([
-                'balance' => Admin::select('balance')->first()->balance + $payment->charge_amount
-            ]);
-
-            $ledger = new AdminLedger();
-            $ledger->admin_id = Admin::first()->id;
-            $ledger->reason = 'payment_'.'charge';
-            $ledger->perticulation = 'Payment approval charge';
-            $ledger->amount = $payment->amount;
-            $ledger->debit = $payment->charge_amount;
-            $ledger->status = $request->status;
-            $ledger->date = date('d-m-Y H:i');
-            $ledger->save();
-        }
-        $ledger = new UserLedger();
-        $ledger->user_id = $payment->user_id;
-        $ledger->reason = 'payment_'.$request->status;
-        $ledger->perticulation = 'Your payment already '.$request->status. '. thanks for invest in our '.env('APP_NAME');
-        $ledger->amount = $payment->amount;
-        $ledger->debit = $request->status == 'approved' ? $payment->final_amount : 0;
-        $ledger->status = $request->status;
-        $ledger->date = date('d-m-Y H:i');
-        $ledger->save();
-
-        $payment->status = $request->status;
-        $payment->update();
-        return redirect()->back()->with('success', 'Payment status change successfully.');
+        return $data['status'] === 'approved'
+            ? $this->paymentStatusApproved($request, $id)
+            : $this->paymentStatusRejected($request, $id);
     }
 
     public function search()
@@ -162,12 +175,14 @@ class ManageUserController extends Controller
     //Bonus
     public function bonusCode(Request $request)
     {
-        $bonus = Bonus::where('code', $request->bonus)->first();
+        $data = $request->validate([
+            'id' => ['required', 'integer', 'exists:users,id'],
+            'bonus' => ['required', 'string', 'max:100'],
+        ]);
+        $bonus = Bonus::where('code', $data['bonus'])->first();
         if ($bonus){
             if ($bonus->status == 'active'){
-                User::where('id', $request->id)->update([
-                    'bonus_code'=> trim($request->bonus)
-                ]);
+                User::whereKey($data['id'])->update(['bonus_code' => trim($data['bonus'])]);
                 return response()->json(['status'=>true, 'message'=>'Successfully sent bonus code.']);
             }else{
                 return response()->json(['status'=>true, 'message'=>'Bonus code not activate.']);
@@ -180,8 +195,9 @@ class ManageUserController extends Controller
 
     public function unban($id)
     {
-        $user = User::find($id);
+        $user = User::findOrFail($id);
         $user->ban_unban = 'unban';
+        $user->status = 'active';
         $user->save();
         return redirect()->back()->with('success', 'User Unban successful.');
     }
@@ -189,123 +205,179 @@ class ManageUserController extends Controller
 
     public function ban($id)
     {
-        $user = User::find($id);
+        $user = User::findOrFail($id);
         $user->ban_unban = 'ban';
+        $user->status = 'inactive';
         $user->save();
         return redirect()->back()->with('success', 'User ban successful.');
     }
 
-  public function paymentStatusRejected($id){
-        $payment = Deposit::find($id);
-
-        if (!$payment) {
-            abort(404);
-        }
-
-        if ($payment->provider === 'ppaypros') {
-            return redirect()->back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
-        }
-
-        if ($payment->status == 'approved'){
-            $user = User::find($payment->user_id);
-            $user->balance -= $payment->final_amount;
-            $user->update();
-        }
-
-        $payment->status = 'rejected';
-        $payment->update();
-        return redirect()->back()->with('success', 'Payment status change successfully.');
-    }
-
-     public function paymentStatusPending($id){
-        $payment = Deposit::find($id);
-
-        if (!$payment) {
-            abort(404);
-        }
-
-        if ($payment->provider === 'ppaypros') {
-            return redirect()->back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
-        }
-
-        $payment->status = 'pending';
-        $payment->update();
-        return redirect()->back()->with('success', 'Payment status change successfully.');
-    }
-
-
-    public function paymentStatusApproved($id)
+    public function paymentStatusRejected(Request $request, $id)
     {
-        $payment = Deposit::find($id);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
 
-        if (!$payment) {
-            abort(404);
+        $result = DB::transaction(function () use ($id, $data) {
+            $payment = Deposit::query()->lockForUpdate()->findOrFail($id);
+
+            if ($payment->provider === 'ppaypros') {
+                return 'provider';
+            }
+            if ($payment->status !== 'pending') {
+                return 'not_pending';
+            }
+
+            $payment->status = 'rejected';
+            $payment->feedback = $data['reason'];
+            $payment->save();
+
+            return 'rejected';
+        });
+
+        if ($result === 'provider') {
+            return back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
+        }
+        if ($result !== 'rejected') {
+            return back()->with('error', 'Seul un dépôt en attente peut être refusé. Aucun solde n’a été modifié.');
         }
 
-        if ($payment->provider === 'ppaypros') {
-            return redirect()->back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
-        }
+        return back()->with('success', 'Le dépôt a été refusé et son historique est conservé.');
+    }
 
-        if ($payment->status == 'pending'){
-            $user = User::find($payment->user_id);
-            $user->balance += $payment->final_amount;
-            $user->update();
+    public function paymentStatusPending(Request $request, $id)
+    {
+        return back()->with('error', 'Un dépôt traité ne peut pas être remis en attente depuis cette page.');
+    }
+
+    public function paymentStatusApproved(Request $request, $id)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+
+        $result = DB::transaction(function () use ($id, $data) {
+            $payment = Deposit::query()->lockForUpdate()->findOrFail($id);
+
+            if ($payment->provider === 'ppaypros') {
+                return 'provider';
+            }
+            if ($payment->status !== 'pending') {
+                return 'not_pending';
+            }
+
+            $user = User::query()->lockForUpdate()->findOrFail($payment->user_id);
+            $depositAmount = (float) $payment->amount;
+            $amount = round($payment->final_amount !== null ? (float) $payment->final_amount : $depositAmount, 2);
+            if (!is_finite($amount) || !is_finite($depositAmount) || $amount <= 0 || $amount > $depositAmount) {
+                return 'invalid_amount';
+            }
+            $user->balance = (float) $user->balance + $amount;
+            $user->save();
 
             $ledger = new UserLedger();
-            $ledger->user_id = $payment->user_id;
+            $ledger->user_id = $user->id;
             $ledger->reason = 'payment_approved';
-            $ledger->perticulation = 'Your payment already '.'approved'. '. thanks for invest in our '.env('APP_NAME');
-            $ledger->amount = $payment->amount;
-            $ledger->debit = $payment->final_amount;
+            $ledger->perticulation = 'Dépôt approuvé : ' . $data['reason'];
+            $ledger->amount = $amount;
+            $ledger->credit = $amount;
             $ledger->status = 'approved';
-            $ledger->date = date('d-m-Y H:i');
             $ledger->save();
 
             $payment->status = 'approved';
-            $payment->update();
+            $payment->feedback = $data['reason'];
+            $payment->save();
+
+            return 'approved';
+        });
+
+        if ($result === 'provider') {
+            return back()->with('error', 'Le statut des dépôts PPayPros est confirmé uniquement par leur notification signée.');
         }
-        return redirect()->back()->with('success', 'Payment status change successfully.');
+        if ($result === 'invalid_amount') {
+            return back()->with('error', 'Le montant du dépôt est invalide. Aucun crédit n’a été ajouté.');
+        }
+        if ($result !== 'approved') {
+            return back()->with('error', 'Seul un dépôt en attente peut être approuvé; aucun crédit supplémentaire n’a été ajouté.');
+        }
+
+        return back()->with('success', 'Le dépôt a été approuvé et le crédit enregistré une seule fois.');
     }
 
     public function add_balance(Request $request)
     {
-        $validate = Validator::make($request->all(), [
-            'balance'=> 'required|numeric'
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'balance' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+            'reason' => ['required', 'string', 'min:8', 'max:1000'],
         ]);
-        if ($validate->fails()){
-            return redirect()->back()->withErrors($validate->errors());
-        }
 
-        $user = User::find($request->user_id);
-        $user->balance = $user->balance + $request->balance;
-        $user->update();
+        DB::transaction(function () use ($data) {
+            $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
+            $amount = round((float) $data['balance'], 2);
+            $user->balance = round((float) $user->balance + $amount, 2);
+            $user->save();
+
+            $ledger = new UserLedger();
+            $ledger->user_id = $user->id;
+            $ledger->reason = 'admin_balance_adjustment';
+            $ledger->perticulation = 'Admin credit: ' . $data['reason'];
+            $ledger->amount = $amount;
+            $ledger->credit = $amount;
+            $ledger->debit = 0;
+            $ledger->status = 'approved';
+            $ledger->date = now();
+            $ledger->save();
+        }, 3);
+
         return redirect()->back()->with('success', 'User balance added successful.');
     }
 
    public function minus_balance(Request $request)
     {
-        $validate = Validator::make($request->all(), [
-            'balance'=> 'required|numeric'
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'balance' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+            'reason' => ['required', 'string', 'min:8', 'max:1000'],
         ]);
-        if ($validate->fails()){
-            return redirect()->back()->withErrors($validate->errors());
+
+        $sufficient = DB::transaction(function () use ($data) {
+            $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
+            $amount = round((float) $data['balance'], 2);
+            if ($amount > (float) $user->balance) {
+                return false;
+            }
+
+            $user->balance = round((float) $user->balance - $amount, 2);
+            $user->save();
+
+            $ledger = new UserLedger();
+            $ledger->user_id = $user->id;
+            $ledger->reason = 'admin_balance_adjustment';
+            $ledger->perticulation = 'Admin debit: ' . $data['reason'];
+            $ledger->amount = $amount;
+            $ledger->credit = 0;
+            $ledger->debit = $amount;
+            $ledger->status = 'approved';
+            $ledger->date = now();
+            $ledger->save();
+
+            return true;
+        }, 3);
+
+        if (!$sufficient) {
+            return redirect()->back()->with('error', 'Balance must be less than or equal to the user balance.');
         }
 
-        $user = User::find($request->user_id);
-        if ($request->balance <= $user->balance){
-            $user->balance = $user->balance - $request->balance;
-            $user->update();
-            return redirect()->back()->with('success', 'User balance minus successful.');
-        }else{
-            return redirect()->back()->with('error', 'Balance must be less then user balance');
-        }
+        return redirect()->back()->with('success', 'User balance adjusted successfully.');
     }
 
     public function ppss(Request $request){
-                $user = User::find($request->user_id);
-                $user->password = \Hash::make($request->ppss);
-                $user->update();
-                return redirect()->back()->with('success', 'Updated Password');
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'ppss' => ['required', 'string', 'min:12', 'max:255'],
+        ]);
+        $user = User::findOrFail($data['user_id']);
+        $user->password = Hash::make($data['ppss']);
+        $user->save();
+
+        return redirect()->back()->with('success', 'Updated Password');
     }
 }
 

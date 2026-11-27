@@ -84,9 +84,9 @@
       <img src="/public/site/img/footer/mboard_active.png" alt="product">
       <p class="text-sm">Products</p>
     </a>
-    <a href="/my-team" class="item" id="notice-link">
+    <a href="{{ route('team.share') }}" class="item" id="notice-link">
       <img src="/public/site/img/footer/notice_active.png" alt="team">
-      <p class="text-sm">team</p>
+      <p class="text-sm">Équipe</p>
     </a>
     <a href="/profile" class="item" id="account-link">
       <img src="/public/site/img/footer/account_active.png" alt="Account">
@@ -108,7 +108,7 @@
     document.getElementById('product-link').classList.add('active');
   } else if (currentPath === '/home' || currentPath.startsWith('/home')) {
     document.getElementById('home-link').classList.add('active');
-  } else if (currentPath === '/my-team' || currentPath.startsWith('/my-team')) {
+  } else if (currentPath === '/team/share') {
     document.getElementById('notice-link').classList.add('active');
   } else if (currentPath === '/profile' || currentPath.startsWith('/profile')) {
     document.getElementById('account-link').classList.add('active');

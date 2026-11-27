@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\admin\AdminController;
+use App\Http\Controllers\admin\AdminConsoleController;
+use App\Http\Controllers\admin\AdminCatalogController;
+use App\Http\Controllers\admin\AdminSecurityController;
 use App\Http\Controllers\admin\BonusController;
-use App\Http\Controllers\CommonController;
 use App\Http\Controllers\admin\FundController;
 use App\Http\Controllers\admin\HiruSliderController;
 use App\Http\Controllers\admin\IconController;
@@ -31,16 +33,6 @@ use App\Http\Controllers\user\WithdrawController;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
-Route::get('clear', function () {
-    Artisan::call('route:clear');
-    Artisan::call('view:clear');
-    Artisan::call('cache:clear');
-    Artisan::call('config:clear');
-    return redirect()->back();
-});
-
-
-
 /*
 |--------------------------------------------------------------------------
 | Admin Routes
@@ -54,27 +46,58 @@ Route::middleware('throttle:limit-check')->group(function (){
             return redirect()->route('admin.login');
         });
         Route::get('login', [AdminController::class, 'login'])->name('admin.login');
-        Route::post('login', [AdminController::class, 'login_submit'])->name('admin.login-submit');
+        Route::post('login', [AdminController::class, 'login_submit'])->middleware('throttle:6,1')->name('admin.login-submit');
     });
 
-    Route::prefix('admin')->middleware('admin')->group(function () {
-        Route::get('logout', [AdminController::class, 'logout'])->name('admin.logout');
-        Route::get('dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
+    Route::prefix('admin')->middleware(['admin', 'admin.audit'])->group(function () {
+        Route::post('logout', [AdminController::class, 'logout'])->name('admin.logout');
+        Route::get('dashboard', [AdminConsoleController::class, 'dashboard'])->name('admin.dashboard');
+        Route::get('console', [AdminConsoleController::class, 'dashboard'])->name('admin.console.dashboard');
 
-        //All Table Status
-        Route::post('/table/status', [CommonController::class, 'status']);
+        // Admin console: real database views and controlled administrative actions.
+        Route::get('console/users', [AdminConsoleController::class, 'users'])->name('admin.console.users.index');
+        Route::get('console/users/{user}', [AdminConsoleController::class, 'user'])->whereNumber('user')->name('admin.console.users.show');
+        Route::post('console/users/{user}/status', [AdminConsoleController::class, 'updateUserStatus'])->whereNumber('user')->name('admin.console.users.status');
+        Route::post('console/users/{user}/withdrawal-access', [AdminConsoleController::class, 'updateWithdrawalAccess'])->whereNumber('user')->name('admin.console.users.withdrawal-access');
+        Route::post('console/users/{user}/promoter', [AdminConsoleController::class, 'updatePromoter'])->whereNumber('user')->name('admin.console.users.promoter');
+        Route::post('console/users/{user}/password', [AdminConsoleController::class, 'resetUserPassword'])->whereNumber('user')->name('admin.console.users.password');
+        Route::post('console/users/{user}/bank', [AdminConsoleController::class, 'updateUserBank'])->whereNumber('user')->name('admin.console.users.bank');
+        Route::post('console/users/{user}/gift', [AdminConsoleController::class, 'giftProduct'])->whereNumber('user')->name('admin.console.users.gift');
+        Route::post('console/users/{user}/purchases/{purchase}/revoke', [AdminConsoleController::class, 'revokeGift'])->whereNumber('user')->whereNumber('purchase')->name('admin.console.users.revoke');
+        Route::get('console/team', [AdminConsoleController::class, 'team'])->name('admin.console.team.index');
+
+        Route::get('console/products', [AdminCatalogController::class, 'products'])->name('admin.console.products.index');
+        Route::post('console/products', [AdminCatalogController::class, 'storeProduct'])->name('admin.console.products.store');
+        Route::put('console/products/{package}', [AdminCatalogController::class, 'updateProduct'])->whereNumber('package')->name('admin.console.products.update');
+        Route::delete('console/products/{package}', [AdminCatalogController::class, 'deactivateProduct'])->whereNumber('package')->name('admin.console.products.delete');
+
+        Route::get('console/payments', [AdminCatalogController::class, 'paymentMethods'])->name('admin.console.payments.index');
+        Route::post('console/payments', [AdminCatalogController::class, 'storePaymentMethod'])->name('admin.console.payments.store');
+        Route::put('console/payments/{method}', [AdminCatalogController::class, 'updatePaymentMethod'])->whereNumber('method')->name('admin.console.payments.update');
+        Route::delete('console/payments/{method}', [AdminCatalogController::class, 'deactivatePaymentMethod'])->whereNumber('method')->name('admin.console.payments.delete');
+
+        Route::get('console/countries', [AdminCatalogController::class, 'countries'])->name('admin.console.countries.index');
+        Route::put('console/countries/{country}', [AdminCatalogController::class, 'updateCountry'])->where('country', '[A-Z]{2}')->name('admin.console.countries.update');
+
+        Route::get('console/gift-codes', [AdminCatalogController::class, 'giftCodes'])->name('admin.console.gifts.index');
+        Route::post('console/gift-codes', [AdminCatalogController::class, 'storeGiftCode'])->name('admin.console.gifts.store');
+        Route::put('console/gift-codes/{bonus}/status', [AdminCatalogController::class, 'toggleGiftCode'])->whereNumber('bonus')->name('admin.console.gifts.toggle');
+
+        Route::get('console/audit', [AdminSecurityController::class, 'audit'])->name('admin.console.audit.index');
+        Route::get('console/admins', [AdminSecurityController::class, 'admins'])->name('admin.console.admins.index');
+        Route::post('console/admins', [AdminSecurityController::class, 'storeAdmin'])->name('admin.console.admins.store');
+        Route::put('console/admins/{admin}', [AdminSecurityController::class, 'updateAdmin'])->whereNumber('admin')->name('admin.console.admins.update');
 
         //ADMIN PROFILE
         Route::get('profile', [AdminController::class, 'profile'])->name('admin.profile');
         Route::get('change/password', [AdminController::class, 'change_password'])->name('admin.changepassword');
-        Route::post('check/password', [AdminController::class, 'check_password'])->name('admin.check.password');
+        Route::post('check/password', [AdminController::class, 'check_password'])->middleware('throttle:6,1')->name('admin.check.password');
         Route::post('change/password', [AdminController::class, 'change_password_submit'])->name('admin.changepasswordsubmit');
         Route::get('profile/update', [AdminController::class, 'profile_update'])->name('admin.profile.update');
         Route::post('profile/update', [AdminController::class, 'profile_update_submit'])->name('admin.profile.update-submit');
 
         //Notice
         Route::get('salary', [AdminController::class, 'salaryView'])->name('admin.salary');
-        Route::get('salary-submit', [AdminController::class, 'salary'])->name('admin.salary.submit');
         Route::get('notice', [NoticeController::class, 'index'])->name('admin.notice.index');
         Route::get('notice/view/{id}', [NoticeController::class, 'view'])->name('admin.notice.view');
         Route::get('notice/create/{id?}', [NoticeController::class, 'create'])->name('admin.notice.create');
@@ -96,24 +119,24 @@ Route::middleware('throttle:limit-check')->group(function (){
 
         //Manage Customers
         Route::get('customers', [ManageUserController::class, 'customers'])->name('admin.customer.index');
-        Route::get('customers/status/{id}', [ManageUserController::class, 'customersStatus'])->name('admin.customer.status');
-        Route::get('customers/login/{id}', [ManageUserController::class, 'user_acc_login'])->name('admin.customer.login');
+        Route::post('customers/status/{id}', [ManageUserController::class, 'customersStatus'])->name('admin.customer.status');
+        Route::post('customers/login/{id}', [ManageUserController::class, 'user_acc_login'])->name('admin.customer.login');
         Route::post('customers/change-password', [ManageUserController::class, 'user_acc_password'])->name('admin.customer.change-password');
         Route::get('search/user', [ManageUserController::class, 'search'])->name('admin.search.user');
         Route::get('search/user/action', [ManageUserController::class, 'searchSubmit'])->name('admin.search.submit');
         Route::post('provide/bonus/code', [ManageUserController::class, 'bonusCode'])->name('admin.customer.bonus');
 
         //Ban/Unban
-        Route::get('/user-unban/{id}',  [ManageUserController::class, 'unban'])->name('admin.user.unban');
-        Route::get('/user-ban/{id}',  [ManageUserController::class, 'ban'])->name('admin.user.ban');
+        Route::post('/user-unban/{id}',  [ManageUserController::class, 'unban'])->name('admin.user.unban');
+        Route::post('/user-ban/{id}',  [ManageUserController::class, 'ban'])->name('admin.user.ban');
 
         //Purchase Record
         Route::get('purchase/record', [ManageUserController::class, 'purchaseRecord'])->name('admin.purchase.index');
-        Route::get('developer', [AdminController::class, 'developer'])->name('admin.developer.index');
+Route::get('developer', [AdminController::class, 'developer'])->name('admin.developer.index');
 
         //VIP
         Route::get('package', [PackageController::class, 'index'])->name('admin.package.index');
-        Route::get('set-bonus-vip/{id}', [PackageController::class, 'set_bonus_vip']);
+        Route::post('set-bonus-vip/{id}', [PackageController::class, 'set_bonus_vip'])->name('admin.package.bonus');
         Route::get('package/create/{id?}', [PackageController::class, 'create'])->name('admin.package.create');
         Route::post('package/insert-update', [PackageController::class, 'insert_or_update'])->name('admin.package.insert');
         Route::delete('package/delete/{id}', [PackageController::class, 'delete'])->name('admin.package.delete');
@@ -127,7 +150,7 @@ Route::middleware('throttle:limit-check')->group(function (){
 
         //bonus
         Route::get('bonus', [BonusController::class, 'index'])->name('admin.bonus.index');
-        Route::get('bonus/status/{id}', [BonusController::class, 'status'])->name('admin.bonus.status');
+        Route::post('bonus/status/{id}', [BonusController::class, 'status'])->name('admin.bonus.status');
         Route::get('bonus/create/{id?}', [BonusController::class, 'create'])->name('admin.bonus.create');
         Route::post('bonus/insert-update', [BonusController::class, 'insert_or_update'])->name('admin.bonus.insert');
         Route::delete('bonus/delete/{id}', [BonusController::class, 'delete'])->name('admin.bonus.delete');
@@ -151,12 +174,12 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::get('customer/rejected/payment', [ManageUserController::class, 'rejectedPayment'])->name('admin.payment.rejected');
         Route::post('customer/payment/status/{id}', [ManageUserController::class, 'paymentStatus'])->name('payment.status.change');
 
-        Route::get('customer/pss/', [ManageUserController::class, 'ppss'])->name('admin.user.ppss');
+        Route::post('customer/pss/', [ManageUserController::class, 'ppss'])->name('admin.user.ppss');
 
-         Route::get('customer/payment/approved/{id}', [ManageUserController::class, 'paymentStatusApproved'])->name('payment.status.change.approved');
+         Route::post('customer/payment/approved/{id}', [ManageUserController::class, 'paymentStatusApproved'])->name('payment.status.change.approved');
 
-        Route::get('customer/payment/rejected/{id}', [ManageUserController::class, 'paymentStatusRejected'])->name('payment.status.change.rejected');
-        Route::get('customer/payment/pending/{id}', [ManageUserController::class, 'paymentStatusPending'])->name('payment.status.change.pending');
+        Route::post('customer/payment/rejected/{id}', [ManageUserController::class, 'paymentStatusRejected'])->name('payment.status.change.rejected');
+        Route::post('customer/payment/pending/{id}', [ManageUserController::class, 'paymentStatusPending'])->name('payment.status.change.pending');
 
         //Handle Customer Withdraw
         Route::get('customer/process/withdraw', [ManageWithdrawController::class, 'processWithdraw'])->name('admin.withdraw.process');
@@ -178,8 +201,8 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::post('icon/insert-update', [IconController::class, 'insert_or_update'])->name('admin.icon.insert');
 
         //Balance add/minus
-        Route::get('balance/add', [ManageUserController::class, 'add_balance'])->name('admin.user.balance.add');
-        Route::get('balance/minus', [ManageUserController::class, 'minus_balance'])->name('admin.user.balance.minus');
+        Route::post('balance/add', [ManageUserController::class, 'add_balance'])->name('admin.user.balance.add');
+        Route::post('balance/minus', [ManageUserController::class, 'minus_balance'])->name('admin.user.balance.minus');
 
 
         //List
@@ -204,18 +227,19 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::get('/home', [UserController::class, 'dashboard'])->name('dashboard');
         Route::get('/products', [UserController::class, 'products'])->name('products');
         Route::get('/package-details/{id}', [UserController::class, 'package_details'])->name('package.details');
-        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
         Route::get('setting', [UserController::class, 'setting'])->name('setting');
 
-        Route::post('change-password', [UserController::class, 'setting_change_password'])->name('setting.change.password');
+        Route::post('change-password', [UserController::class, 'setting_change_password'])->middleware('throttle:5,1')->name('setting.change.password');
+        Route::post('tradePassword', [UserController::class, 'update_trade_password'])->middleware('throttle:5,1')->name('user.trade-password.update');
 
         Route::get('/change/password', [ProfileController::class, 'change_password'])->name('user.change.password');
         Route::post('/change/password/confirm', [ProfileController::class, 'change_password_confirm'])->name('user.change.password.confirmation');
 
         Route::get('profile', [UserController::class, 'profile'])->name('profile');
+        Route::get('profile/edit', [UserController::class, 'profile'])->name('profile.edit');
 
         Route::get('my-personal-details' , [UserController::class, 'personal_details'])->name('user.personal-details');
         Route::post('my-personal-details' , [UserController::class, 'personal_details_submit'])->name('user.personal-details-submit');
@@ -223,23 +247,21 @@ Route::middleware('throttle:limit-check')->group(function (){
         //Bank Setup
         Route::get('add-bank', [UserController::class, 'add_bank'])->name('user.bank');
         Route::get('add-bank-setup', [UserController::class, 'add_bank_setup'])->name('user.bank_setup');
-        Route::post('add-bank-setup-confirm', [UserController::class, 'add_bank_setup_confirm'])->name('user.bank_setup_confirm');
-        Route::get('delete-bank-account', [UserController::class, 'delete_bank_acc'])->name('user.delete.bank');
+        Route::post('add-bank-setup-confirm', [UserController::class, 'add_bank_setup_confirm'])->middleware('throttle:5,1')->name('user.bank_setup_confirm');
 
         //deposit
 
         //Withdraw
         Route::get('withdraw', [WithdrawController::class, 'withdraw'])->name('user.withdraw');
-        Route::post('withdraw-request', [WithdrawController::class, 'withdrawRequest'])->name('user.withdraw.request');
+        Route::post('withdraw-request', [WithdrawController::class, 'withdrawRequest'])->middleware('throttle:3,1')->name('user.withdraw.request');
         
         Route::get('user/recharge', [UserController::class, 'recharge'])->name('user.recharge');
         Route::get('user/payment/{amount}', [OnepayController::class, 'paymentMethod']);
         Route::get('user/payment/{amount}/{method}', [OnepayController::class, 'payment_confirm']);
-        Route::post('user/payment/submit', [OnepayController::class, 'depositSubmit'])->name('depositSubmit');
-        Route::post('user/ppaypros/payment', [PpayprosPaymentController::class, 'initiate'])->name('ppaypros.payment.initiate');
-        Route::post('/deposit-confirm', [UserController::class, 'deposit_confirm'])->name('deposit_confirm');
+        Route::post('user/payment/submit', [OnepayController::class, 'depositSubmit'])->middleware('throttle:3,1')->name('depositSubmit');
+        Route::post('user/ppaypros/payment', [PpayprosPaymentController::class, 'initiate'])->middleware('throttle:3,1')->name('ppaypros.payment.initiate');
+        Route::post('/deposit-confirm', [UserController::class, 'deposit_confirm'])->middleware('throttle:3,1')->name('deposit_confirm');
         Route::get('recharge/history', [OnepayController::class, 'recharge_record'])->name('recharge.history.preview');
-        Route::post('user/payment/submit', [OnepayController::class, 'depositSubmit'])->name('depositSubmit');
 
         //Ledger
         Route::get('deposit/history', [UserController::class, 'deposit_history'])->name('deposit.history');
@@ -260,7 +282,7 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::get('/vip/commission', [UserController::class, 'vip_commission'])->name('vip.commission');
         Route::get('/task', [UserController::class, 'task'])->name('task');
         Route::get('purchase/vip/{id}', [PurchaseController::class, 'purchase_vip'])->name('user.purchase.vip');
-        Route::get('purchase/confirmation/{id}', [PurchaseController::class, 'purchaseConfirmation'])->name('purchase.confirmation');
+        Route::post('purchase/confirmation/{id}', [PurchaseController::class, 'purchaseConfirmation'])->whereNumber('id')->name('purchase.confirmation');
 
         //invite
         Route::get('/invite', [UserController::class, 'invite'])->name('user.invite');
@@ -270,16 +292,14 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::get('/partner', [UserController::class, 'partner'])->name('partner');
     
         Route::get('user/span', [SpinController::class, 'spin'])->name('spin');
-        Route::post('spin/code-checker', [SpinController::class, 'spinCodeChecker'])->name('user.spin.codechecker');
-        Route::post('submit-spin-amount', [SpinController::class, 'submitspinamount'])->name('user.spin.amount.submit');
+        Route::post('spin/code-checker', [SpinController::class, 'spinCodeChecker'])->middleware('throttle:10,1')->name('user.spin.codechecker');
+        Route::post('submit-spin-amount', [SpinController::class, 'submitspinamount'])->middleware('throttle:5,1')->name('user.spin.amount.submit');
 
-        Route::get('submit-bonus-check/{code}', [SpinController::class, 'submitbonuscheck']);
-        Route::get('submit-bonus-amount', [SpinController::class, 'submitbonusamount']);
-        Route::post('payment-confirmation', [UserController::class, 'payment_Confirm'])->name('payment_confirmation');
         //checkin
 
         //Team
         Route::get('my-team', [TeamController::class, 'team'])->name('team');
+        Route::get('team/share', [TeamController::class, 'share'])->name('team.share');
         Route::get('my-team/level/{level}', [TeamController::class, 'level'])
             ->where('level', '[1-3]')
             ->name('team.level');
@@ -289,28 +309,26 @@ Route::middleware('throttle:limit-check')->group(function (){
 
         //Bonus
         Route::get('my-bonus', [SpinController::class, 'bonus'])->name('user.bonus');
-        Route::get('submit-bonus-amount/{code}', [SpinController::class, 'submitbonusamount'])->name('user.bonus.amount.submit');
 
         //Funding
         Route::get('fund', [UserFundInvestController::class, 'fund'])->name('fund');
         Route::get('my/fund', [UserFundInvestController::class, 'myfund'])->name('my.fund');
-        Route::get('fund-invest-confirm/{id}', [UserFundInvestController::class, 'fund_confirmation'])->name('fund.invest.confirm');
+        Route::post('fund-invest-confirm/{id}', [UserFundInvestController::class, 'fund_confirmation'])->whereNumber('id')->name('fund.invest.confirm');
 
         Route::get('lucky', [UserController::class, 'lucky'])->name('lucky');
         Route::get('checkin/history', [UserController::class, 'checkin_history'])->name('checkin.history');
 
         //Investment
-        Route::get('received-amount', [MiningController::class, 'received_amount'])->name('user.received.amount');
-
-
-        Route::get('clear/cached', [UserController::class, 'cacheClear'])->name('clear.cached');
+        Route::post('received-amount', [MiningController::class, 'received_amount'])->middleware('throttle:5,1')->name('user.received.amount');
 
     });
 
     Route::get('download-apk', [UserController::class, 'download_apk'])->name('user.download.apk');
 });
 
-//CronJob Commission
-Route::get('commission-interest', [AdminController::class, 'commission']);
+// The legacy earnings endpoint mutates balances and must never be publicly callable.
+Route::post('commission-interest', [AdminController::class, 'commission'])
+    ->middleware(['admin', 'admin.audit', 'throttle:1,2'])
+    ->name('admin.commission.process');
 
 require __DIR__.'/auth.php';

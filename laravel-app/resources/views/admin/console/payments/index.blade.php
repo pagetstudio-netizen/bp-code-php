@@ -1,0 +1,50 @@
+@extends('admin.partials.master')
+@section('admin_content')
+<div class="console-shell container-fluid">
+    @include('admin.console._styles')
+    <header class="console-heading"><div><h2>Moyens de paiement</h2><p>Configuration des méthodes selon le pays et le type d’opération.</p></div></header>
+    @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
+    @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Vérifiez les informations saisies.</strong><ul class="mb-0 mt-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+    <section class="card console-card mb-2"><div class="card-header"><h4 class="mb-0">Ajouter un moyen de paiement</h4></div><div class="card-body">
+        <form method="POST" action="{{ route('admin.console.payments.store') }}" onsubmit="return confirm('Ajouter cette méthode de paiement pour le pays et l’opération indiqués ?')">@csrf
+            <div class="form-row">
+                <div class="form-group col-md-4"><label class="console-form-label" for="method-name-new">Nom</label><input id="method-name-new" class="form-control" name="name" maxlength="150" required></div>
+                <div class="form-group col-md-3"><label class="console-form-label" for="method-country-new">Pays</label><select id="method-country-new" class="form-control" name="country_code" required><option value="">Sélectionner un pays</option>@foreach($countries as $country)<option value="{{ $country->code }}">{{ $country->name }}</option>@endforeach</select></div>
+                <div class="form-group col-md-2"><label class="console-form-label" for="method-type-new">Opération</label><select id="method-type-new" class="form-control" name="type" required><option value="deposit">Dépôt</option><option value="withdrawal">Retrait</option><option value="both">Dépôt et retrait</option></select></div>
+                <div class="form-group col-md-3"><label class="console-form-label" for="method-status-new">État</label><select id="method-status-new" class="form-control" name="status"><option value="active">Actif</option><option value="inactive">Inactif</option></select></div>
+            </div>
+            <div class="form-row mt-1">
+                <div class="form-group col-md-4"><label class="console-form-label" for="method-number-new">Numéro</label><input id="method-number-new" class="form-control" name="number"></div>
+                <div class="form-group col-md-4"><label class="console-form-label" for="minimum-recharge-new">Dépôt minimum</label><input id="minimum-recharge-new" class="form-control" type="number" min="0" step="0.01" name="minimum_recharge"></div>
+                <div class="form-group col-md-4"><label class="console-form-label" for="maximum-recharge-new">Dépôt maximum</label><input id="maximum-recharge-new" class="form-control" type="number" min="0" step="0.01" name="maximum_recharge"></div>
+                <div class="form-group col-md-4"><label class="console-form-label" for="recharge-charge-new">Frais de dépôt</label><input id="recharge-charge-new" class="form-control" type="number" min="0" step="0.01" name="recharge_charge"></div>
+                <div class="form-group col-md-4"><label class="console-form-label" for="minimum-withdraw-new">Retrait minimum</label><input id="minimum-withdraw-new" class="form-control" type="number" min="0" step="0.01" name="minimum_withdraw"></div>
+                <div class="form-group col-md-4"><label class="console-form-label" for="maximum-withdraw-new">Retrait maximum</label><input id="maximum-withdraw-new" class="form-control" type="number" min="0" step="0.01" name="maximum_withdraw"></div>
+                <div class="form-group col-md-4"><label class="console-form-label" for="withdraw-charge-new">Frais de retrait</label><input id="withdraw-charge-new" class="form-control" type="number" min="0" step="0.01" name="withdraw_charge"></div>
+                <div class="form-group col-12"><label class="console-form-label" for="method-reason-new">Motif de création</label><textarea id="method-reason-new" class="form-control" name="reason" maxlength="1000" required></textarea></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Ajouter la méthode</button>
+        </form>
+    </div></section>
+    <section class="card console-card"><div class="card-header"><h4 class="mb-0">Méthodes configurées</h4></div><div class="card-body">
+        @if($methods->count())<div class="console-table-wrap"><table class="table table-striped console-table"><thead><tr><th>Nom</th><th>Pays</th><th>Opération</th><th>État</th><th>Actions</th></tr></thead><tbody>
+            @foreach($methods as $method)<tr><td colspan="4"><form id="method-{{ $method->id }}" method="POST" action="{{ route('admin.console.payments.update',$method->id) }}" onsubmit="return confirm('Confirmer la modification de cette méthode de paiement ?')">@csrf @method('PUT')
+                <div class="form-row mb-0">
+                    <div class="form-group col-md-4 mb-1"><label class="sr-only" for="method-name-{{ $method->id }}">Nom de la méthode</label><input id="method-name-{{ $method->id }}" class="form-control" name="name" value="{{ $method->name ?? $method->method_name }}" required></div>
+                    <div class="form-group col-md-3 mb-1"><label class="sr-only" for="method-country-{{ $method->id }}">Pays</label><select id="method-country-{{ $method->id }}" class="form-control" name="country_code" required><option value="">Sélectionner</option>@foreach($countries as $country)<option value="{{ $country->code }}" @selected(($method->country_code ?? data_get($method,'country.code')) === $country->code)>{{ $country->name }}</option>@endforeach</select></div>
+                    <div class="form-group col-md-2 mb-1"><label class="sr-only" for="method-type-{{ $method->id }}">Type d’opération</label><select id="method-type-{{ $method->id }}" class="form-control" name="type" required><option value="deposit" @selected(($method->operation_type ?? 'both') === 'deposit')>Dépôt</option><option value="withdrawal" @selected(($method->operation_type ?? 'both') === 'withdrawal')>Retrait</option><option value="both" @selected(($method->operation_type ?? 'both') === 'both')>Dépôt et retrait</option></select></div>
+                    <div class="form-group col-md-3 mb-1"><label class="sr-only" for="method-status-{{ $method->id }}">État</label><select id="method-status-{{ $method->id }}" class="form-control" name="status"><option value="active" @selected(($method->status ?? '') === 'active')>Actif</option><option value="inactive" @selected(($method->status ?? '') !== 'active')>Inactif</option></select></div>
+                    <div class="form-group col-md-4 mb-1"><label class="sr-only" for="method-number-{{ $method->id }}">Numéro</label><input id="method-number-{{ $method->id }}" class="form-control" name="number" value="{{ $method->number ?? '' }}" aria-label="Numéro"></div>
+                    <div class="form-group col-md-4 mb-1"><label class="sr-only" for="min-recharge-{{ $method->id }}">Dépôt minimum</label><input id="min-recharge-{{ $method->id }}" class="form-control" type="number" min="0" step="0.01" name="minimum_recharge" value="{{ $method->minimum_recharge ?? '' }}" aria-label="Dépôt minimum"></div>
+                    <div class="form-group col-md-4 mb-1"><label class="sr-only" for="max-recharge-{{ $method->id }}">Dépôt maximum</label><input id="max-recharge-{{ $method->id }}" class="form-control" type="number" min="0" step="0.01" name="maximum_recharge" value="{{ $method->maximum_recharge ?? '' }}" aria-label="Dépôt maximum"></div>
+                    <div class="form-group col-md-4 mb-1"><label class="sr-only" for="recharge-charge-{{ $method->id }}">Frais de dépôt</label><input id="recharge-charge-{{ $method->id }}" class="form-control" type="number" min="0" step="0.01" name="recharge_charge" value="{{ $method->recharge_charge ?? '' }}" aria-label="Frais de dépôt"></div>
+                    <div class="form-group col-md-4 mb-1"><label class="sr-only" for="min-withdraw-{{ $method->id }}">Retrait minimum</label><input id="min-withdraw-{{ $method->id }}" class="form-control" type="number" min="0" step="0.01" name="minimum_withdraw" value="{{ $method->minimum_withdraw ?? '' }}" aria-label="Retrait minimum"></div>
+                    <div class="form-group col-md-4 mb-1"><label class="sr-only" for="max-withdraw-{{ $method->id }}">Retrait maximum</label><input id="max-withdraw-{{ $method->id }}" class="form-control" type="number" min="0" step="0.01" name="maximum_withdraw" value="{{ $method->maximum_withdraw ?? '' }}" aria-label="Retrait maximum"></div>
+                    <div class="form-group col-md-4 mb-1"><label class="sr-only" for="withdraw-charge-{{ $method->id }}">Frais de retrait</label><input id="withdraw-charge-{{ $method->id }}" class="form-control" type="number" min="0" step="0.01" name="withdraw_charge" value="{{ $method->withdraw_charge ?? '' }}" aria-label="Frais de retrait"></div>
+                    <div class="form-group col-12 mb-1"><label class="console-form-label" for="method-reason-{{ $method->id }}">Motif de modification</label><input id="method-reason-{{ $method->id }}" class="form-control" name="reason" maxlength="1000" required></div>
+                </div></form></td><td><button form="method-{{ $method->id }}" type="submit" class="btn btn-sm btn-outline-primary mb-1">Enregistrer</button>
+                <form method="POST" action="{{ route('admin.console.payments.delete',$method->id) }}" onsubmit="return confirm('Désactiver ce moyen de paiement ? Les références existantes seront conservées.')">@csrf @method('DELETE')<input class="form-control form-control-sm mb-1" name="reason" maxlength="1000" placeholder="Motif obligatoire" required><button class="btn btn-sm btn-outline-danger" type="submit">Désactiver</button></form></td></tr>@endforeach
+        </tbody></table></div>@else<div class="console-empty">Aucun moyen de paiement configuré.</div>@endif
+    </div></section>
+</div>
+@endsection

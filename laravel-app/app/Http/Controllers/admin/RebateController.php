@@ -19,13 +19,28 @@ class RebateController extends Controller
 
     public function insert_or_update(Request $request)
     {
+        $data = $request->validate([
+            'team_commission1' => ['required', 'numeric', 'min:0', 'max:100'],
+            'team_commission2' => ['required', 'numeric', 'min:0', 'max:100'],
+            'team_commission3' => ['required', 'numeric', 'min:0', 'max:100'],
+            'interest_commission1' => ['required', 'numeric', 'min:0', 'max:100'],
+            'interest_commission2' => ['required', 'numeric', 'min:0', 'max:100'],
+            'interest_commission3' => ['required', 'numeric', 'min:0', 'max:100'],
+        ]);
+        if (
+            (float) $data['team_commission1'] + (float) $data['team_commission2'] + (float) $data['team_commission3'] > 100
+            || (float) $data['interest_commission1'] + (float) $data['interest_commission2'] + (float) $data['interest_commission3'] > 100
+        ) {
+            return back()->withErrors(['team_commission1' => 'Le total des taux par catégorie ne peut pas dépasser 100 %.'])->withInput();
+        }
+
         $model = Rebate::findOrFail(1);
-        $model->team_commission1 = $request->team_commission1;
-        $model->team_commission2 = $request->team_commission2;
-        $model->team_commission3 = $request->team_commission3;
-        $model->interest_commission1 = $request->interest_commission1;
-        $model->interest_commission2 = $request->interest_commission2;
-        $model->interest_commission3 = $request->interest_commission3;
+        $model->team_commission1 = $data['team_commission1'];
+        $model->team_commission2 = $data['team_commission2'];
+        $model->team_commission3 = $data['team_commission3'];
+        $model->interest_commission1 = $data['interest_commission1'];
+        $model->interest_commission2 = $data['interest_commission2'];
+        $model->interest_commission3 = $data['interest_commission3'];
 
         $model->update();
         return redirect()->route($this->route.'.index')->with('success', 'Rebate Updated Successfully.');

@@ -32,7 +32,7 @@
                                                 @if(\App\Models\Admin::first()->salary_date != date('Y-m-d'))
                                                     <div class="alert alert-warning" style="font-size: 20px;margin-bottom: 15px;">When clicked this button please wait minimum 1 minutes</div>
 
-                                                    <a href="{{route('admin.salary.submit')}}" onclick="this.innerText = 'Processing...'" class="btn  btn-success">Submit Salary</a>
+                                                    <span class="text-muted">Le traitement automatique des salaires n’est pas configuré.</span>
                                                 @endif
 
                                             </h3>

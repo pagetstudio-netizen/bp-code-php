@@ -4,10 +4,12 @@ namespace App\Http\Controllers\user;
 
 use App\Http\Controllers\Controller;
 use App\Models\Deposit;
+use App\Models\PaymentCountry;
 use App\Services\Ppaypros\PpayprosClient;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -27,6 +29,13 @@ class PpayprosPaymentController extends Controller
         $user = $request->user();
         $countryCode = strtoupper((string) $request->input('country'));
         $country = $client->country($countryCode);
+
+        if (
+            Schema::hasTable('payment_countries')
+            && !PaymentCountry::where('country_code', $countryCode)->where('is_active', true)->exists()
+        ) {
+            return redirect()->back()->with('error', 'Le canal de paiement de ce pays est temporairement désactivé.');
+        }
 
         if (($user->phone_code ?? null) !== ($country['phone_code'] ?? null)) {
             return redirect()->back()->with('error', 'Choisissez le canal correspondant au pays de votre compte.');

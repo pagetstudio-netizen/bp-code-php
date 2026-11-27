@@ -24,7 +24,7 @@
         <div class="aboutpage" data-v-00a2d0b3="">
             <div class="van-nav-bar van-hairline--bottom navboxi" data-v-00a2d0b3="">
                 <div class="van-nav-bar__content">
-                    <div class="van-nav-bar__left van-haptics-feedback" onclick="window.location.href='{{route('user.team')}}'"><i
+                    <div class="van-nav-bar__left van-haptics-feedback" onclick="window.location.href='{{route('team')}}'"><i
                             class="van-badge__wrapper van-icon van-icon-arrow-left van-nav-bar__arrow"><!----><!---->
                             <!----></i><!----></div>
                     <div class="van-nav-bar__title van-ellipsis">Team Commission History</div><!----></div>

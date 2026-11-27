@@ -4,3 +4,16 @@
 # No need to store the pnpm store twice.
 .local
 attached_assets/
+
+# Never package local credentials, generated runtime data, or installed dependencies.
+/.env
+/.env.*
+!/.env.example
+/laravel-app/.env
+/laravel-app/.env.*
+!/laravel-app/.env.example
+/laravel-app/auth.json
+/laravel-app/vendor/
+/laravel-app/storage/logs/
+/laravel-app/storage/framework/
+/laravel-app/bootstrap/cache/

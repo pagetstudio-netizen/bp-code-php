@@ -121,32 +121,54 @@ if (! function_exists('error_redirect')) {
 if (! function_exists('uploadImage')) {
     function uploadImage($true_II_false_normal ,$request ,$input, $dir, $w=null, $h=null, $oldInput=null)
     {
-        $path = public_path(str_replace('/public/', '', $oldInput));
+        $managedDirectory = rtrim(public_path(trim($dir, '/')), DIRECTORY_SEPARATOR);
+        $path = null;
+        $oldRelativePath = ltrim(str_replace('/public/', '', (string) $oldInput), '/');
+        $oldAbsolutePath = realpath(public_path($oldRelativePath));
+        $managedAbsolutePath = realpath($managedDirectory) ?: $managedDirectory;
+        if (
+            $oldAbsolutePath
+            && str_starts_with($oldAbsolutePath, $managedAbsolutePath . DIRECTORY_SEPARATOR)
+        ) {
+            $path = $oldAbsolutePath;
+        }
+
         if ($request->hasFile($input)) {
-            if (File::exists($path)){
+            if ($path && File::exists($path)){
                 File::delete($path);
             }
         }
 
         if ($request->hasFile($input)) {
             $file = $request->file($input);
-            $namewithextension = $file->getClientOriginalName(); //Name with extension 'filename.jpg'
-            $name = explode('.', $namewithextension)[0]; // Filename 'filename'
-            $extension = $file->getClientOriginalExtension();
-            $file_name = time(). Str::random(3) . '.' . $extension;
+            $mimeExtensions = [
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/gif' => 'gif',
+                'image/webp' => 'webp',
+            ];
+            $mimeType = $file->getMimeType();
+            if (!$file->isValid() || !$mimeType || !isset($mimeExtensions[$mimeType]) || $file->getSize() > 5 * 1024 * 1024) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    $input => 'Le fichier doit être une image JPEG, PNG, GIF ou WebP de 5 Mo maximum.',
+                ]);
+            }
+
+            $file_name = Str::uuid()->toString() . '.' . $mimeExtensions[$mimeType];
+            $destinationPath = public_path(trim($dir, '/'));
+            if (!is_dir($destinationPath)) {
+                mkdir($destinationPath, 0755, true);
+            }
 
             if ($true_II_false_normal){
-                $destinationPath = public_path($dir);
                 $imgFile = Image::make($request->file($input)->getRealPath());
                 $imgFile->resize($w, $h, function ($constraint) {
                     $constraint->aspectRatio();
                 })->save($destinationPath.'/'.$file_name);
             }else{
-                $request->file($input)->move(public_path($dir), $file_name);
+                $request->file($input)->move($destinationPath, $file_name);
             }
 
-            \Artisan::call('view:clear');
-            \Artisan::call('cache:clear');
             $path = '/public/'. $dir . $file_name;
             return $path;
         }
@@ -157,9 +179,22 @@ if (! function_exists('uploadImage')) {
 if (! function_exists('deleteImage')) {
     function deleteImage($oldInput)
     {
-        $path = public_path(str_replace('/public/', '', $oldInput));
-        if (File::exists($path)){
-            File::delete($path);
+        $relativePath = ltrim(str_replace('/public/', '', (string) $oldInput), '/');
+        $absolutePath = realpath(public_path($relativePath));
+        $managedRoots = [
+            realpath(public_path('upload')) ?: public_path('upload'),
+            realpath(public_path('admin/assets/images/profile')) ?: public_path('admin/assets/images/profile'),
+        ];
+
+        foreach ($managedRoots as $root) {
+            if (
+                $absolutePath
+                && str_starts_with($absolutePath, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+                && File::exists($absolutePath)
+            ) {
+                File::delete($absolutePath);
+                break;
+            }
         }
         return true;
     }
@@ -285,98 +320,4 @@ if(! function_exists('registration_reword')){
         return 15;
     }
 }
-function debit_user_wallet($user_id, $type, $currency, $amount) {
-
-    $user = User::find($user_id);
-
-    // Default Data
-    $data = [
-        'status' => false,
-        'old_balance' => $user->balance,
-        'new_balance' => $user->balance,
-        'message' => 'Successful'
-    ];
-
-    // Recharge Balance
-    if($type == 1) {
-
-        if($user->balance < $amount){
-            //$data['status'] = false;
-            $data['message'] = 'You dont have enough recharge balance';
-
-            return $data;
-        }
-
-        // Debit Wallet
-        $user->balance = $user->balance - $amount;
-        $user->save();
-
-        $data['status'] = true;
-        $data['new_balance'] = $user->balance;
-    }
-
-    // Income Balance
-    if($type == 2) {
-
-        if($user->income < $amount){
-            //$data['status'] = false;
-            $data['message'] = 'You dont have enough withdrawal balance';
-
-            return $data;
-        }
-        
-        $data['old_balance'] = $user->income;
-
-        // Debit Wallet
-        $user->income = $user->income - $amount;
-        $user->save();
-
-        $data['status'] = true;
-        $data['new_balance'] = $user->income;
-    }
-
-    return $data;
-}
-
-function credit_user_wallet($user_id, $type, $currency, $amount) {
-
-    $user = User::find($user_id);
-
-    // Default Data
-    $data = [
-        'status' => false,
-        'old_balance' => $user->balance,
-        'new_balance' => $user->balance,
-        'message' => 'Successful'
-    ];
-
-    // Recharge Balance
-    if($type == 1) {
-
-        // Credit Wallet
-        $user->balance = $user->balance + $amount;
-        $user->save();
-
-        $data['status'] = true;
-        $data['new_balance'] = $user->balance;
-    }
-
-    // Income Balance
-    if($type == 2) {
-
-        $data['old_balance'] = $user->income;
-
-        // Debit Wallet
-        $user->income = $user->income + $amount;
-        $user->save();
-
-        $data['status'] = true;
-        $data['new_balance'] = $user->income;
-    }
-
-    return $data;
-}
-
-
-
 ?>

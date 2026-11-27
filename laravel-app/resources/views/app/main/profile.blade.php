@@ -311,7 +311,7 @@
     <!--        </div>--> 
     <div class="user_card"> 
      <div class="item"> 
-      <a href="/ordered" style="width: 100%"> <img src="/public/site/img/user/orders.png" style="display: inline"> <p class="title">Orders</p> </a> 
+      <a href="{{ route('products', ['tab' => 'mine']) }}" style="width: 100%"> <img src="/public/site/img/user/orders.png" style="display: inline"> <p class="title">Orders</p> </a>
       <p class="right_icon"><i class="layui-icon layui-icon-right"></i></p> 
      </div> 
     </div> 
@@ -371,6 +371,20 @@
       <p class="right_icon"><i class="layui-icon layui-icon-right"></i></p> 
      </div> 
     </div> 
+    @php
+     $linkedAdmin = \App\Models\Admin::where('email', auth()->user()->email)->first();
+    @endphp
+    @if($linkedAdmin && in_array($linkedAdmin->type ?? null, ['admin','super_admin'], true) && ($linkedAdmin->is_active ?? true))
+    <div class="user_card">
+     <div class="item">
+      <a href="{{ route('admin.login') }}" style="width: 100%">
+       <i class="layui-icon layui-icon-console" style="font-size: 22px;display: inline-block;width: 24px;color:#0F7A5A"></i>
+       <p class="title">Espace administrateur</p>
+      </a>
+      <p class="right_icon"><i class="layui-icon layui-icon-right"></i></p>
+     </div>
+    </div>
+    @endif
    </div> 
    <div class="logout" style="border-radius:20px;text-align: center;"> 
     <a href="/logout" style="line-height: 20px;font-size: 18px"><i class="layui-icon layui-icon-logout layui-font-18"></i> Logout</a> 

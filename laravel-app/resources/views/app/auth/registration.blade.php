@@ -47,7 +47,7 @@
                 </div>
                 <div class="layui-form-item">
                   <div class="layui-input-wrap">
-                    <input type="text" style="border-radius: 100px;" name="ref_by" value="{{isset($ref_by) && !empty($ref_by) && $ref_by != null ? $ref_by : rand(0,99999999)}}" lay-verify="required" placeholder="Saisissez le code de parrainage" autocomplete="off" class="layui-input" required>
+                    <input type="text" style="border-radius: 100px;" name="ref_by" value="{{ old('ref_by', $ref_by ?? '') }}" lay-verify="required" placeholder="Saisissez le code de parrainage" autocomplete="off" class="layui-input" required>
                   </div>
                 </div>
                 <div class="label">

@@ -151,6 +151,10 @@
     </script>
 @endif
 
+<form id="purchase-confirm-form" action="{{route('purchase.confirmation', $package->id)}}" method="POST" style="display:none">
+    @csrf
+</form>
+
 <script>
 
     function activeBtn(_this){
@@ -174,7 +178,7 @@
             return 0;
         }
         loading()
-        window.location.href = '{{url('purchase/confirmation')}}'+"/"+id
+        document.getElementById('purchase-confirm-form').submit();
     }
 </script>
 

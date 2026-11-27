@@ -102,9 +102,9 @@
                     </a>
                 </li>
                 <li>
-                    <a href="{{route('user.team')}}">
+                    <a href="{{ route('team.share') }}">
                         <img src="{{asset('public/app/nav/tmtmtmt.png')}}" alt="">
-                        <p>My Team</p>
+                        <p>Équipe</p>
                     </a>
                 </li>
                 <li>

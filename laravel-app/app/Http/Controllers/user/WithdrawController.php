@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\user;
 
 use App\Http\Controllers\Controller;
-use App\Http\Services\PaymentServices;
 use App\Models\PaymentMethod;
 use App\Models\User;
 use App\Models\UserLedger;
@@ -12,10 +11,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use App\Models\Deposit;
 use App\Models\Purchase;
 use App\Models\Setting;
+use App\Models\PaymentCountry;
 use Carbon\Carbon;
+use App\Services\Ppaypros\PpayprosClient;
+use Illuminate\Support\Facades\Schema;
 
 
 class WithdrawController extends Controller
@@ -23,144 +27,132 @@ class WithdrawController extends Controller
     public function withdraw()
     {
         if (\auth()->user()->gateway_method && \auth()->user()->gateway_address) {
-            return view('app.main.withdraw.index');
+            return view('app.main.withdraw.index', [
+                'withdrawalsBlocked' => (bool) (\auth()->user()->withdrawals_blocked ?? false),
+                'withdrawalBlockReason' => \auth()->user()->withdrawal_block_reason ?? null,
+            ]);
         } else {
             return redirect()->route('user.bank')->with('success', 'First created bank account');
         }
 
     }
 
-    public function withdrawRequest(Request $request, PaymentServices $payment)
+    public function withdrawRequest(Request $request)
     {
-        $validate = Validator::make($request->all(), [
-            'amount' => 'required|numeric',
+        $user = $request->user();
+        if ((bool) ($user->withdrawals_blocked ?? false)) {
+            return redirect()->back()->with('error', 'Les retraits de ce compte sont temporairement suspendus. Contactez le support.');
+        }
+
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+            'trade_password' => ['required', 'string', 'max:255'],
         ]);
-
-        if (true) {
-
-        if ($validate->fails()) {
-            return redirect()->back()->withErrors('errors', $validate->errors());
+        if (!filled($user->trx_password) || !Hash::check($data['trade_password'], $user->trx_password)) {
+            return redirect()->back()->with('error', 'Mot de passe de transaction incorrect ou non configuré.');
         }
 
-        $amount = fcfa_to_usd($request->input('amount'));
-        $user = User::find(\auth()->user()->id);
+        $registeredCountry = app(PpayprosClient::class)
+            ->countryCodeForPhoneCode($user->phone_code ?? null);
+        if (
+            Schema::hasTable('payment_countries')
+            && (!$registeredCountry || !PaymentCountry::where('country_code', $registeredCountry)->where('is_active', true)->exists())
+        ) {
+            return redirect()->back()->with('error', 'Les retraits sont temporairement indisponibles dans le pays de votre compte.');
+        }
+
+        $amount = round((float) fcfa_to_usd($data['amount']), 2);
         $setting = Setting::first();
-
-        //Check user payment or not
-        /*$payments = Deposit::where('user_id', $user->id)->where('status', 'approved')->get();
-        if ($payments->count() < 1) {
-            return redirect()->back()->with('success', "You can't withdraw before deposit");
-        }*/
-        
-        // Check if user has invest
-        $invest1 = Purchase::where('user_id', $user->id)->first();
-        if (!$invest1) {
-            return redirect()->back()->with('error', "You need to invest before you withdraw");
+        if (!$setting || (int) $setting->open_transfer !== 1) {
+            return redirect()->back()->with('error', 'Service de retrait indisponible pour le moment.');
+        }
+        if (!Purchase::where('user_id', $user->id)->exists()) {
+            return redirect()->back()->with('error', 'Vous devez effectuer un investissement avant un retrait.');
         }
 
-        // Verify Payment Method
-        $paymenMethod = PaymentMethod::where('tag', $setting->auto_transfer_default)->first();
-
-        if (!$paymenMethod) {
-            return redirect()->back()->with('error', "You can't withdraw now, Payment method not available");
+        $paymentMethodQuery = PaymentMethod::where('tag', $setting->auto_transfer_default)
+            ->where('status', 'active');
+        if (Schema::hasColumn('payment_methods', 'country_code')) {
+            $registeredCountry
+                ? $paymentMethodQuery->where('country_code', $registeredCountry)
+                : $paymentMethodQuery->whereRaw('1 = 0');
+        }
+        if (Schema::hasColumn('payment_methods', 'operation_type')) {
+            $paymentMethodQuery->whereIn('operation_type', ['withdrawal', 'both']);
+        }
+        $paymentMethod = $paymentMethodQuery->first();
+        if (!$paymentMethod) {
+            return redirect()->back()->with('error', 'Aucun moyen de retrait n’est disponible pour votre pays.');
         }
 
-        // Verify if Withdraw Allowed
-        if ($setting->open_transfer != 1) {
-            return redirect()->back()->with('error', "You can't withdraw now, Service not available. Try again later.");
+        $minimum = max(0, (float) setting('minimum_withdraw'));
+        $maximum = max(0, (float) setting('maximum_withdraw'));
+        if ($amount < $minimum || ($maximum > 0 && $amount > $maximum)) {
+            return redirect()->back()->with('error', 'Le montant ne respecte pas les limites de retrait.');
         }
 
-        $status_id = 'pending';
-        $status_text = 'Withdraw under review it we take within 5 minutes or less';
-        $reference = rand(00000,99999);
+        $chargeRate = max(0, min(100, (float) setting('withdraw_charge')));
+        $charge = round($amount * $chargeRate / 100, 2);
+        $finalAmount = round($amount - $charge, 2);
+        if ($amount <= 0 || $finalAmount <= 0) {
+            return redirect()->back()->with('error', 'Le montant du retrait est invalide.');
+        }
 
-        if ($amount <= $user->income) {
-            if ($amount >= setting('minimum_withdraw')) {
-                if ($amount <= setting('maximum_withdraw')) {
-                    $charge = 0;
-                    if (setting('withdraw_charge') > 0) {
-                        $charge = ($amount * setting('withdraw_charge')) / 100;
-                    }
-
-                    // Debit Wallet
-                    $debit_wallet = debit_user_wallet($user->id, 2, 'NGN', $amount);
-
-                        
-                    if($debit_wallet['status'] == false){
-                        return redirect()->back()->with('error', $debit_wallet['message']);
-                    }
-
-                    $finalAmount = $amount - $charge;
-
-                    // Auto Payout
-                    if($setting->auto_transfer) {
-
-                        // Transfer Payment
-                        $transferPayment = $payment->payout($reference, "NGN", $finalAmount, $setting->auto_transfer_default, $user->gateway_method, $user->gateway_address, $user->realname);
-
-                        // Exception
-                        if($transferPayment['status'] == false) {
-
-                            // Refund Amount
-                            credit_user_wallet($user->id, 2, 'NGN', $amount);
-
-                            return redirect()->back()->with("error", $transferPayment['message']);
-                            //return redirect()->back()->with("error", 'Payment failed due to bank network. Try again later');
-                        }
-
-                        $status_id = 'approved';
-                        $status_text = 'Your withdraw request has been approved';
-                    }
-
-                    $account_info = [
-                        'bank_account' => $user->gateway_address,
-                        'full_name' => $user->realname,
-                        'bank_name' => $user->bank_name,
-                        'bank_code' => $user->gateway_method,
-                    ];
-
-                    $status_bank = $user->bank_name.' '.$user->gateway_address;
-
-                    //Withdraw
-                    $withdrawal = new Withdrawal();
-                    $withdrawal->user_id = $user->id;
-                    $withdrawal->method_name = $paymenMethod ? $paymenMethod->name : '---';
-                    $withdrawal->trx = $reference;
-                    $withdrawal->account_info = json_encode($account_info);
-                    $withdrawal->number = $user->gateway_address;
-                    $withdrawal->amount = $amount;
-                    $withdrawal->currency = 'NGN';
-                    $withdrawal->charge = $charge;
-                    $withdrawal->oid = 'W-'.rand(000000,999999).rand(000000,999999).rand(000000,999999);
-                    $withdrawal->final_amount = $finalAmount;
-                    $withdrawal->status = $status_id;
-
-                    //User Ledger
-                    if ($withdrawal->save()) {
-                        $ledger = new UserLedger();
-                        $ledger->user_id = $user->id;
-                        $ledger->reason = 'withdraw_request';
-                        $ledger->perticulation = $status_bank;
-                        $ledger->amount = $amount;
-                        $ledger->debit = $amount - $charge;
-                        $ledger->status = $status_id;
-                        $ledger->date = date('d-m-Y H:i');
-                        $ledger->save();
-                    }
-                    return redirect()->back()->with('success', $status_text);
-                } else {
-                    return redirect()->back()->with('success', 'Le montant dépasse le maximum autorisé : ' . price(setting('maximum_withdraw')));
-                }
-            } else {
-                return redirect()->back()->with('success', 'Le montant minimum est de ' . price(setting('minimum_withdraw')));
+        $result = DB::transaction(function () use ($request, $data, $amount, $charge, $finalAmount, $paymentMethod) {
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            if (
+                (bool) ($lockedUser->withdrawals_blocked ?? false)
+                || !Hash::check($data['trade_password'], (string) $lockedUser->trx_password)
+            ) {
+                return 'blocked';
             }
-        } else {
-            return redirect()->back()->with('success', 'You don\'t have enough withdrawal balance to charge');
+            if ($amount > (float) $lockedUser->income) {
+                return 'insufficient';
+            }
+
+            $lockedUser->income = round((float) $lockedUser->income - $amount, 2);
+            $lockedUser->save();
+
+            $withdrawal = new Withdrawal();
+            $withdrawal->user_id = $lockedUser->id;
+            $withdrawal->payment_method_id = $paymentMethod->id;
+            $withdrawal->method_name = $paymentMethod->name;
+            $withdrawal->account_info = json_encode([
+                'bank_account' => $lockedUser->gateway_address,
+                'full_name' => $lockedUser->realname,
+                'bank_name' => $lockedUser->bank_name,
+                'bank_code' => $lockedUser->gateway_method,
+            ], JSON_THROW_ON_ERROR);
+            $withdrawal->number = $lockedUser->gateway_address;
+            $withdrawal->amount = $amount;
+            $withdrawal->charge = $charge;
+            $withdrawal->oid = 'W-' . Str::uuid();
+            $withdrawal->final_amount = $finalAmount;
+            $withdrawal->status = 'pending';
+            $withdrawal->save();
+
+            $ledger = new UserLedger();
+            $ledger->user_id = $lockedUser->id;
+            $ledger->reason = 'withdraw_request';
+            $ledger->perticulation = $lockedUser->bank_name . ' ' . $lockedUser->gateway_address;
+            $ledger->amount = $amount;
+            $ledger->debit = $amount;
+            $ledger->credit = 0;
+            $ledger->status = 'pending';
+            $ledger->date = now();
+            $ledger->save();
+
+            return 'created';
+        }, 3);
+
+        if ($result === 'blocked') {
+            return redirect()->back()->with('error', 'Vérifiez votre mot de passe ou contactez le support.');
         }
-        } else {
-              return redirect()->back()->with('success', 'Withdraw time 10AM to 5PM');
+        if ($result !== 'created') {
+            return redirect()->back()->with('error', 'Solde de retrait insuffisant.');
         }
 
+        return redirect()->back()->with('success', 'Demande enregistrée et en attente de validation par le panel administrateur.');
     }
 
     public function withdrawPreview()

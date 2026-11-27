@@ -232,10 +232,14 @@
 @include('alert-message')
 @include('alert-message')
 
+<form id="purchase-confirm-form" action="{{route('purchase.confirmation', $package->id)}}" method="POST" style="display:none">
+    @csrf
+</form>
+
 <script>
     function buyConfirm(){
         document.querySelector('.loading').style.display = 'block';
-        window.location.href='{{url('purchase/confirmation')}}'+'/'+'{{$package->id}}';
+        document.getElementById('purchase-confirm-form').submit();
     }
 </script>
 

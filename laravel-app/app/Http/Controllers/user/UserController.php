@@ -9,16 +9,19 @@ use App\Models\Checkin;
 use App\Models\Deposit;
 use App\Models\Package;
 use App\Models\PaymentMethod;
+use App\Models\PaymentCountry;
 use App\Models\Purchase;
 use App\Models\User;
 use App\Models\UserLedger;
 use App\Models\Withdrawal;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
+use App\Services\Ppaypros\PpayprosClient;
 
 class UserController extends Controller
 {
@@ -80,15 +83,6 @@ class UserController extends Controller
     public function vip()
     {
         return view('app.main.vip');
-    }
-
-    public function cacheClear()
-    {
-        Artisan::call('route:clear');
-        Artisan::call('view:clear');
-        Artisan::call('cache:clear');
-        Artisan::call('config:clear');
-        return redirect('dashboard')->with('success', 'Success');
     }
 
     public function vip_details($id)
@@ -335,7 +329,14 @@ class UserController extends Controller
 
     public function recharge()
     {
+        $activeCountryCodes = Schema::hasTable('payment_countries')
+            ? PaymentCountry::where('is_active', true)->pluck('country_code')->all()
+            : array_keys(config('ppaypros.countries', []));
+
         $ppayprosCountries = collect(config('ppaypros.countries', []))
+            ->filter(function (array $country, string $countryCode) use ($activeCountryCodes) {
+                return in_array(strtoupper($countryCode), $activeCountryCodes, true);
+            })
             ->map(function (array $country, string $countryCode) {
                 $country['country_code'] = $countryCode;
                 $country['configured'] = filled($country['mch_no'] ?? null)
@@ -345,24 +346,86 @@ class UserController extends Controller
                 return $country;
             });
 
-        return view('app.main.recharge.index', compact('ppayprosCountries'));
+        $countryCode = app(PpayprosClient::class)->countryCodeForPhoneCode(auth()->user()->phone_code ?? null);
+        $methodsQuery = PaymentMethod::where('status', 'active');
+        if (Schema::hasTable('payment_countries') && (!$countryCode || !PaymentCountry::where('country_code', $countryCode)->where('is_active', true)->exists())) {
+            $methodsQuery->whereRaw('1 = 0');
+        }
+        if (Schema::hasColumn('payment_methods', 'country_code')) {
+            $countryCode
+                ? $methodsQuery->where('country_code', $countryCode)
+                : $methodsQuery->whereRaw('1 = 0');
+        }
+        if (Schema::hasColumn('payment_methods', 'operation_type')) {
+            $methodsQuery->whereIn('operation_type', ['deposit', 'both']);
+        }
+        $paymentMethods = $methodsQuery->orderBy('id')->get();
+
+        return view('app.main.recharge.index', compact('ppayprosCountries', 'paymentMethods'));
     }
 
     public function recharge_method()
     {
-        return view('app.main.recharge.index_method');
+        $countryCode = app(PpayprosClient::class)->countryCodeForPhoneCode(auth()->user()->phone_code ?? null);
+        $methodsQuery = PaymentMethod::where('status', 'active');
+        if (Schema::hasTable('payment_countries') && (!$countryCode || !PaymentCountry::where('country_code', $countryCode)->where('is_active', true)->exists())) {
+            $methodsQuery->whereRaw('1 = 0');
+        }
+        if (Schema::hasColumn('payment_methods', 'country_code')) {
+            $countryCode
+                ? $methodsQuery->where('country_code', $countryCode)
+                : $methodsQuery->whereRaw('1 = 0');
+        }
+        if (Schema::hasColumn('payment_methods', 'operation_type')) {
+            $methodsQuery->whereIn('operation_type', ['deposit', 'both']);
+        }
+        $paymentMethods = $methodsQuery->orderBy('id')->get();
+
+        return view('app.main.recharge.index_method', compact('paymentMethods'));
     }
 
     public function deposit_confirm(Request $request){
-        $request->validate(['amount' => ['required', 'numeric', 'min:1']]);
-        $amount = fcfa_to_usd($request->input('amount'));
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+            'paymethod' => ['required', 'string', 'max:150'],
+            'transaction_id' => ['required', 'string', 'max:128', 'unique:deposits,transaction_id'],
+            'phone_number' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $countryCode = app(PpayprosClient::class)->countryCodeForPhoneCode(Auth::user()->phone_code ?? null);
+        $methodsQuery = PaymentMethod::where('status', 'active');
+        if (Schema::hasTable('payment_countries') && (!$countryCode || !PaymentCountry::where('country_code', $countryCode)->where('is_active', true)->exists())) {
+            $methodsQuery->whereRaw('1 = 0');
+        }
+        if (Schema::hasColumn('payment_methods', 'country_code')) {
+            $countryCode
+                ? $methodsQuery->where('country_code', $countryCode)
+                : $methodsQuery->whereRaw('1 = 0');
+        }
+        if (Schema::hasColumn('payment_methods', 'operation_type')) {
+            $methodsQuery->whereIn('operation_type', ['deposit', 'both']);
+        }
+
+        $method = $methodsQuery->where('name', $data['paymethod'])->first();
+        if (!$method) {
+            return back()->with('error', 'Ce moyen de paiement n’est pas disponible pour le pays de votre compte.');
+        }
+
+        $amount = round((float) fcfa_to_usd($data['amount']), 2);
+        if (
+            $amount <= 0
+            || ($method->minimum_recharge > 0 && $amount < (float) $method->minimum_recharge)
+            || ($method->maximum_recharge > 0 && $amount > (float) $method->maximum_recharge)
+        ) {
+            return back()->with('error', 'Le montant ne respecte pas les limites du moyen de paiement.');
+        }
 
         $model = new Deposit();
         $model->user_id = Auth::id();
-        $model->method_name = $request->paymethod;
-        $model->order_id = rand(00000000,99999999);
-        $model->transaction_id = $request->transaction_id;
-        $model->number = $request->phone_number;
+        $model->method_name = $method->name;
+        $model->order_id = (string) \Illuminate\Support\Str::uuid();
+        $model->transaction_id = trim($data['transaction_id']);
+        $model->number = $data['phone_number'] ?? null;
         $model->amount = $amount;
         $model->charge_amount = 0;
         $model->final_amount = $amount;
@@ -555,9 +618,10 @@ class UserController extends Controller
         $operator = $operators->firstWhere('code', (string) $request->input('gateway_method'));
 
         $validate = Validator::make($request->all(), [
-            'realname' => 'required',
-            'gateway_method' => 'required',
-            'gateway_address' => 'required',
+            'realname' => 'required|string|max:150',
+            'gateway_method' => 'required|string|max:50',
+            'gateway_address' => 'required|string|max:120',
+            'trade_password' => 'required|string|max:255',
         ]);
 
         if ($validate->fails()) {
@@ -567,6 +631,11 @@ class UserController extends Controller
         if (!$operator) {
             return redirect()->route('user.bank')
                 ->withErrors(['gateway_method' => 'Cet opérateur n’est pas disponible dans le pays de votre compte.']);
+        }
+
+        if (!filled($user->trx_password) || !Hash::check($request->input('trade_password'), $user->trx_password)) {
+            return redirect()->route('user.bank')
+                ->withErrors(['trade_password' => 'Mot de passe de transaction incorrect. Créez-le dans les paramètres si nécessaire.']);
         }
 
         $user->realname = $request->realname;
@@ -594,19 +663,56 @@ class UserController extends Controller
 
     public function setting_change_password(Request $request)
     {
-        //Check current password
-        $user = User::find(Auth::id());
-        if (Hash::check($request->old_password, $user->password)) {
-            if ($request->new_password == $request->confirm_password) {
-                $user->password = Hash::make($request->new_password);
-                $user->update();
-                return redirect()->route('login_password')->with('success', 'Password changed');
-            } else {
-                return redirect()->route('login_password')->with('success', 'Password not match.');
-            }
-        } else {
-            return redirect()->route('login_password')->with('success', 'Password not match');
+        $data = $request->validate([
+            'old_password' => ['required', 'string', 'max:255'],
+            'new_password' => ['required', 'string', 'min:12', 'max:255', 'same:confirm_password'],
+            'confirm_password' => ['required', 'string', 'max:255'],
+        ]);
+
+        $user = User::findOrFail(Auth::id());
+        if (!Hash::check($data['old_password'], $user->password)) {
+            return back()->withErrors(['old_password' => 'Mot de passe actuel incorrect.']);
         }
+
+        $user->password = Hash::make($data['new_password']);
+        $user->save();
+        $request->session()->regenerate();
+
+        return back()->with('success', 'Mot de passe modifié.');
+    }
+
+    public function update_trade_password(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'account_password' => ['required', 'string', 'max:255'],
+            'trade_password' => ['required', 'string', 'min:12', 'max:255'],
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'msg' => 'Vérifiez les champs et utilisez au moins 12 caractères.'], 422);
+        }
+
+        if (!Schema::hasColumn('users', 'trx_password')) {
+            return response()->json(['status' => 0, 'msg' => 'La configuration de sécurité est incomplète.'], 503);
+        }
+
+        $data = $validator->validated();
+        $updated = DB::transaction(function () use ($data) {
+            $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
+            if (!Hash::check($data['account_password'], $user->password)) {
+                return false;
+            }
+
+            $user->trx_password = Hash::make($data['trade_password']);
+            $user->save();
+
+            return true;
+        });
+
+        if (!$updated) {
+            return response()->json(['status' => 0, 'msg' => 'Mot de passe du compte incorrect.'], 422);
+        }
+
+        return response()->json(['status' => 1, 'msg' => 'Mot de passe de transaction mis à jour.']);
     }
 
     public function download_apk()

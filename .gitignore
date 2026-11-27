@@ -53,3 +53,14 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Environment files may contain credentials; keep only non-secret templates.
+.env
+.env.*
+!.env.example
+
+# Laravel runtime data and dependencies.
+/laravel-app/vendor/
+/laravel-app/storage/logs/
+/laravel-app/storage/framework/
+/laravel-app/bootstrap/cache/*.php

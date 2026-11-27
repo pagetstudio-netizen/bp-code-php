@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bash ../../laravel-app/start-replit.sh",
     "build": "bash ../../laravel-app/build-replit.sh",
-    "serve": "php -S 0.0.0.0:$PORT -t laravel-app/public laravel-app/public/replit-router.php",
+    "serve": "php -d register_argc_argv=0 -S 0.0.0.0:$PORT -t laravel-app/public laravel-app/public/replit-router.php",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {

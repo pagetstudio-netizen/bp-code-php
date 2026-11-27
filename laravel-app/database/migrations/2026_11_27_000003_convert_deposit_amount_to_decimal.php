@@ -36,6 +36,10 @@ return new class extends Migration
             return;
         }
 
+        if ($driver === 'sqlite') {
+            return;
+        }
+
         throw new RuntimeException("Unsupported database driver for deposit amount conversion: {$driver}");
     }
 
@@ -50,6 +54,10 @@ return new class extends Migration
 
         if ($driver === 'mysql') {
             DB::statement('ALTER TABLE deposits MODIFY amount VARCHAR(255) NOT NULL');
+            return;
+        }
+
+        if ($driver === 'sqlite') {
             return;
         }
 

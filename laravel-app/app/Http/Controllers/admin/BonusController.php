@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Bonus;
 use App\Models\BonusLedger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class BonusController extends Controller
 {
@@ -24,15 +26,13 @@ class BonusController extends Controller
 
     public function status($id)
     {
-        $data = Bonus::find($id);
-        $bonuses = Bonus::get();
-        foreach ($bonuses as $bonus){
-            Bonus::where('id', $bonus->id)->update([
-                'status'=> 'inactive'
-            ]);
-        }
-        $data->status = 'active';
-        $data->update();
+        DB::transaction(function () use ($id) {
+            $data = Bonus::query()->lockForUpdate()->findOrFail($id);
+            Bonus::where('id', '!=', $data->id)->update(['status' => 'inactive']);
+            $data->status = 'active';
+            $data->save();
+        }, 3);
+
         return redirect()->route('admin.bonus.index')->with('success', 'Successfully Activate bonus');
     }
     public function create($id=null)
@@ -52,28 +52,34 @@ class BonusController extends Controller
 
     public function insert_or_update(Request $request)
     {
-        $this->validate($request,[
-            'bonus_name'=> 'required',
-            'set_service_counter'=> 'required|numeric',
-            'code'=> 'required',
-            'amount'=> 'required',
+        $data = $request->validate([
+            'id' => ['nullable', 'integer', 'exists:bonuses,id'],
+            'bonus_name' => ['required', 'string', 'max:150'],
+            'set_service_counter' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'code' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('bonuses', 'code')->ignore($request->input('id')),
+            ],
+            'amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
         ]);
-        if ($request->id){
-            $model = Bonus::findOrFail($request->id);
+        if (!empty($data['id'])){
+            $model = Bonus::findOrFail($data['id']);
         }else{
             $model = new Bonus();
         }
-        $model->bonus_name = $request->bonus_name;
-        $model->set_service_counter = $request->set_service_counter;
-        $model->code = $request->code;
-        $model->amount = $request->amount;
+        $model->bonus_name = $data['bonus_name'];
+        $model->set_service_counter = $data['set_service_counter'];
+        $model->code = $data['code'];
+        $model->amount = $data['amount'];
         $model->save();
-        return redirect()->route($this->route.'.index')->with('success', $request->id ? 'Bonus Updated Successful.' : 'Bonus Created Successful.');
+        return redirect()->route($this->route.'.index')->with('success', !empty($data['id']) ? 'Bonus Updated Successful.' : 'Bonus Created Successful.');
     }
 
     public function delete($id)
     {
-        $model = Bonus::find($id);
+        $model = Bonus::findOrFail($id);
         $model->delete();
         return redirect()->route($this->route.'.index')->with('success','Item Deleted Successful.');
     }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Withdrawal;
 use App\Services\Ppaypros\PpayprosClient;
 use App\Services\Ppaypros\PpayprosWithdrawalStatusService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -13,10 +14,12 @@ use Throwable;
 class PpayprosWithdrawalController extends Controller
 {
     public function sendOrCheck(
+        Request $request,
         int $id,
         PpayprosClient $client,
         PpayprosWithdrawalStatusService $statusService
     ) {
+        $request->validate(['reason' => ['required', 'string', 'max:1000']]);
         $withdrawal = Withdrawal::with('user')->findOrFail($id);
 
         if ($withdrawal->provider === 'ppaypros' && $withdrawal->status === 'processing') {

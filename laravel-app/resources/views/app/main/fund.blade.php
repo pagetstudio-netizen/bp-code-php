@@ -196,11 +196,16 @@
     </script>
 @endif
 
+<form id="fund-invest-form" action="{{route('fund.invest.confirm', ['id' => 0])}}" method="POST" style="display:none">
+    @csrf
+</form>
 
 <script>
     function buyFund(id) {
         loading()
-        window.location.href = '{{url('fund-invest-confirm')}}' + '/' + id;
+        const form = document.getElementById('fund-invest-form');
+        form.action = '{{url('fund-invest-confirm')}}/' + encodeURIComponent(id);
+        form.submit();
     }
 </script>
 

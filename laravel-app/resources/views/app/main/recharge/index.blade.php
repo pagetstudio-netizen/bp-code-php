@@ -182,7 +182,7 @@
                         $matchesAccountCountry = (auth()->user()->phone_code ?? null) === ($country['phone_code'] ?? null);
                         $channelReady = $matchesAccountCountry && ($country['configured'] ?? false);
                     @endphp
-                    <label style="margin-top: 15px;padding:16px;background: #FFFFFF;border-radius: 8px;border: 1px solid {{ $channelReady ? '#2FAB86' : '#F0F0F0' }};display: flex;justify-content: space-between;align-items:center;gap:12px;{{ $channelReady ? 'cursor:pointer' : 'opacity:.72' }}">
+                    <label style="margin-top: 15px;padding:16px;background: #FFFFFF;border-radius: 8px;border: 1px solid {{ $channelReady ? '#2FAB86' : '#F0F0F0' }};display: flex;justify-content: space-between;align-items:center;gap:12px;cursor:pointer">
                         <span>
                             <strong>{{ $country['name'] }}</strong><br>
                             <small style="color:#888">
@@ -200,11 +200,10 @@
                             name="payment_method"
                             value="ppaypros:{{ $country['country_code'] }}"
                             style="width:20px;height:20px"
-                            {{ $channelReady ? '' : 'disabled' }}
                         >
                     </label>
                     @endforeach
-                    @foreach(\App\Models\PaymentMethod::get() as $el)
+                    @foreach(($paymentMethods ?? collect()) as $el)
                     <div style="margin-top: 15px;padding:20px;background: #FFFFFF;border-radius: 8px 8px 8px 8px;border: 1px solid #F0F0F0;display: flex;justify-content: space-between"> 
                         <div lay-radio=""> 
                             <span>{{$el->name}}</span> 
