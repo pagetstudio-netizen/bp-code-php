@@ -76,14 +76,6 @@
             padding: 68px 13px 105px;
         }
 
-        .team-level-page__rate {
-            margin: 0 1px 5px;
-            color: #168d5c;
-            font-size: 14px;
-            font-weight: 600;
-            overflow-wrap: anywhere;
-        }
-
         .team-level-page__stats {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -214,11 +206,6 @@
         }
 
         @media (max-width: 360px) {
-            .team-level-page__stats {
-                grid-template-columns: 1fr;
-                gap: 9px;
-            }
-
             .team-level-page__stat {
                 min-height: 104px;
                 padding: 12px;
@@ -254,7 +241,6 @@
 </header>
 
 <main class="team-level-page__main">
-    <p class="team-level-page__rate">Commission de parrainage affichée : {{ $commissionRate }} %</p>
     <section class="team-level-page__stats" aria-label="Statistiques du niveau">
         <article class="team-level-page__stat">
             <span class="team-level-page__stat-label">Rechargements du jour</span>

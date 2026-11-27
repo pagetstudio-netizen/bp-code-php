@@ -96,12 +96,6 @@ class TeamController extends Controller
             2 => $secondLevelUsers,
             3 => $thirdLevelUsers,
         };
-        $commissionRate = match ((int) $level) {
-            1 => 30,
-            2 => 3,
-            3 => 2,
-        };
-
         $userIds = $users->pluck('id');
         $todayStats = Deposit::whereIn('user_id', $userIds)
             ->where('status', 'approved')
@@ -147,7 +141,6 @@ class TeamController extends Controller
         return view('app.main.team.level', compact(
             'users',
             'level',
-            'commissionRate',
             'todayRechargeTotal',
             'todayRechargeCount'
         ));
