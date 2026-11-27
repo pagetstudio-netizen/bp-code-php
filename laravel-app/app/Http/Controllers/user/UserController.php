@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use App\Services\Ppaypros\PpayprosClient;
 use App\Services\WithdrawalOperatorCatalog;
 
@@ -596,7 +597,47 @@ class UserController extends Controller
 
     public function personal_details()
     {
-        return view('app.main.update_personal_details');
+        $user = Auth::user();
+        $phone = trim((string) $user->phone);
+        $phoneCode = trim((string) $user->phone_code);
+        $phoneDisplay = $phone !== ''
+            ? trim($phoneCode . ' ' . $phone)
+            : '—';
+        $storedEmail = trim((string) $user->email);
+        $email = str_ends_with(strtolower($storedEmail), '@users.invalid')
+            ? ''
+            : $storedEmail;
+
+        return view('app.main.update_personal_details', compact('phoneDisplay', 'email'));
+    }
+
+    public function personal_details_submit(Request $request)
+    {
+        $user = Auth::user();
+        $emailInput = trim((string) $request->input('email', ''));
+        $request->merge(['email' => $emailInput === '' ? null : $emailInput]);
+
+        $validated = $request->validate([
+            'email' => [
+                'nullable',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+        ], [
+            'email.email' => 'Saisissez une adresse e-mail valide.',
+            'email.unique' => 'Cette adresse e-mail est déjà utilisée.',
+        ]);
+
+        if (!empty($validated['email'])) {
+            $user->email = strtolower($validated['email']);
+            $user->email_verified_at = null;
+            $user->save();
+        }
+
+        return redirect()
+            ->route('user.personal-details')
+            ->with('success', 'Informations enregistrées.');
     }
 
      

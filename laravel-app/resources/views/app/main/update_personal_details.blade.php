@@ -2,7 +2,7 @@
  <head> 
   <meta charset="utf-8"> 
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"> 
-  <title>Setting Info</title>
+  <title>Mes informations</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/layui/2.5.7/css/layui.min.css">
   <link rel="stylesheet" href="/public/site/layui/css/layui.css"> 
   <link rel="stylesheet" href="/public/site/css/common.css"> 
@@ -41,12 +41,13 @@
  </head> 
  <body class="common_body"> 
   <div class="common_header common_header_order" style=" "> 
-   <a href="javascript:history.back(-1)" class="back position"> <p class="btn"><i class="layui-icon layui-icon-left layui-font-20"></i></p> Setting Info </a> 
+    <a href="javascript:history.back(-1)" class="back position"> <p class="btn"><i class="layui-icon layui-icon-left layui-font-20"></i></p> Mes informations </a>
   </div> 
   <div style="position:relative;top: -80px;margin: 15px"> 
    <div style="background: #FFFFFF;border-radius: 16px;"> 
     <div class="layui-panel-window layui-font-16" style="border-radius: 8px;"> 
-     <form class="layui-form" lay-filter="saveBankCardInfoForm"> 
+      <form class="layui-form" method="POST" action="{{ route('user.personal-details-submit') }}" lay-filter="saveBankCardInfoForm">
+       @csrf
       <input name="avatar" id="avatar" type="hidden" value="/public/uploads/user/avatar.png"> 
       <div class="demo-login-container"> 
        <div class="user-header" style="margin-top: 10px;display: flex;justify-content: flex-start"> 
@@ -55,25 +56,31 @@
          <input class="layui-upload-file" type="file" accept="image/*" name="file"> 
         </div> 
         <div style="padding-left: 10px;color: #818393"> 
-         <h1 class="layui-font-16" style="color: #0751A0;margin-bottom: 10px;">Click to change picture</h1> 
-         <p>It is recommended to upload 1:1 images larger than 100px</p> 
+          <h1 class="layui-font-16" style="color: #0751A0;margin-bottom: 10px;">Click to change picture</h1>
+          <p>It is recommended to upload 1:1 images larger than 100px</p>
         </div> 
         <div style="clear: both"></div> 
        </div> 
        <div style="margin-top: 20px;margin-bottom: 7px;color: #818393;font-size: 18px;">
-        NickName
+         Numéro de téléphone
        </div> 
        <div class="layui-form-item" style=""> 
-        <input type="text" name="nickname" value="9078333621" lay-verify="required" placeholder="nickname" lay-reqtext="nickname" autocomplete="off" class="layui-input"> 
+         <input type="text" value="{{ $phoneDisplay }}" readonly aria-label="Numéro de téléphone du compte" autocomplete="off" class="layui-input">
        </div> 
        <div style="margin-top: 20px;margin-bottom: 7px;color: #818393;font-size: 18px;">
-        E-mail
+         E-mail (facultatif)
        </div> 
        <div class="layui-form-item"> 
-        <input type="text" name="email" value="" lay-verify="required" placeholder="email" lay-reqtext="email" autocomplete="off" class="layui-input"> 
+         <input type="email" name="email" value="{{ old('email', $email) }}" placeholder="Ajouter une adresse e-mail (facultatif)" autocomplete="email" class="layui-input">
        </div> 
+        @if ($errors->has('email'))
+         <p role="alert" style="margin: -2px 0 12px;color: #c9331e;font-size: 13px;">{{ $errors->first('email') }}</p>
+        @endif
+        @if (session('success'))
+         <p role="status" style="margin: -2px 0 12px;color: #168d5c;font-size: 13px;">{{ session('success') }}</p>
+        @endif
        <div class="layui-form-item" style="border: none"> 
-        <button class="layui-btn  layui-btn-lg layui-btn-fluid layui-btn-radius login_btn" lay-submit="" lay-filter="saveInfo"> Save Info </button> 
+         <button type="submit" class="layui-btn  layui-btn-lg layui-btn-fluid layui-btn-radius login_btn"> Enregistrer </button>
        </div> 
       </div> 
      </form> 
@@ -111,18 +118,6 @@
 
             }
         });
-        // 提交事件
-        form.on('submit(saveInfo)', function(data){
-            var data = data.field; // 获取表单字段值
-            $.post('/info',data,function (res) {
-                layer.msg(res.msg);
-                if(res.status==1){
-                    window.location.href = '/my'
-                }
-            })
-            return false; // 阻止默认 form 跳转
-        });
-
     });
 </script> 
  </body>
