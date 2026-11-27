@@ -27,11 +27,7 @@
         $remainingDays = $remainingSeconds > 0 ? (int) ceil($remainingSeconds / 86400) : 0;
     }
 @endphp
-@if ($isPurchased)
-<article class="product_card position product-card-purchased product-catalog-card">
-@else
-<a href="{{ route('vip.details', $package->id) }}" class="product_card position product-catalog-card">
-@endif
+<article class="product_card position {{ $isPurchased ? 'product-card-purchased' : '' }} product-catalog-card">
     <div style="padding:10px">
         <div class="product_title_card">
             <div class="flex_space">
@@ -39,7 +35,11 @@
                     <img src="/public/site/img/vip/lv0.png" class="lv" alt="">
                     {{ $package->name }}
                 </div>
-                <div class="buy">{{ $buttonLabel ?? 'Buy' }}</div>
+                @if ($isPurchased)
+                    <span class="buy">{{ $buttonLabel ?? 'Buy' }}</span>
+                @else
+                    <a class="buy" href="{{ route('vip.details', $package->id) }}">{{ $buttonLabel ?? 'Buy' }}</a>
+                @endif
             </div>
         </div>
         <div class="product_content position">
@@ -90,8 +90,4 @@
             </div>
         </div>
     </div>
-@if ($isPurchased)
 </article>
-@else
-</a>
-@endif

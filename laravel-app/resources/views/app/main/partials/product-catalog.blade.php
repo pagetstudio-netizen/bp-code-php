@@ -87,6 +87,14 @@
         line-height: 1.1;
         white-space: nowrap;
     }
+
+    #product-catalog .product-catalog-card .buy {
+        display: inline-flex;
+        flex: 0 0 60px;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+    }
 </style>
 
 @php

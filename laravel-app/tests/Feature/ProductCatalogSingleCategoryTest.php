@@ -32,6 +32,7 @@ test('the product catalog omits the daily-credit notice from product cards', fun
         ->assertDontSee('Activity Fund');
 
     $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
+    $productCardLink = '<a href="' . route('vip.details', $package->id) . '" class="product_card';
     $this->actingAs($user)
         ->get(route('vip.details', $package->id))
         ->assertOk()
@@ -45,6 +46,10 @@ test('the product catalog omits the daily-credit notice from product cards', fun
         ->assertDontSee('Buy Share')
         ->assertDontSee('Daily Income')
         ->assertDontSee('Commission add after expired validity');
+
+    $catalogHtml = $this->actingAs($user)->get(route('products'))->getContent();
+    expect(str_contains($catalogHtml, $productCardLink))->toBeFalse()
+        ->and(str_contains($catalogHtml, 'class="buy" href="' . route('vip.details', $package->id) . '"'))->toBeTrue();
 });
 
 test('the purchased-products tab omits the daily-credit notice', function () {
