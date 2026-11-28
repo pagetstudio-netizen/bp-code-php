@@ -175,17 +175,17 @@
     >
       <div class="home-announcement__scroll">
         <h2 id="home-announcement-heading" class="home-announcement__heading">
-          Dernière actualité de la plateforme
+          Latest platform update
         </h2>
         <div id="home-announcement-copy" class="home-announcement__copy">
-          <p class="home-announcement__label">Annonce officielle</p>
-          <p class="home-announcement__welcome">🌍 Bienvenue sur notre plateforme</p>
+          <p class="home-announcement__label">Official announcement</p>
+          <p class="home-announcement__welcome">🌍 Welcome to our platform</p>
           <p>
-            Chers utilisateurs, merci d’avoir choisi notre plateforme. Nous mettons tout en œuvre
-            pour vous proposer une expérience simple et claire afin de découvrir nos produits, suivre
-            vos achats et consulter les revenus déjà crédités.
+            Dear users, thank you for choosing our platform. We are committed to providing a simple
+            and clear experience so you can explore our products, track your purchases, and view
+            your credited earnings.
           </p>
-          <p>Retrouvez nos actualités et informations officielles sur notre chaîne Telegram.</p>
+          <p>Follow our latest official news and updates on our Telegram channel.</p>
         </div>
       </div>
       <div class="home-announcement__footer">
@@ -197,7 +197,7 @@
             rel="noopener noreferrer"
           >
             <img src="/public/site/img/user/telegram.png" alt="">
-            <span>Rejoindre la chaîne Telegram</span>
+            <span>Join the Telegram channel</span>
           </a>
         @else
           <span
@@ -206,7 +206,7 @@
             title="La chaîne Telegram n’est pas configurée"
           >
             <img src="/public/site/img/user/telegram.png" alt="">
-            <span>Rejoindre la chaîne Telegram</span>
+            <span>Join the Telegram channel</span>
           </span>
         @endif
       </div>

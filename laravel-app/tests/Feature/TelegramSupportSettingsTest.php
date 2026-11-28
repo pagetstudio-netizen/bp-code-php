@@ -66,12 +66,12 @@ test('administrator configures Telegram support and channel links shown on the c
     $this->actingAs($customer)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('Dernière actualité de la plateforme')
-        ->assertSee('Bienvenue sur notre plateforme')
+        ->assertSee('Latest platform update')
+        ->assertSee('Welcome to our platform')
         ->assertSee('href="' . $channelUrl . '"', false)
         ->assertDontSee('href="' . $supportUrl . '"', false)
         ->assertSee('/public/site/img/user/telegram.png', false)
-        ->assertSee('Rejoindre la chaîne Telegram')
+        ->assertSee('Join the Telegram channel')
         ->assertSee('class="home-announcement__close"', false)
         ->assertSee('class="home-announcement-open"', false)
         ->assertSee("document.body.classList.remove('home-announcement-open')", false)
@@ -95,7 +95,7 @@ test('unconfigured Telegram links are not replaced by a hard-coded address', fun
     $this->actingAs(User::factory()->create())
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('Dernière actualité de la plateforme')
+        ->assertSee('Latest platform update')
         ->assertSee('home-announcement__telegram--disabled', false)
         ->assertDontSee('href="' . route('service') . '"', false)
         ->assertDontSee('https://t.me/JayDinTech');
@@ -114,7 +114,7 @@ test('home Telegram button never uses the support link instead of the channel', 
         ->get(route('dashboard'))
         ->assertOk()
         ->assertDontSee('href="https://t.me/CustomerSupportExample"', false)
-        ->assertSee('Rejoindre la chaîne Telegram')
+        ->assertSee('Join the Telegram channel')
         ->assertSee('home-announcement__telegram--disabled', false)
         ->assertSee('class="home-announcement__close"', false);
 });
