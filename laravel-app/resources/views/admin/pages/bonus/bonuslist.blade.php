@@ -40,12 +40,13 @@
                                                 <small>
                                                     Bonus Name: {{$row->bonus->bonus_name ?? '--'}}  <br>
                                                     Bonus Code:  {{$row->bonus->code ?? '--'}} <br>
-                                                    Bonus Amount:  {{price($row->bonus->amount) ?? '--'}} <br>
+                                                    User Prize:  {{price($row->amount ?? 0)}} <br>
+                                                    Expires:  {{$row->bonus?->expires_at?->format('d/m/Y H:i') ?? '--'}} <br>
                                                     Uses Count:  <span class="badge badge-success">{{$row->bonus->counter ?? '--'}}</span> <br>
                                                 </small>
                                             </td>
                                             <td>
-                                                {{$row->bonus->status}}
+                                                {{$row->bonus->status ?? '--'}}
                                             </td>
                                         </tr>
                                     @endforeach

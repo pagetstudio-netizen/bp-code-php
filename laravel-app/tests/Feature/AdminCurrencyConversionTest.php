@@ -51,31 +51,59 @@ test('balance credit and debit forms store FCFA directly', function () {
         ->and(UserLedger::query()->where('user_id', $user->id)->orderByDesc('id')->value('perticulation'))->toBe('Débit en FCFA');
 });
 
-test('gift code values are stored as FCFA in both admin screens', function () {
+test('gift codes use a configured user limit and expiration instead of an admin-entered prize', function () {
     $this->post(route('admin.console.gifts.store'), [
-        'bonus_name' => 'Cadeau 300 FCFA',
-        'set_service_counter' => 1,
-        'code' => 'GIFT-300-FCFA',
-        'amount' => 300,
+        'bonus_name' => 'Cadeau roue',
+        'set_service_counter' => 5,
+        'code' => 'GIFT-RANDOM-PRIZE',
+        'expiration_hours' => 2,
+        'expiration_minutes' => 30,
         'status' => 'active',
         'reason' => 'Création du code cadeau',
     ])->assertRedirect();
 
-    $gift = Bonus::query()->where('code', 'GIFT-300-FCFA')->firstOrFail();
-    expect((float) $gift->amount)->toBe(300.0);
+    $gift = Bonus::query()->where('code', 'GIFT-RANDOM-PRIZE')->firstOrFail();
+    expect((float) $gift->amount)->toBe(0.0)
+        ->and($gift->expiry_duration_minutes)->toBe(150)
+        ->and($gift->expires_at->isFuture())->toBeTrue();
     $this->get(route('admin.console.gifts.index'))
         ->assertOk()
-        ->assertSee('300 FCFA');
+        ->assertSee('0 / 5')
+        ->assertDontSee('Valeur (FCFA)')
+        ->assertDontSee('name="amount"', false);
 
     $this->post(route('admin.bonus.insert'), [
-        'bonus_name' => 'Cadeau ancien 600 FCFA',
-        'set_service_counter' => 1,
-        'code' => 'GIFT-600-FCFA',
-        'amount' => 600,
+        'bonus_name' => 'Cadeau ancien',
+        'set_service_counter' => 3,
+        'code' => 'GIFT-LEGACY-RANDOM',
+        'expiration_hours' => 0,
+        'expiration_minutes' => 45,
     ])->assertRedirect();
 
-    $legacyGift = Bonus::query()->where('code', 'GIFT-600-FCFA')->firstOrFail();
-    expect((float) $legacyGift->amount)->toBe(600.0);
+    $legacyGift = Bonus::query()->where('code', 'GIFT-LEGACY-RANDOM')->firstOrFail();
+    expect((float) $legacyGift->amount)->toBe(0.0)
+        ->and($legacyGift->expiry_duration_minutes)->toBe(45)
+        ->and($legacyGift->expires_at)->toBeNull();
+
+    $this->get(route('admin.bonus.create'))
+        ->assertOk()
+        ->assertDontSee('name="amount"', false)
+        ->assertSee('name="expiration_hours"', false)
+        ->assertSee('name="expiration_minutes"', false);
+
+    $this->post(route('admin.bonus.status', $legacyGift->id))->assertRedirect();
+    expect($legacyGift->fresh()->expires_at->isFuture())->toBeTrue();
+
+    $this->from(route('admin.console.gifts.index'))
+        ->post(route('admin.console.gifts.store'), [
+            'bonus_name' => 'Durée invalide',
+            'set_service_counter' => 1,
+            'code' => 'GIFT-ZERO-EXPIRY',
+            'expiration_hours' => 0,
+            'expiration_minutes' => 0,
+            'reason' => 'Test de validation',
+        ])
+        ->assertSessionHasErrors('expiration_minutes');
 });
 
 test('payment method limits are entered and displayed in FCFA while fees stay percentages', function () {

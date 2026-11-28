@@ -53,13 +53,25 @@
                                     </div>
 
                                     <div class="col-sm-6">
-                                        <label for="amount">Montant du cadeau (FCFA)</label>
+                                        <label for="expiration_hours">Expiration — heures</label>
                                         <input type="number" class="form-control is-valid"
-                                               name="amount" id="amount"
-                                               placeholder="Montant en FCFA" value="{{old('amount', $data ? number_format((float)$data->amount,0,'.','') : '')}}" required>
+                                               name="expiration_hours" id="expiration_hours"
+                                               min="0" max="8760"
+                                               value="{{ old('expiration_hours', $data && $data->expiry_duration_minutes ? intdiv($data->expiry_duration_minutes, 60) : 0) }}" required>
                                         <div class="valid-feedback">
                                             <i class="bx bx-radio-circle"></i>
-                                            Note: This is filed is required
+                                            Enter 0 to 8760 hours
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="expiration_minutes">Expiration — minutes</label>
+                                        <input type="number" class="form-control is-valid"
+                                               name="expiration_minutes" id="expiration_minutes"
+                                               min="0" max="59"
+                                               value="{{ old('expiration_minutes', $data && $data->expiry_duration_minutes ? $data->expiry_duration_minutes % 60 : 30) }}" required>
+                                        <div class="valid-feedback">
+                                            <i class="bx bx-radio-circle"></i>
+                                            Enter 0 to 59 minutes; total duration must be positive
                                         </div>
                                     </div>
                                 </div>

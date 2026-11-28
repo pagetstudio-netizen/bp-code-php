@@ -176,7 +176,7 @@
             <div class="card">
                 <div class="card-body">
                     <div>
-                        <p>Log in every day to get {{price(5)}}-{{price(500)}}, the lottery is updated every 24 hours</p>
+                        <p>Enter a valid gift code and spin to win a random reward from 20 to 200 FCFA.</p>
                     </div>
                 </div>
             </div>
@@ -211,39 +211,47 @@
     }
 
     function checkCodeValid(){
-        let spinCode = document.querySelector('input[name="spin_code"]');
-        if (spinCode.value == ''){
+        const spinCodeInput = document.querySelector('input[name="spin_code"]');
+        const code = spinCodeInput.value.trim();
+        if (!code){
             layer.msg('Enter Code');
+            return;
         }
+        if (isCheckingCode || spinInProgress) return;
 
-        var data = {
-            bonus_code: spinCode.value,
-        }
+        isCheckingCode = true;
         fetch('{{route('user.spin.codechecker')}}',
             {
                 method:"POST",
-                body:JSON.stringify(data),
+                body:JSON.stringify({ bonus_code: code }),
                 headers: {
                     'Content-type': 'application/json; charset=UTF-8',
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')}})
-            .then(response => response.json())
-            .then(data => {
-                if (data.status == true){
-                    spin()
+            .then(async response => {
+                const result = await response.json();
+                if (!response.ok || !result.status) {
+                    throw new Error(result.message || 'Code invalid or unavailable.');
                 }
+                return result;
+            })
+            .then(data => {
+                isCheckingCode = false;
+                verifiedSpinCode = code;
                 closerr('i')
-                document.querySelector('input[name="spin_code"]').value = '';
+                spinCodeInput.value = '';
                 layer.msg(data.message);
-            }).catch();
+                spin();
+            })
+            .catch(error => {
+                isCheckingCode = false;
+                layer.msg(error.message || 'Unable to verify this code.');
+            });
     }
 </script>
 <script>
-    let win1 = 1;
-    let win2 = 3;
-    let win3 = 4;
-    let win4 = 6;
-    let win5 = 8;
-    let win6 = 10;
+    let verifiedSpinCode = null;
+    let isCheckingCode = false;
+    let spinInProgress = false;
 
     // -----wheel-spin-js------
     var padding = {top:0, right:0, bottom:0, left:0},
@@ -253,16 +261,15 @@
         rotation = 0,
         oldrotation = 0,
         picked = 100000,
-        oldpick = [],
         color = d3.scale.category20();
 
     var data = [
-        {"label":"1win", "value":1, "xp":`${win1}`},
-        {"label":"3win", "value":1, "xp":`${win2}`},
-        {"label":"4win", "value":1, "xp":`${win3}`},
-        {"label":"6win", "value":1, "xp":`${win4}`},
-        {"label":"8win", "value":1, "xp":`${win5}`},
-        {"label":"10win", "value":1, "xp":`${win6}`}
+        {"label":"20-200", "value":1},
+        {"label":"20-200", "value":1},
+        {"label":"20-200", "value":1},
+        {"label":"20-200", "value":1},
+        {"label":"20-200", "value":1},
+        {"label":"20-200", "value":1}
     ];
     var svg = d3.select('#spinwheel')
         .append("svg")
@@ -302,13 +309,9 @@
         });
     $('#spin').on("click", spin);
     function spin(d){
-
+        if (!verifiedSpinCode || spinInProgress) return;
+        spinInProgress = true;
         $('#spin').on("click", null);
-        if(oldpick.length == data.length){
-            console.log("done");
-            $('#spin').on("click", null);
-            return;
-        }
         var  ps       = 360/data.length,
             pieslice = Math.round(1440/data.length),
             rng      = Math.floor((Math.random() * 1440) + 360);
@@ -319,12 +322,6 @@
         picked = Math.round(data.length - (rotation % 360)/ps) + 2;
 
         picked = picked >= data.length ? (picked % data.length) : picked;
-        if(oldpick.indexOf(picked) !== -1){
-            d3.select(this).call(spin);
-            return;
-        } else {
-            oldpick.push(picked);
-        }
         rotation += 90 - Math.round(ps/1);
         var interval = setInterval(function () {
             $('.wheeldots').addClass('active-dots');
@@ -337,34 +334,33 @@
             .attrTween("transform", rotTween)
             .each("end", function(){
                 clearInterval(interval);
-                //mark question as seen
-                d3.select(".slice:nth-child(" + (picked + 1) + ") path")
-                //populate question
-                d3.select("#question h1").text(data[picked].question);
                 oldrotation = rotation;
 
-                let spinCode = document.querySelector('input[name="spin_code"]');
-                if (spinCode.value == ''){
-                    layer.msg('Enter Code');
-                }
-
-                let amount = data[picked].xp;
-
-                var dataObj = {
-                    bonus_code: spinCode.value,
-                    amount: amount
-                }
+                const code = verifiedSpinCode;
 
                 fetch('{{route('user.spin.amount.submit')}}',
                     {
                         method:"POST",
-                        body:JSON.stringify(dataObj),
+                        body:JSON.stringify({ bonus_code: code }),
                         headers: {'Content-type': 'application/json; charset=UTF-8', 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')}})
-                    .then(response => response.json())
+                    .then(async response => {
+                        const result = await response.json();
+                        if (!response.ok || !result.status) {
+                            throw new Error(result.message || 'The spin could not be completed.');
+                        }
+                        return result;
+                    })
                     .then(data => {
-                        document.querySelector('input[name="spin_code"]').value = '';
                         layer.msg(data.message);
-                    }).catch();
+                    })
+                    .catch(error => {
+                        layer.msg(error.message || 'The spin could not be completed.');
+                    })
+                    .finally(() => {
+                        verifiedSpinCode = null;
+                        spinInProgress = false;
+                        $('#spin').on("click", spin);
+                    });
             });
     }
     //make arrow

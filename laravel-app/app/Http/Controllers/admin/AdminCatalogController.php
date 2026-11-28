@@ -257,29 +257,49 @@ class AdminCatalogController extends Controller
     public function giftCodes()
     {
         $bonuses = Bonus::orderByDesc('id')->paginate(25);
-        $uses = BonusLedger::with(['user', 'bonus'])->orderByDesc('id')->limit(25)->get();
+        $uses = BonusLedger::with(['user', 'bonus'])
+            ->whereNotNull('bonus_id')
+            ->orderByDesc('id')
+            ->limit(25)
+            ->get();
 
         return view('admin.console.gift-codes.index', compact('bonuses', 'uses'));
     }
 
     public function storeGiftCode(Request $request)
     {
-        $data = $request->validate([
+        if (is_string($request->input('code'))) {
+            $request->merge(['code' => trim($request->input('code'))]);
+        }
+
+        $validator = Validator::make($request->all(), [
             'bonus_name' => ['required', 'string', 'max:150'],
-            'set_service_counter' => ['required', 'integer', 'min:1'],
+            'set_service_counter' => ['required', 'integer', 'min:1', 'max:1000000'],
             'code' => ['required', 'string', 'max:120', 'unique:bonuses,code'],
-            'amount' => ['required', 'numeric', 'min:0'],
+            'expiration_hours' => ['required', 'integer', 'min:0', 'max:8760'],
+            'expiration_minutes' => ['required', 'integer', 'min:0', 'max:59'],
             'status' => ['nullable', 'in:active,inactive'],
             'reason' => ['required', 'string', 'max:1000'],
         ]);
+        $validator->after(function ($validator) use ($request) {
+            if ((int) $request->input('expiration_hours') === 0 && (int) $request->input('expiration_minutes') === 0) {
+                $validator->errors()->add('expiration_minutes', 'La durée doit être supérieure à zéro.');
+            }
+        });
+        $data = $validator->validate();
+        $expiryDurationMinutes = ((int) $data['expiration_hours'] * 60) + (int) $data['expiration_minutes'];
 
         $bonus = new Bonus();
         $bonus->bonus_name = $data['bonus_name'];
         $bonus->counter = 0;
         $bonus->set_service_counter = $data['set_service_counter'];
         $bonus->code = $data['code'];
-        $bonus->amount = round((float) $data['amount'], 4);
+        $bonus->amount = 0;
         $bonus->status = $data['status'] ?? 'inactive';
+        $bonus->expiry_duration_minutes = $expiryDurationMinutes;
+        $bonus->expires_at = $bonus->status === 'active'
+            ? now()->addMinutes($expiryDurationMinutes)
+            : null;
         $bonus->save();
 
         return redirect()->route('admin.console.gifts.index')->with('success', 'Le code cadeau a été créé.');
@@ -292,9 +312,28 @@ class AdminCatalogController extends Controller
             'reason' => ['required', 'string', 'max:1000'],
         ]);
 
-        $record = Bonus::findOrFail($bonus);
-        $record->status = $data['status'];
-        $record->save();
+        $activationError = DB::transaction(function () use ($bonus, $data) {
+            $record = Bonus::query()->lockForUpdate()->findOrFail($bonus);
+
+            if ($data['status'] === 'active') {
+                if ($record->expires_at && $record->expires_at->lte(now())) {
+                    return 'Ce code cadeau a expiré et ne peut plus être activé.';
+                }
+
+                if (!$record->expires_at && $record->expiry_duration_minutes) {
+                    $record->expires_at = now()->addMinutes($record->expiry_duration_minutes);
+                }
+            }
+
+            $record->status = $data['status'];
+            $record->save();
+
+            return null;
+        }, 3);
+
+        if ($activationError) {
+            return back()->withErrors(['status' => $activationError]);
+        }
 
         return back()->with('success', 'Le statut du code cadeau a été mis à jour.');
     }

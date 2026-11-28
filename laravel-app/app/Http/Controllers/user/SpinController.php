@@ -33,64 +33,71 @@ class SpinController extends Controller
             return response()->json(['status' => false, 'message' => 'Code invalid.'], 422);
         }
 
-        $code = $request->bonus_code;
-        $bonus = Bonus::where('status', 'active')->first();
+        $code = trim((string) $request->input('bonus_code'));
         $user = Auth::user();
-        if ($bonus) {
-            if ($code == $bonus->code) {
-                //Check this bonus use this user.
-                $checkBonusUses = BonusLedger::where('bonus_id',$bonus->id )->where('user_id', $user->id)->first();
-                if ($checkBonusUses){
-                    return response()->json(['status' => false, 'message' => 'Invalid Code.']);
-                }
-                if ($bonus->counter < $bonus->set_service_counter) {
-                    return response()->json(['status' => true, 'message' => 'Starting...' ]);
-                } else {
-                    return response()->json(['status' => false, 'message' => 'targeted fulfil.']);
-                }
-            } else {
-                return response()->json(['status' => false, 'message' => 'Code invalid.']);
-            }
-        } else {
-            return response()->json(['status' => false, 'message' => 'Not available.']);
+        session()->forget('spin_gift_code_verification');
+        $bonus = Bonus::query()->where('code', $code)->first();
+
+        if (!$bonus || $bonus->status !== 'active' || !hash_equals((string) $bonus->code, $code)) {
+            return response()->json(['status' => false, 'message' => 'Code invalid or unavailable.']);
         }
+
+        $error = $this->bonusAccessError($bonus, $user);
+        if ($error) {
+            return response()->json(['status' => false, 'message' => $error]);
+        }
+
+        session()->put('spin_gift_code_verification', [
+            'user_id' => $user->id,
+            'bonus_id' => $bonus->id,
+            'code_hash' => hash('sha256', $code),
+            'expires_at' => now()->addMinutes(5)->timestamp,
+        ]);
+
+        return response()->json(['status' => true, 'message' => 'Starting...']);
     }
-
-
 
     public function submitspinamount(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'bonus_code' => ['required', 'string', 'max:100'],
-            'amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
         ]);
         if ($validator->fails()) {
             return response()->json(['status' => false, 'message' => 'Invalid request.'], 422);
         }
 
-        $result = DB::transaction(function () use ($request) {
+        $code = trim((string) $request->input('bonus_code'));
+        $verification = session()->get('spin_gift_code_verification');
+        if (
+            !is_array($verification)
+            || (int) ($verification['user_id'] ?? 0) !== (int) Auth::id()
+            || (int) ($verification['bonus_id'] ?? 0) < 1
+            || !hash_equals((string) ($verification['code_hash'] ?? ''), hash('sha256', $code))
+            || (int) ($verification['expires_at'] ?? 0) <= now()->timestamp
+        ) {
+            session()->forget('spin_gift_code_verification');
+            return response()->json(['status' => false, 'message' => 'Verify a valid gift code before spinning.']);
+        }
+
+        $verifiedBonusId = (int) $verification['bonus_id'];
+        $result = DB::transaction(function () use ($code, $verifiedBonusId) {
             $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
-            $bonus = Bonus::query()->where('status', 'active')->lockForUpdate()->first();
-            if (!$bonus) {
-                return ['error' => 'Not available.'];
-            }
-            if (!hash_equals((string) $bonus->code, (string) $request->input('bonus_code'))) {
-                return ['error' => 'Code invalid.'];
-            }
-            if (BonusLedger::where('bonus_id', $bonus->id)->where('user_id', $user->id)->exists()) {
-                return ['error' => 'Already used.'];
-            }
-            if ((int) $bonus->counter >= (int) $bonus->set_service_counter) {
-                return ['error' => 'Targeted fulfil.'];
+            $bonus = Bonus::query()
+                ->whereKey($verifiedBonusId)
+                ->where('code', $code)
+                ->lockForUpdate()
+                ->first();
+            if (!$bonus || $bonus->status !== 'active' || !hash_equals((string) $bonus->code, $code)) {
+                return ['error' => 'Code invalid or unavailable.'];
             }
 
-            $maximum = round((float) $bonus->amount, 2);
-            $amount = round(min((float) $request->input('amount'), $maximum), 2);
-            if ($maximum <= 0 || $amount <= 0) {
-                return ['error' => 'Bonus amount is not configured.'];
+            $error = $this->bonusAccessError($bonus, $user);
+            if ($error) {
+                return ['error' => $error];
             }
 
-            $user->balance = round((float) $user->balance + $amount, 2);
+            $amount = random_int(20, 200);
+            $user->balance = round((float) $user->balance + $amount, 4);
             $user->save();
 
             $ledger = new UserLedger();
@@ -101,26 +108,50 @@ class SpinController extends Controller
             $ledger->credit = $amount;
             $ledger->debit = 0;
             $ledger->status = 'approved';
-            $ledger->date = now();
             $ledger->save();
 
-            $bonus->counter = (int) $bonus->counter + 1;
+            $bonus->counter = BonusLedger::query()->where('bonus_id', $bonus->id)->count() + 1;
             $bonus->save();
 
             $bonusLedger = new BonusLedger();
             $bonusLedger->user_id = $user->id;
             $bonusLedger->bonus_id = $bonus->id;
-            $bonusLedger->bonus_code = $request->input('bonus_code');
+            $bonusLedger->bonus_code = $bonus->code;
             $bonusLedger->amount = $amount;
+            $bonusLedger->date = now();
             $bonusLedger->save();
 
             return ['amount' => $amount];
         }, 3);
 
         if (isset($result['error'])) {
+            session()->forget('spin_gift_code_verification');
             return response()->json(['status' => false, 'message' => $result['error']]);
         }
 
-        return response()->json(['status' => true, 'message' => 'Get ' . price($result['amount'])]);
+        session()->forget('spin_gift_code_verification');
+        return response()->json([
+            'status' => true,
+            'amount' => $result['amount'],
+            'message' => 'You won ' . price($result['amount']),
+        ]);
+    }
+
+    private function bonusAccessError(Bonus $bonus, User $user): ?string
+    {
+        if ($bonus->expires_at && $bonus->expires_at->lte(now())) {
+            return 'This gift code has expired.';
+        }
+
+        if (BonusLedger::query()->where('bonus_id', $bonus->id)->where('user_id', $user->id)->exists()) {
+            return 'You have already used this gift code.';
+        }
+
+        $uses = BonusLedger::query()->where('bonus_id', $bonus->id)->count();
+        if ($uses >= (int) $bonus->set_service_counter) {
+            return 'This gift code has reached its user limit.';
+        }
+
+        return null;
     }
 }

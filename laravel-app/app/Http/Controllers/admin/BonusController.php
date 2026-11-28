@@ -20,18 +20,33 @@ class BonusController extends Controller
 
     public function bonuslist()
     {
-        $datas = BonusLedger::with(['user', 'bonus'])->orderByDesc('id')->get();
+        $datas = BonusLedger::with(['user', 'bonus'])
+            ->whereNotNull('bonus_id')
+            ->orderByDesc('id')
+            ->get();
         return view('admin.pages.bonus.bonuslist', compact('datas'));
     }
 
     public function status($id)
     {
-        DB::transaction(function () use ($id) {
+        $activationError = DB::transaction(function () use ($id) {
             $data = Bonus::query()->lockForUpdate()->findOrFail($id);
-            Bonus::where('id', '!=', $data->id)->update(['status' => 'inactive']);
+
+            if ($data->expires_at && $data->expires_at->lte(now())) {
+                return 'This gift code has expired and cannot be activated.';
+            }
+
+            if (!$data->expires_at && $data->expiry_duration_minutes) {
+                $data->expires_at = now()->addMinutes($data->expiry_duration_minutes);
+            }
+
             $data->status = 'active';
             $data->save();
         }, 3);
+
+        if ($activationError) {
+            return back()->withErrors(['status' => $activationError]);
+        }
 
         return redirect()->route('admin.bonus.index')->with('success', 'Successfully Activate bonus');
     }
@@ -52,6 +67,10 @@ class BonusController extends Controller
 
     public function insert_or_update(Request $request)
     {
+        if (is_string($request->input('code'))) {
+            $request->merge(['code' => trim($request->input('code'))]);
+        }
+
         $data = $request->validate([
             'id' => ['nullable', 'integer', 'exists:bonuses,id'],
             'bonus_name' => ['required', 'string', 'max:150'],
@@ -62,18 +81,29 @@ class BonusController extends Controller
                 'max:100',
                 Rule::unique('bonuses', 'code')->ignore($request->input('id')),
             ],
-            'amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+            'expiration_hours' => ['required', 'integer', 'min:0', 'max:8760'],
+            'expiration_minutes' => ['required', 'integer', 'min:0', 'max:59'],
         ]);
+        if ((int) $data['expiration_hours'] === 0 && (int) $data['expiration_minutes'] === 0) {
+            return back()->withErrors(['expiration_minutes' => 'The expiration duration must be greater than zero.'])->withInput();
+        }
+        $expiryDurationMinutes = ((int) $data['expiration_hours'] * 60) + (int) $data['expiration_minutes'];
+
         if (!empty($data['id'])){
             $model = Bonus::findOrFail($data['id']);
         }else{
             $model = new Bonus();
             $model->counter = 0;
+            $model->amount = 0;
+            $model->status = 'inactive';
         }
         $model->bonus_name = $data['bonus_name'];
         $model->set_service_counter = $data['set_service_counter'];
         $model->code = $data['code'];
-        $model->amount = round((float) $data['amount'], 4);
+        $model->expiry_duration_minutes = $expiryDurationMinutes;
+        $model->expires_at = $model->status === 'active'
+            ? now()->addMinutes($expiryDurationMinutes)
+            : null;
         $model->save();
         return redirect()->route($this->route.'.index')->with('success', !empty($data['id']) ? 'Bonus Updated Successful.' : 'Bonus Created Successful.');
     }

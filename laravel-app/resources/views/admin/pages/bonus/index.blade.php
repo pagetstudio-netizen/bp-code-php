@@ -23,7 +23,7 @@
                                         <th>Counter</th>
                                         <th>Set service counter</th>
                                         <th>Code</th>
-                                        <th>Amount</th>
+                                        <th>Expiration</th>
                                         <th>Status</th>
                                         <th>Active</th>
                                     </tr>
@@ -36,7 +36,15 @@
                                             <td>{{$row->counter}} Uses</td>
                                             <td>{{$row->set_service_counter}}</td>
                                             <td>{{$row->code}}</td>
-                                            <td>{{price($row->amount)}}</td>
+                                            <td>
+                                                @if($row->expires_at)
+                                                    {{$row->expires_at->format('d/m/Y H:i')}}
+                                                @elseif($row->expiry_duration_minutes)
+                                                    After activation — {{intdiv($row->expiry_duration_minutes, 60)}} h {{$row->expiry_duration_minutes % 60}} min
+                                                @else
+                                                    No expiration (legacy code)
+                                                @endif
+                                            </td>
                                             <td>{{$row->status}}</td>
                                             <td>
                                                 <form method="POST" action="{{route('admin.bonus.status', $row->id)}}" class="d-inline">
