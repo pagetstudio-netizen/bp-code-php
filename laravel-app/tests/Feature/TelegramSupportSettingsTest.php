@@ -71,8 +71,10 @@ test('administrator configures Telegram support and channel links shown on the c
         ->assertSee('href="' . $channelUrl . '"', false)
         ->assertDontSee('href="' . $supportUrl . '"', false)
         ->assertSee('/public/site/img/user/telegram.png', false)
-        ->assertSee('Rejoignez-nous')
+        ->assertSee('Rejoindre la chaîne Telegram')
         ->assertSee('class="home-announcement__close"', false)
+        ->assertSee('class="home-announcement-open"', false)
+        ->assertSee("document.body.classList.remove('home-announcement-open')", false)
         ->assertDontSee('https://t.me/JayDinTech');
 
     $this->actingAs($admin, 'admin')
@@ -112,7 +114,7 @@ test('home Telegram button never uses the support link instead of the channel', 
         ->get(route('dashboard'))
         ->assertOk()
         ->assertDontSee('href="https://t.me/CustomerSupportExample"', false)
-        ->assertSee('Rejoignez-nous')
+        ->assertSee('Rejoindre la chaîne Telegram')
         ->assertSee('home-announcement__telegram--disabled', false)
         ->assertSee('class="home-announcement__close"', false);
 });

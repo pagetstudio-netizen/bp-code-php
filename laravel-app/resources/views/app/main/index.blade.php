@@ -1,4 +1,4 @@
-<html>
+<html class="home-announcement-open">
 <head>  
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -26,6 +26,14 @@
       justify-content: center;
       padding: 16px 14px;
       background: rgba(0, 0, 0, .68);
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+    html.home-announcement-open,
+    body.home-announcement-open {
+      height: 100%;
+      overflow: hidden !important;
+      overscroll-behavior: none;
     }
     .home-announcement-shell {
       display: flex;
@@ -47,6 +55,7 @@
     .home-announcement__scroll {
       overflow-y: auto;
       overscroll-behavior: contain;
+      touch-action: pan-y;
       padding: 14px 16px 2px;
       scrollbar-color: #929292 transparent;
       scrollbar-width: thin;
@@ -149,7 +158,7 @@
     }
   </style>
 </head>
-<body>  
+<body class="home-announcement-open">
 
 <!-- Announcement shown when the home page opens -->
 <div id="accd" class="home-announcement-backdrop" role="presentation" onclick="closeModal(event)">
@@ -188,7 +197,7 @@
             rel="noopener noreferrer"
           >
             <img src="/public/site/img/user/telegram.png" alt="">
-            <span>Rejoignez-nous</span>
+            <span>Rejoindre la chaîne Telegram</span>
           </a>
         @else
           <span
@@ -197,7 +206,7 @@
             title="La chaîne Telegram n’est pas configurée"
           >
             <img src="/public/site/img/user/telegram.png" alt="">
-            <span>Rejoignez-nous</span>
+            <span>Rejoindre la chaîne Telegram</span>
           </span>
         @endif
       </div>
@@ -278,6 +287,8 @@
   function closeModal(event) {
     if (event && event.target !== event.currentTarget) return;
     document.getElementById('accd').style.display = 'none';
+    document.documentElement.classList.remove('home-announcement-open');
+    document.body.classList.remove('home-announcement-open');
   }
 
   document.addEventListener('keydown', function(event) {
