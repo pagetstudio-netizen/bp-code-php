@@ -17,6 +17,7 @@ test('personal details show the signed-in user phone and make email optional', f
         ->assertOk()
         ->assertSee('+228 90123456')
         ->assertDontSee('9078333621')
+        ->assertSee('/public/site/img/user/profile-avatar.png', false)
         ->assertSee('E-mail (facultatif)')
         ->assertSee('type="email" name="email"', false)
         ->assertDontSee('lay-verify="required"', false);

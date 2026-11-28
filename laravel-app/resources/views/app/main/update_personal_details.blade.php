@@ -48,11 +48,11 @@
     <div class="layui-panel-window layui-font-16" style="border-radius: 8px;"> 
       <form class="layui-form" method="POST" action="{{ route('user.personal-details-submit') }}" lay-filter="saveBankCardInfoForm">
        @csrf
-      <input name="avatar" id="avatar" type="hidden" value="/public/uploads/user/avatar.png"> 
+       <input name="avatar" id="avatar" type="hidden" value="/public/site/img/user/profile-avatar.png">
       <div class="demo-login-container"> 
        <div class="user-header" style="margin-top: 10px;display: flex;justify-content: flex-start"> 
         <div> 
-         <img src="/public/uploads/user/avatar.png" style="width: 60px;height: 60px" class="layui-circle" id="upload_avatar">
+          <img src="/public/site/img/user/profile-avatar.png" style="width: 60px;height: 60px" class="layui-circle" id="upload_avatar" alt="Photo de profil">
          <input class="layui-upload-file" type="file" accept="image/*" name="file"> 
         </div> 
         <div style="padding-left: 10px;color: #818393"> 

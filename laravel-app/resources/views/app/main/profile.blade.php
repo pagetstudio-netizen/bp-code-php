@@ -212,7 +212,7 @@
   <div class="header">
    <div class="info_card flex_space" style="margin-top: 0"> 
     <div class="flex_left"> 
-     <a href="/my-personal-details"><img src="/public/uploads/user/avatar.png" class="avatar"></a> 
+      <a href="/my-personal-details"><img src="/public/site/img/user/profile-avatar.png" class="avatar" alt="Photo de profil"></a>
      <div class="username"> 
       <a href="/my-personal-details" class="nickname"> {{user()->phone}} </a> 
       <p class="account">{{substr(auth()->user()->phone, 0, 3)}}******{{substr(strrev(auth()->user()->phone), 0, 2)}} ID:{{user()->ref_id}}</p> 
