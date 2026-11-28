@@ -170,19 +170,23 @@
         <p>Retrouvez nos actualités et informations officielles sur notre chaîne Telegram.</p>
       </div>
     </div>
-    @if ($telegramChannelUrl)
-      <div class="home-announcement__footer">
-        <a
-          class="home-announcement__telegram"
-          href="{{ $telegramChannelUrl }}"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="/public/site/img/user/telegram.png" alt="">
-          <span>Rejoignez-nous</span>
-        </a>
-      </div>
-    @endif
+    @php
+      $telegramJoinUrl = filled($telegramChannelUrl)
+          ? $telegramChannelUrl
+          : (filled($telegramSupportUrl) ? $telegramSupportUrl : route('service'));
+      $telegramJoinIsExternal = filled($telegramChannelUrl) || filled($telegramSupportUrl);
+    @endphp
+    <div class="home-announcement__footer">
+      <a
+        class="home-announcement__telegram"
+        href="{{ $telegramJoinUrl }}"
+        @if ($telegramJoinIsExternal) target="_blank" @endif
+        rel="noopener noreferrer"
+      >
+        <img src="/public/site/img/user/telegram.png" alt="">
+        <span>Rejoignez-nous</span>
+      </a>
+    </div>
   </section>
   <button type="button" class="home-announcement__close" aria-label="Fermer" onclick="closeModal()">×</button>
 </div>

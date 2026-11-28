@@ -92,6 +92,25 @@ test('unconfigured Telegram links are not replaced by a hard-coded address', fun
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('Dernière actualité de la plateforme')
-        ->assertDontSee('href="https://t.me/', false)
-        ->assertDontSee('Rejoignez-nous');
+        ->assertSee('href="' . route('service') . '"', false)
+        ->assertSee('/public/site/img/user/telegram.png', false)
+        ->assertSee('Rejoignez-nous')
+        ->assertDontSee('https://t.me/JayDinTech');
+});
+
+test('home Telegram button falls back to the configured support link', function () {
+    $setting = new Setting();
+    $setting->logo = 'logo.png';
+    $setting->favicon = 'favicon.png';
+    $setting->site_name = 'Test';
+    $setting->site_title = 'Test';
+    $setting->telegram = 'https://t.me/CustomerSupportExample';
+    $setting->save();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('href="https://t.me/CustomerSupportExample"', false)
+        ->assertSee('Rejoignez-nous')
+        ->assertSee('/public/site/img/user/telegram.png', false);
 });
