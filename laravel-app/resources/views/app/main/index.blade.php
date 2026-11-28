@@ -24,12 +24,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px 16px;
+      padding: 16px 14px;
       background: rgba(0, 0, 0, .68);
     }
     .home-announcement-shell {
       display: flex;
-      width: min(100%, 340px);
+      width: min(100%, 380px);
       flex-direction: column;
       align-items: center;
     }
@@ -38,7 +38,7 @@
       display: flex;
       flex-direction: column;
       width: 100%;
-      max-height: min(68vh, 620px);
+      max-height: min(64vh, 560px);
       overflow: hidden;
       border-radius: 12px;
       background: #fff;
@@ -47,26 +47,26 @@
     .home-announcement__scroll {
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding: 17px 16px 8px;
+      padding: 14px 16px 2px;
       scrollbar-color: #929292 transparent;
       scrollbar-width: thin;
     }
     .home-announcement__heading {
-      margin: 0 0 20px;
+      margin: 0 0 12px;
       color: #593778;
-      font-size: 17px;
+      font-size: 16px;
       font-style: italic;
       font-weight: 700;
       line-height: 1.3;
     }
     .home-announcement__copy {
       color: #334155;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
-      line-height: 1.35;
+      line-height: 1.3;
     }
     .home-announcement__copy p {
-      margin: 0 0 12px;
+      margin: 0 0 7px;
     }
     .home-announcement__label {
       text-align: center;
@@ -79,19 +79,19 @@
       display: flex;
       flex: 0 0 auto;
       justify-content: center;
-      padding: 11px 16px 18px;
+      padding: 7px 14px 11px;
     }
     .home-announcement__telegram {
       display: inline-flex;
-      min-height: 46px;
+      min-height: 42px;
       align-items: center;
-      gap: 9px;
-      padding: 6px 19px 6px 8px;
+      gap: 8px;
+      padding: 5px 16px 5px 7px;
       border-radius: 999px;
       background: linear-gradient(100deg, #8c36b5 0%, #4b176e 100%);
       box-shadow: 0 4px 12px rgba(119, 42, 163, .35);
       color: #fff;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 600;
       text-decoration: none;
     }
@@ -106,8 +106,8 @@
       outline-offset: 3px;
     }
     .home-announcement__telegram img {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       object-fit: cover;
     }
@@ -117,7 +117,7 @@
       height: 32px;
       place-items: center;
       flex: 0 0 auto;
-      margin: 18px auto 0;
+      margin: 12px auto 0;
       border: 2px solid rgba(255, 255, 255, .9);
       border-radius: 50%;
       background: rgba(0, 0, 0, .35);
@@ -136,7 +136,7 @@
         padding-bottom: 12px;
       }
       .home-announcement {
-        max-height: 72vh;
+        max-height: 58vh;
       }
     }
     .home-hero-image {
