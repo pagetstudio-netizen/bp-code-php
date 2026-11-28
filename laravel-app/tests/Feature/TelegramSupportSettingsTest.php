@@ -54,11 +54,23 @@ test('administrator configures Telegram support and channel links shown on the c
     expect($setting->fresh()->telegram)->toBe($supportUrl)
         ->and($setting->fresh()->channel)->toBe($channelUrl);
 
-    $this->actingAs(User::factory()->create())
+    $customer = User::factory()->create();
+
+    $this->actingAs($customer)
         ->get(route('service'))
         ->assertOk()
         ->assertSee('href="' . $channelUrl . '"', false)
         ->assertSee('href="' . $supportUrl . '"', false)
+        ->assertDontSee('https://t.me/JayDinTech');
+
+    $this->actingAs($customer)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Dernière actualité de la plateforme')
+        ->assertSee('Bienvenue sur notre plateforme')
+        ->assertSee('href="' . $channelUrl . '"', false)
+        ->assertSee('/public/site/img/user/telegram.png', false)
+        ->assertSee('Rejoignez-nous')
         ->assertDontSee('https://t.me/JayDinTech');
 
     $this->actingAs($admin, 'admin')
@@ -75,4 +87,11 @@ test('unconfigured Telegram links are not replaced by a hard-coded address', fun
         ->assertOk()
         ->assertDontSee('https://t.me/JayDinTech')
         ->assertDontSee('id="service"');
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Dernière actualité de la plateforme')
+        ->assertDontSee('href="https://t.me/', false)
+        ->assertDontSee('Rejoignez-nous');
 });

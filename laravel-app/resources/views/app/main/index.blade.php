@@ -17,25 +17,119 @@
     .index_header_card {
       box-shadow: 0px 4px 10px 0px rgba(42, 65, 92, 0.5);  
     }
-    /* Close button styling */
-    .layui-icon-close {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      font-size: 24px;
-      cursor: pointer;
+    .home-announcement-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px 72px;
+      background: rgba(0, 0, 0, .68);
     }
-    /* Telegram button styling */
-    #accd button {
-        display: block;
-        width: 100%;
-        padding: 10px;
-        margin-top: 15px;
-        background: #01539f;
-        color: white;
-        border: none;
-        border-radius: 5px;
-        cursor: pointer;
+    .home-announcement {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: min(100%, 340px);
+      max-height: min(68vh, 620px);
+      overflow: hidden;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, .28);
+    }
+    .home-announcement__scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 17px 16px 8px;
+      scrollbar-color: #929292 transparent;
+      scrollbar-width: thin;
+    }
+    .home-announcement__heading {
+      margin: 0 0 20px;
+      color: #593778;
+      font-size: 17px;
+      font-style: italic;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .home-announcement__copy {
+      color: #334155;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .home-announcement__copy p {
+      margin: 0 0 12px;
+    }
+    .home-announcement__label {
+      text-align: center;
+      font-weight: 700;
+    }
+    .home-announcement__welcome {
+      font-weight: 700;
+    }
+    .home-announcement__footer {
+      display: flex;
+      flex: 0 0 auto;
+      justify-content: center;
+      padding: 11px 16px 18px;
+    }
+    .home-announcement__telegram {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 19px 6px 8px;
+      border-radius: 999px;
+      background: linear-gradient(100deg, #8c36b5 0%, #4b176e 100%);
+      box-shadow: 0 4px 12px rgba(119, 42, 163, .35);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .home-announcement__telegram:hover,
+    .home-announcement__telegram:focus {
+      color: #fff;
+      filter: brightness(1.06);
+    }
+    .home-announcement__telegram:focus-visible,
+    .home-announcement__close:focus-visible {
+      outline: 3px solid #f2d24b;
+      outline-offset: 3px;
+    }
+    .home-announcement__telegram img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .home-announcement__close {
+      position: absolute;
+      bottom: -54px;
+      left: 50%;
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      transform: translateX(-50%);
+      border: 2px solid rgba(255, 255, 255, .9);
+      border-radius: 50%;
+      background: rgba(0, 0, 0, .35);
+      color: #fff;
+      cursor: pointer;
+      font-size: 24px;
+      line-height: 1;
+    }
+    @media (max-height: 560px) {
+      .home-announcement-backdrop {
+        padding-top: 12px;
+        padding-bottom: 54px;
+      }
+      .home-announcement {
+        max-height: 72vh;
+      }
     }
     .home-hero-image {
         display: block;
@@ -49,29 +143,48 @@
 </head>
 <body>  
 
-<!-- Welcome modal -->
-<div id="accd" style="display: block;">
-  <div class="layui-layer-shade" id="layui-layer-shade1" style="z-index: 19891014; background-color: rgb(0, 0, 0); opacity: 0.3;"></div>
-  <div class="layui-layer layui-layer-page" id="layui-layer1" style="z-index: 19891015; width: 90%; height: auto; position: fixed; top: 233.5px; left: 18px;">
-    <div class="layui-layer-content" style="height: 199px;">
-      <div class="dialog">
-        <div class="dialog_contents">
-          <p class="explain">**Authorized Announcement**</p>
-          <p class="title" style="text-align: center">**Common Queries**</p>
-          <p class="text" style="text-align: center">** While using the platform** </p>
-         
-        
-        <!-- Telegram Button -->
-        <button onclick="window.location.href='https://t.me/JayDinTech'">Telegram Channel</button>
+<!-- Announcement shown when the home page opens -->
+<div id="accd" class="home-announcement-backdrop" role="presentation" onclick="closeModal(event)">
+  <section
+    id="layui-layer1"
+    class="home-announcement"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="home-announcement-heading"
+    aria-describedby="home-announcement-copy"
+    tabindex="-1"
+    onclick="event.stopPropagation()"
+  >
+    <div class="home-announcement__scroll">
+      <h2 id="home-announcement-heading" class="home-announcement__heading">
+        Dernière actualité de la plateforme
+      </h2>
+      <div id="home-announcement-copy" class="home-announcement__copy">
+        <p class="home-announcement__label">Annonce officielle</p>
+        <p class="home-announcement__welcome">🌍 Bienvenue sur notre plateforme</p>
+        <p>
+          Chers utilisateurs, merci d’avoir choisi notre plateforme. Nous mettons tout en œuvre
+          pour vous proposer une expérience simple et claire afin de découvrir nos produits, suivre
+          vos achats et consulter les revenus déjà crédités.
+        </p>
+        <p>Retrouvez nos actualités et informations officielles sur notre chaîne Telegram.</p>
+      </div>
     </div>
-  </div>
-  </div>
-    <div class="layui-layer-setwin">
-      <!-- Close Button -->
-      <span class="layui-icon layui-icon-close" onclick="closeModal()"></span>
-    </div>
-  </div>
-  <div class="layui-layer-move" onclick="closeModal()"></div>
+    @if ($telegramChannelUrl)
+      <div class="home-announcement__footer">
+        <a
+          class="home-announcement__telegram"
+          href="{{ $telegramChannelUrl }}"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img src="/public/site/img/user/telegram.png" alt="">
+          <span>Rejoignez-nous</span>
+        </a>
+      </div>
+    @endif
+  </section>
+  <button type="button" class="home-announcement__close" aria-label="Fermer" onclick="closeModal()">×</button>
 </div>
 
 <div class="index_header">
@@ -143,25 +256,16 @@
 <div class="lay"></div>
 
 <script>
-  // Function to close the modal
-  function closeModal() {
+  function closeModal(event) {
+    if (event && event.target !== event.currentTarget) return;
     document.getElementById('accd').style.display = 'none';
-    document.querySelector('.lay').style.display = 'none';
   }
 
-  // Close the modal when the backdrop is clicked.
-  document.getElementById('layui-layer-shade1').addEventListener('click', closeModal);
-
-  // Let users dismiss the modal with the Escape key.
   document.addEventListener('keydown', function(event) {
     if (event.key === 'Escape' && document.getElementById('accd').style.display !== 'none') {
       closeModal();
     }
   });
-
-  // Keep the existing outside-click close behavior for the legacy overlay.
-  document.querySelector('.lay').addEventListener('click', closeModal);
-
 </script>
 
 </body>
