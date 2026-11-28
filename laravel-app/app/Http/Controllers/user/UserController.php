@@ -65,15 +65,12 @@ class UserController extends Controller
         $second_ids = $second_level_users->pluck('id'); //Second
         $third_ids = $third_level_users->pluck('id'); //Third
         $packages = Package::where('status', 'active')->orderBy('id')->get();
-        $telegramSettings = Setting::query()->first();
-        $telegramChannelUrl = $telegramSettings?->channel;
-        $telegramSupportUrl = $telegramSettings?->telegram;
+        $telegramChannelUrl = Setting::query()->value('channel');
 
         return view('app.main.index', compact(
             'team_size',
             'packages',
-            'telegramChannelUrl',
-            'telegramSupportUrl'
+            'telegramChannelUrl'
         ));
     }
 

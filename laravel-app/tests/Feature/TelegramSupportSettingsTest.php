@@ -69,8 +69,10 @@ test('administrator configures Telegram support and channel links shown on the c
         ->assertSee('Dernière actualité de la plateforme')
         ->assertSee('Bienvenue sur notre plateforme')
         ->assertSee('href="' . $channelUrl . '"', false)
+        ->assertDontSee('href="' . $supportUrl . '"', false)
         ->assertSee('/public/site/img/user/telegram.png', false)
         ->assertSee('Rejoignez-nous')
+        ->assertSee('class="home-announcement__close"', false)
         ->assertDontSee('https://t.me/JayDinTech');
 
     $this->actingAs($admin, 'admin')
@@ -92,13 +94,12 @@ test('unconfigured Telegram links are not replaced by a hard-coded address', fun
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('Dernière actualité de la plateforme')
-        ->assertSee('href="' . route('service') . '"', false)
-        ->assertSee('/public/site/img/user/telegram.png', false)
-        ->assertSee('Rejoignez-nous')
+        ->assertSee('home-announcement__telegram--disabled', false)
+        ->assertDontSee('href="' . route('service') . '"', false)
         ->assertDontSee('https://t.me/JayDinTech');
 });
 
-test('home Telegram button falls back to the configured support link', function () {
+test('home Telegram button never uses the support link instead of the channel', function () {
     $setting = new Setting();
     $setting->logo = 'logo.png';
     $setting->favicon = 'favicon.png';
@@ -110,7 +111,8 @@ test('home Telegram button falls back to the configured support link', function 
     $this->actingAs(User::factory()->create())
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('href="https://t.me/CustomerSupportExample"', false)
+        ->assertDontSee('href="https://t.me/CustomerSupportExample"', false)
         ->assertSee('Rejoignez-nous')
-        ->assertSee('/public/site/img/user/telegram.png', false);
+        ->assertSee('home-announcement__telegram--disabled', false)
+        ->assertSee('class="home-announcement__close"', false);
 });

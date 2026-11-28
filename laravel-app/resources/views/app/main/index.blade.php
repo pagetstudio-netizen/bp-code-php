@@ -24,14 +24,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px 16px 72px;
+      padding: 20px 16px;
       background: rgba(0, 0, 0, .68);
+    }
+    .home-announcement-shell {
+      display: flex;
+      width: min(100%, 340px);
+      flex-direction: column;
+      align-items: center;
     }
     .home-announcement {
       position: relative;
       display: flex;
       flex-direction: column;
-      width: min(100%, 340px);
+      width: 100%;
       max-height: min(68vh, 620px);
       overflow: hidden;
       border-radius: 12px;
@@ -106,14 +112,12 @@
       object-fit: cover;
     }
     .home-announcement__close {
-      position: absolute;
-      bottom: -54px;
-      left: 50%;
       display: grid;
       width: 32px;
       height: 32px;
       place-items: center;
-      transform: translateX(-50%);
+      flex: 0 0 auto;
+      margin: 18px auto 0;
       border: 2px solid rgba(255, 255, 255, .9);
       border-radius: 50%;
       background: rgba(0, 0, 0, .35);
@@ -122,10 +126,14 @@
       font-size: 24px;
       line-height: 1;
     }
+    .home-announcement__telegram--disabled {
+      cursor: not-allowed;
+      opacity: .72;
+    }
     @media (max-height: 560px) {
       .home-announcement-backdrop {
         padding-top: 12px;
-        padding-bottom: 54px;
+        padding-bottom: 12px;
       }
       .home-announcement {
         max-height: 72vh;
@@ -145,50 +153,57 @@
 
 <!-- Announcement shown when the home page opens -->
 <div id="accd" class="home-announcement-backdrop" role="presentation" onclick="closeModal(event)">
-  <section
-    id="layui-layer1"
-    class="home-announcement"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="home-announcement-heading"
-    aria-describedby="home-announcement-copy"
-    tabindex="-1"
-    onclick="event.stopPropagation()"
-  >
-    <div class="home-announcement__scroll">
-      <h2 id="home-announcement-heading" class="home-announcement__heading">
-        Dernière actualité de la plateforme
-      </h2>
-      <div id="home-announcement-copy" class="home-announcement__copy">
-        <p class="home-announcement__label">Annonce officielle</p>
-        <p class="home-announcement__welcome">🌍 Bienvenue sur notre plateforme</p>
-        <p>
-          Chers utilisateurs, merci d’avoir choisi notre plateforme. Nous mettons tout en œuvre
-          pour vous proposer une expérience simple et claire afin de découvrir nos produits, suivre
-          vos achats et consulter les revenus déjà crédités.
-        </p>
-        <p>Retrouvez nos actualités et informations officielles sur notre chaîne Telegram.</p>
+  <div class="home-announcement-shell">
+    <section
+      id="layui-layer1"
+      class="home-announcement"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="home-announcement-heading"
+      aria-describedby="home-announcement-copy"
+      tabindex="-1"
+      onclick="event.stopPropagation()"
+    >
+      <div class="home-announcement__scroll">
+        <h2 id="home-announcement-heading" class="home-announcement__heading">
+          Dernière actualité de la plateforme
+        </h2>
+        <div id="home-announcement-copy" class="home-announcement__copy">
+          <p class="home-announcement__label">Annonce officielle</p>
+          <p class="home-announcement__welcome">🌍 Bienvenue sur notre plateforme</p>
+          <p>
+            Chers utilisateurs, merci d’avoir choisi notre plateforme. Nous mettons tout en œuvre
+            pour vous proposer une expérience simple et claire afin de découvrir nos produits, suivre
+            vos achats et consulter les revenus déjà crédités.
+          </p>
+          <p>Retrouvez nos actualités et informations officielles sur notre chaîne Telegram.</p>
+        </div>
       </div>
-    </div>
-    @php
-      $telegramJoinUrl = filled($telegramChannelUrl)
-          ? $telegramChannelUrl
-          : (filled($telegramSupportUrl) ? $telegramSupportUrl : route('service'));
-      $telegramJoinIsExternal = filled($telegramChannelUrl) || filled($telegramSupportUrl);
-    @endphp
-    <div class="home-announcement__footer">
-      <a
-        class="home-announcement__telegram"
-        href="{{ $telegramJoinUrl }}"
-        @if ($telegramJoinIsExternal) target="_blank" @endif
-        rel="noopener noreferrer"
-      >
-        <img src="/public/site/img/user/telegram.png" alt="">
-        <span>Rejoignez-nous</span>
-      </a>
-    </div>
-  </section>
-  <button type="button" class="home-announcement__close" aria-label="Fermer" onclick="closeModal()">×</button>
+      <div class="home-announcement__footer">
+        @if (filled($telegramChannelUrl))
+          <a
+            class="home-announcement__telegram"
+            href="{{ $telegramChannelUrl }}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img src="/public/site/img/user/telegram.png" alt="">
+            <span>Rejoignez-nous</span>
+          </a>
+        @else
+          <span
+            class="home-announcement__telegram home-announcement__telegram--disabled"
+            aria-disabled="true"
+            title="La chaîne Telegram n’est pas configurée"
+          >
+            <img src="/public/site/img/user/telegram.png" alt="">
+            <span>Rejoignez-nous</span>
+          </span>
+        @endif
+      </div>
+    </section>
+    <button type="button" class="home-announcement__close" aria-label="Fermer" onclick="closeModal()">×</button>
+  </div>
 </div>
 
 <div class="index_header">
