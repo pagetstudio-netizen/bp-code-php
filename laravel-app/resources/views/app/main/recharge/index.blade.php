@@ -220,7 +220,7 @@
                         $matchesAccountCountry = (auth()->user()->phone_code ?? null) === ($country['phone_code'] ?? null);
                         $channelReady = $matchesAccountCountry && ($country['configured'] ?? false);
                     @endphp
-                    <label style="margin-top: 15px;padding:16px;background: #FFFFFF;border-radius: 8px;border: 1px solid {{ $channelReady ? '#2FAB86' : '#F0F0F0' }};display: flex;justify-content: space-between;align-items:center;gap:12px;cursor:pointer">
+                    <label style="margin-top: 15px;padding:16px;background: #FFFFFF;border-radius: 8px;border: 1px solid #F0F0F0;display: flex;justify-content: space-between;align-items:center;gap:12px;cursor:pointer">
                         <span>
                             <strong>{{ $country['name'] }}</strong><br>
                             <small style="color:#888">

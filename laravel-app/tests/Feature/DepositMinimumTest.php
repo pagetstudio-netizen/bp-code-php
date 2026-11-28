@@ -27,12 +27,21 @@ test('Togo PPayPros channel is enabled when all three credentials are available'
     $togo['private_key'] = 'test-private-key';
     config(['ppaypros.countries.TG' => $togo]);
 
-    $this->actingAs($user)
+    $response = $this->actingAs($user)
         ->get(route('user.recharge'))
         ->assertOk()
         ->assertSee('Paiement mobile')
         ->assertDontSee('PPayPros')
         ->assertDontSee('fournisseur');
+
+    preg_match(
+        '/<input\b(?=[^>]*name="payment_method")(?=[^>]*value="ppaypros:TG")[^>]*>/s',
+        $response->getContent(),
+        $togoRadio
+    );
+
+    expect($togoRadio)->not->toBeEmpty()
+        ->and(str_contains($togoRadio[0], 'checked'))->toBeFalse();
 });
 
 test('Ppaypros rejects recharge amounts below the FCFA minimum', function () {
