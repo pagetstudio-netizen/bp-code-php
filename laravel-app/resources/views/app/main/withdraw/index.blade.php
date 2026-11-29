@@ -130,6 +130,7 @@
               <p>Retraits disponibles de {{ $formatWithdrawalTime($withdrawalRules['start_time']) }} à {{ $formatWithdrawalTime($withdrawalRules['end_time']) }} ({{ $withdrawalRules['timezone_label'] }}).</p>
               <p>{{ $withdrawalRules['daily_limit'] }} retrait{{ $withdrawalRules['daily_limit'] > 1 ? 's' : '' }} maximum par jour.</p>
               <p>Montant minimum : {{ number_format($withdrawalRules['minimum_fcfa'], 0, ',', ' ') }} FCFA.</p>
+              <p>Un produit actif est requis pour effectuer un retrait. Un produit acheté ou offert par l’administrateur est accepté.</p>
               @if($withdrawalRules['maximum_fcfa'] > 0)
                 <p>Montant maximum : {{ number_format($withdrawalRules['maximum_fcfa'], 0, ',', ' ') }} FCFA.</p>
               @endif

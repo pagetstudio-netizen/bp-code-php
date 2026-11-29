@@ -12,12 +12,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\Deposit;
-use App\Models\Purchase;
 use App\Models\Setting;
 use App\Models\PaymentCountry;
 use Carbon\Carbon;
 use App\Services\Ppaypros\PpayprosClient;
 use App\Services\DirectReferralInvestmentGate;
+use App\Services\WithdrawalProductGate;
 use App\Services\WithdrawalOperatorCatalog;
 use Illuminate\Support\Facades\Schema;
 
@@ -76,7 +76,6 @@ class WithdrawController extends Controller
         if (app(DirectReferralInvestmentGate::class)->isBlocked($user)) {
             return redirect()->back()->with('error', 'Invitez un membre direct qui investit dans un produit avant de demander un retrait.');
         }
-
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
         ]);
@@ -93,6 +92,9 @@ class WithdrawController extends Controller
             && (!$registeredCountry || !PaymentCountry::where('country_code', $registeredCountry)->where('is_active', true)->exists())
         ) {
             return redirect()->back()->with('error', 'Les retraits sont temporairement indisponibles dans le pays de votre compte.');
+        }
+        if (app(WithdrawalProductGate::class)->isBlocked($user)) {
+            return redirect()->back()->with('error', WithdrawalProductGate::BLOCKED_MESSAGE);
         }
 
         $amount = round((float) $data['amount'], 4);
@@ -112,10 +114,6 @@ class WithdrawController extends Controller
         $withdrawalTimezone = $countrySchedule['timezone'];
         $withdrawalTimezoneLabel = $countrySchedule['timezone_label'];
         $withdrawalDailyLimit = max(1, (int) ($setting->withdrawal_daily_limit ?? 1));
-        if (!Purchase::where('user_id', $user->id)->exists()) {
-            return redirect()->back()->with('error', 'Vous devez effectuer un investissement avant un retrait.');
-        }
-
         $paymentMethodQuery = PaymentMethod::where('status', 'active');
         if (Schema::hasColumn('payment_methods', 'country_code')) {
             $registeredCountry
@@ -170,6 +168,9 @@ class WithdrawController extends Controller
                 || app(DirectReferralInvestmentGate::class)->isBlocked($lockedUser)
             ) {
                 return 'blocked';
+            }
+            if (app(WithdrawalProductGate::class)->isBlocked($lockedUser, true)) {
+                return 'product_required';
             }
 
             $localNow = Carbon::now($withdrawalTimezone);
@@ -234,6 +235,9 @@ class WithdrawController extends Controller
         if ($result === 'operator_unavailable') {
             return redirect()->route('user.bank')
                 ->with('error', 'Votre opérateur de retrait n’est plus disponible. Choisissez un opérateur actuellement proposé.');
+        }
+        if ($result === 'product_required') {
+            return redirect()->back()->with('error', WithdrawalProductGate::BLOCKED_MESSAGE);
         }
         if ($result === 'outside_hours') {
             return redirect()->back()->with(

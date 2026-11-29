@@ -3,6 +3,7 @@
 - [Customer payment labels](customer-payment-labels.md) — keep payment provider names out of all customer-facing pages and messages.
 - [PostgreSQL status constraints](postgres-status-constraints.md) — changing a status column to VARCHAR does not remove its existing CHECK constraint.
 - [Withdrawal wallet accounting](withdrawal-wallet-accounting.md) — debit and refund the spendable `balance`, not the separate `income` field.
+- [Withdrawal product eligibility](withdrawal-product-eligibility.md) — a purchased or admin-gifted product can unlock withdrawals; gifts are not paid investments for referral payouts.
 - [Withdrawal schedule time zones](withdrawal-schedule-timezones.md) — configure hours in Togo/Côte d’Ivoire time; display and enforce Benin/Cameroon one hour ahead.
 - [Failed deposit recovery](failed-deposit-recovery.md) — admins may resolve nonterminal provider deposits; never override a provider-reported rejection.
 - [FCFA storage decision](fcfa-storage-decision.md) — store application money directly in FCFA; keep provider-specific minor units at the API boundary.

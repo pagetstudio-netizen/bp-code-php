@@ -103,6 +103,63 @@ test('withdrawals use the available balance and the page shows current admin rul
         ->assertSee(price(3000), false);
 });
 
+test('withdrawals require an active product and an active admin gift qualifies', function () {
+    createWithdrawalRulesSetting();
+    $this->seed(PackageCatalogSeeder::class);
+    $user = User::factory()->create([
+        'phone_code' => '+228',
+        'realname' => 'Client Test',
+        'gateway_method' => 'tg_flooz',
+        'gateway_address' => '90123456',
+        'bank_name' => 'Flooz',
+        'balance' => 20000,
+        'income' => 0,
+    ]);
+    $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
+    $this->travelTo(Carbon::parse('2026-11-27 12:00:00', 'Africa/Lome'));
+
+    $this->actingAs($user)
+        ->get(route('user.withdraw'))
+        ->assertOk()
+        ->assertSee('Un produit actif est requis pour effectuer un retrait. Un produit acheté ou offert par l’administrateur est accepté.')
+        ->assertSee('id="withdraw"', false)
+        ->assertDontSee('disabled', false);
+
+    $this->post(route('user.withdraw.request'), ['amount' => 3000])
+        ->assertRedirect()
+        ->assertSessionHas('error', 'Vous devez disposer d’un produit actif pour pouvoir effectuer un retrait.');
+
+    $revokedGift = new Purchase();
+    $revokedGift->user_id = $user->id;
+    $revokedGift->package_id = $package->id;
+    $revokedGift->amount = 0;
+    $revokedGift->date = now()->toDateTimeString();
+    $revokedGift->status = 'inactive';
+    $revokedGift->is_admin_gift = true;
+    $revokedGift->revoked_at = now();
+    $revokedGift->save();
+
+    $this->post(route('user.withdraw.request'), ['amount' => 3000])
+        ->assertRedirect()
+        ->assertSessionHas('error', 'Vous devez disposer d’un produit actif pour pouvoir effectuer un retrait.');
+
+    $gift = new Purchase();
+    $gift->user_id = $user->id;
+    $gift->package_id = $package->id;
+    $gift->amount = 0;
+    $gift->date = now()->toDateTimeString();
+    $gift->status = 'active';
+    $gift->is_admin_gift = true;
+    $gift->save();
+
+    $this->post(route('user.withdraw.request'), ['amount' => 3000])
+        ->assertRedirect()
+        ->assertSessionHas('success', 'Votre retrait a été effectué avec succès.');
+
+    expect((float) $user->fresh()->balance)->toBe(17000.0)
+        ->and(Withdrawal::query()->where('user_id', $user->id)->count())->toBe(1);
+});
+
 test('withdrawal requests outside the configured hours are refused', function () {
     createWithdrawalRulesSetting();
     $this->seed(PackageCatalogSeeder::class);
