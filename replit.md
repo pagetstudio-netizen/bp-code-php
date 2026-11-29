@@ -7,14 +7,14 @@ Laravel mining-platform app imported from the provided archive. The original Bla
 - Preview: managed workflow `artifacts/mining-site: web`
 - `pnpm --filter @workspace/mining-site run dev` — run the Laravel preview server
 - `pnpm --filter @workspace/mining-laravel run build` — build the original Vite assets
-- `cd laravel-app && DB_CONNECTION=pgsql php artisan migrate` — apply Laravel migrations to the Replit development database
+- `cd laravel-app && php artisan migrate` — apply Laravel migrations to the configured PostgreSQL database
 - `pnpm run typecheck` — check the workspace TypeScript packages
-- Database: Replit supplies `DATABASE_URL`; Laravel selects PostgreSQL when it is present
+- Database: Laravel uses the Replit Secret `SUPABASE_DATABASE_URL` for application queries. The Replit `DATABASE_URL` remains only as the original source/rollback copy and is not an application fallback.
 
 ## Stack
 
-- Laravel 9, PHP 8.2, Composer, Blade templates
-- Replit-managed PostgreSQL for app data
+- Laravel 12, PHP 8.2, Composer, Blade templates
+- Supabase PostgreSQL for application data; Replit's development database is retained as the original source and rollback copy
 - Existing Vite 7 / Tailwind pipeline for Laravel's bundled assets
 - The surrounding workspace also contains the API and Canvas artifacts
 
@@ -29,7 +29,7 @@ Laravel mining-platform app imported from the provided archive. The original Bla
 ## Architecture decisions
 
 - Keep the imported Blade design unchanged unless the user requests visual changes.
-- Laravel connects through Replit's `DATABASE_URL`; do not replace it with MySQL.
+- Laravel connects to Supabase through `SUPABASE_DATABASE_URL` when configured. Never print or commit the connection string.
 - The preview router preserves the imported site's `/public/...` and older static asset URLs.
 - The archive's `.env`, runtime logs, bundled `vendor/`, and SQL data dumps were not imported.
 - Some image and font files referenced by the original CSS are absent from the archive; keep the original design references rather than inventing replacements.
