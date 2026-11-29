@@ -87,6 +87,7 @@
   <!--	底部内容-结束	  --> 
   <!-- body 末尾处引入 layui --> 
   <!-- --> 
+  <script src="{{ asset('public') }}/public/site/layui/layui.js"></script>
   <script>
     layui.use(function(){
         var $ = layui.jquery;

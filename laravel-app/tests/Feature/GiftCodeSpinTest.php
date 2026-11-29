@@ -180,6 +180,8 @@ test('game shows the random prize range without submitting a client prize', func
     $this->actingAs(User::factory()->create())
         ->get(route('spin'))
         ->assertOk()
+        ->assertSee('/public/public/site/layui/layui.js', false)
+        ->assertSee('function showSpinMessage', false)
         ->assertSee('20 to 200 FCFA')
         ->assertDontSee('"xp"')
         ->assertDontSee('amount: amount');

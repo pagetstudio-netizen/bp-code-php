@@ -202,7 +202,17 @@
 <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js"></script>
 <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.min.js"></script>
 <script src="https://d3js.org/d3.v3.min.js"></script>
+<script src="{{ asset('public') }}/public/site/layui/layui.js"></script>
 <script>
+    function showSpinMessage(message) {
+        const layer = window.layui && window.layui.layer;
+        if (layer && typeof layer.msg === 'function') {
+            layer.msg(message);
+            return;
+        }
+        window.alert(message);
+    }
+
     function closerr(idName){
         document.getElementById(idName).style.display = 'none';
     }
@@ -214,7 +224,7 @@
         const spinCodeInput = document.querySelector('input[name="spin_code"]');
         const code = spinCodeInput.value.trim();
         if (!code){
-            layer.msg('Enter Code');
+            showSpinMessage('Enter Code');
             return;
         }
         if (isCheckingCode || spinInProgress) return;
@@ -239,12 +249,12 @@
                 verifiedSpinCode = code;
                 closerr('i')
                 spinCodeInput.value = '';
-                layer.msg(data.message);
+                showSpinMessage(data.message);
                 spin();
             })
             .catch(error => {
                 isCheckingCode = false;
-                layer.msg(error.message || 'Unable to verify this code.');
+                showSpinMessage(error.message || 'Unable to verify this code.');
             });
     }
 </script>
@@ -351,10 +361,10 @@
                         return result;
                     })
                     .then(data => {
-                        layer.msg(data.message);
+                        showSpinMessage(data.message);
                     })
                     .catch(error => {
-                        layer.msg(error.message || 'The spin could not be completed.');
+                        showSpinMessage(error.message || 'The spin could not be completed.');
                     })
                     .finally(() => {
                         verifiedSpinCode = null;

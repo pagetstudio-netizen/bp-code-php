@@ -129,6 +129,7 @@
   <a href="https://t.me/JayDinTech" id="service"> <img src="/public/site/img/common/service.png" style="width: 40px;height: 40px"> </a> 
   <!--	底部内容-结束	  --> 
   <!-- body 末尾处引入 layui --> 
+  <script src="{{ asset('public') }}/public/site/layui/layui.js"></script>
   <script>
     layui.use(function(){
         var $ = layui.jquery;

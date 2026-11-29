@@ -3,7 +3,7 @@
   <meta charset="utf-8"> 
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"> 
   <title>My</title> 
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/layui/2.5.7/css/layui.min.css"
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/layui/2.5.7/css/layui.min.css">
   <link rel="stylesheet" href="/public/site/layui/css/layui.css"> 
   <link rel="stylesheet" href="/public/site/css/common.css"> 
   <style>
@@ -403,6 +403,7 @@
   </div> 
   <!--	底部内容-结束	  --> 
   <!-- body 末尾处引入 layui --> 
+  <script src="{{ asset('public') }}/public/site/layui/layui.js"></script>
   <script>
     layui.use(function(){
         var  $= layui.jquery;

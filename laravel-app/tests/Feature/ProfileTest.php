@@ -21,6 +21,7 @@ test('profile page is displayed', function () {
         ->assertSee('margin-top: 0;', false)
         ->assertSee('margin-bottom: 0;', false)
         ->assertSee('/public/site/img/user/profile-avatar.png', false)
+        ->assertSee('/public/public/site/layui/layui.js', false)
         ->assertSee('Application service')
         ->assertSee('Aucun compte bancaire')
         ->assertDontSee('class="layui-progress"', false)
