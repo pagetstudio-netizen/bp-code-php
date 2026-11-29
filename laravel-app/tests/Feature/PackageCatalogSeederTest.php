@@ -40,3 +40,16 @@ test('product catalog seeder upgrades the six offers and adds G and H idempotent
         ->and($packages->get('Revenus de produits H')->commission_with_avg_amount)->toEqual($packages->get('Revenus de produits F')->commission_with_avg_amount)
         ->and($packages->pluck('price')->map(fn ($price) => (int) round((float) $price))->unique()->count())->toBe(8);
 });
+
+test('new H products start closed and reseeding preserves an admin reopening', function () {
+    $this->seed(\Database\Seeders\PackageCatalogSeeder::class);
+    $hProduct = DB::table('packages')->where('name', 'Revenus de produits H')->first();
+
+    expect($hProduct)->not->toBeNull()
+        ->and($hProduct->status)->toBe('inactive');
+
+    DB::table('packages')->where('id', $hProduct->id)->update(['status' => 'active']);
+    $this->seed(\Database\Seeders\PackageCatalogSeeder::class);
+
+    expect(DB::table('packages')->where('id', $hProduct->id)->value('status'))->toBe('active');
+});

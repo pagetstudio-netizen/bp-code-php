@@ -128,14 +128,14 @@ class PackageCatalogSeeder extends Seeder
                 throw new \RuntimeException('The F package is required before creating G and H.');
             }
 
-            $pricesInFcfa = [
-                'G' => 220_000,
-                'H' => 350_000,
+            $newProductDefaults = [
+                'G' => ['price' => 220_000, 'status' => 'active'],
+                'H' => ['price' => 350_000, 'status' => 'inactive'],
             ];
 
-            foreach ($pricesInFcfa as $letter => $priceInFcfa) {
+            foreach ($newProductDefaults as $letter => $defaults) {
                 $name = "Revenus de produits {$letter}";
-                $price = $priceInFcfa;
+                $price = $defaults['price'];
                 $photo = $letter === 'G'
                     ? '/public/upload/package/revenus-produits-d.jpeg'
                     : '/public/upload/package/revenus-produits-e.jpeg';
@@ -161,6 +161,7 @@ class PackageCatalogSeeder extends Seeder
                 $attributes['title'] = $name;
                 $attributes['photo'] = $photo;
                 $attributes['price'] = $price;
+                $attributes['status'] = $defaults['status'];
                 $attributes['created_at'] = $now;
                 $attributes['updated_at'] = $now;
 
