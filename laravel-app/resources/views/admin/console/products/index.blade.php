@@ -21,7 +21,7 @@
     </div></section>
     <section class="card console-card"><div class="card-header"><h4 class="mb-0">Catalogue</h4></div><div class="card-body">
         @if($packages->count())
-            <div class="console-table-wrap"><table class="table table-striped console-table"><thead><tr><th>Produit</th><th>Prix</th><th>Cycle</th><th>Actions</th></tr></thead><tbody>
+            <div class="console-table-wrap"><table class="table table-striped console-table"><thead><tr><th>Produit</th><th>Prix</th><th>Cycle</th><th>Disponibilité</th><th>Actions</th></tr></thead><tbody>
             @foreach($packages as $package)<tr><td colspan="3"><form id="product-{{ $package->id }}" method="POST" action="{{ route('admin.console.products.update',$package->id) }}" enctype="multipart/form-data" onsubmit="return confirm('Confirmer la mise à jour de ce produit ? Les paramètres économiques sont conservés.')">@csrf @method('PUT')
                 <div class="form-row align-items-center mb-0">
                     <div class="form-group col-md-5 mb-1"><label class="sr-only" for="product-name-{{ $package->id }}">Nom du produit</label><input id="product-name-{{ $package->id }}" class="form-control" name="name" value="{{ $package->name }}" required></div>
@@ -31,7 +31,19 @@
                     <div class="form-group col-md-4 mb-1"><label class="console-form-label">Catégorie</label><div class="form-control-plaintext">Produit</div></div>
                     <div class="form-group col-12 mb-1"><label class="console-form-label" for="product-photo-{{ $package->id }}">Remplacer la photo (facultatif)</label><input id="product-photo-{{ $package->id }}" class="form-control-file d-block" type="file" name="photo" accept="image/*"></div>
                     <div class="form-group col-12 mb-1"><label class="console-form-label" for="product-reason-{{ $package->id }}">Motif de modification</label><input id="product-reason-{{ $package->id }}" class="form-control" name="reason" maxlength="1000" required></div>
-                </div></form></td><td>
+                </div></form></td><td class="text-center">
+                    <span class="badge {{ $package->status === 'active' ? 'badge-success' : 'badge-secondary' }}">{{ $package->status === 'active' ? 'Ouvert' : 'Fermé' }}</span>
+                    <form class="mt-1" method="POST" action="{{ route('admin.console.products.availability',$package->id) }}" onsubmit="return confirm('{{ $package->status === 'active' ? 'Fermer' : 'Ouvrir' }} la vente de ce produit ?')">@csrf @method('PUT')
+                        <input type="hidden" name="status" value="{{ $package->status === 'active' ? 'inactive' : 'active' }}">
+                        <button type="submit" class="btn btn-sm btn-light" aria-label="{{ $package->status === 'active' ? 'Fermer la vente' : 'Ouvrir la vente' }}" title="{{ $package->status === 'active' ? 'Fermer la vente' : 'Ouvrir la vente' }}">
+                            @if($package->status === 'active')
+                                <img src="{{ asset('public') }}/public/site/img/product-status/sold-out.png" alt="" style="width:72px;height:21px;object-fit:contain">
+                            @else
+                                <img src="{{ asset('public') }}/public/site/img/product-status/available.png" alt="" style="width:30px;height:30px;object-fit:contain">
+                            @endif
+                        </button>
+                    </form>
+                </td><td>
                     <button form="product-{{ $package->id }}" type="submit" class="btn btn-sm btn-outline-primary mb-1">Enregistrer</button>
                     <form method="POST" action="{{ route('admin.console.products.delete',$package->id) }}" onsubmit="return confirm('Supprimer ce produit ? S’il possède des achats, il sera désactivé pour préserver leur historique.')">@csrf @method('DELETE')<input class="form-control form-control-sm mb-1" name="reason" maxlength="1000" placeholder="Motif obligatoire" required><button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button></form>
                 </td></tr>@endforeach

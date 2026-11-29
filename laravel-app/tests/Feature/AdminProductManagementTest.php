@@ -69,6 +69,39 @@ test('admin can create and edit products only in the single product category', f
         ->assertDontSee('Bien-être');
 });
 
+test('admin can close and reopen a product without deleting it', function () {
+    $this->seed(PackageCatalogSeeder::class);
+    $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
+    $admin = productAdminForTest();
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.console.products.index'))
+        ->assertOk()
+        ->assertSee('Fermer la vente')
+        ->assertSee('product-status/sold-out.png');
+
+    $this->actingAs($admin, 'admin')
+        ->put(route('admin.console.products.availability', $package->id), ['status' => 'inactive'])
+        ->assertRedirect()
+        ->assertSessionHas('success', 'Le produit est fermé; il reste visible dans le catalogue.');
+
+    expect($package->fresh()->status)->toBe('inactive')
+        ->and(Package::query()->find($package->id))->not->toBeNull();
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.console.products.index'))
+        ->assertOk()
+        ->assertSee('Ouvrir la vente')
+        ->assertSee('product-status/available.png');
+
+    $this->actingAs($admin, 'admin')
+        ->put(route('admin.console.products.availability', $package->id), ['status' => 'active'])
+        ->assertRedirect()
+        ->assertSessionHas('success', 'Le produit est ouvert aux achats.');
+
+    expect($package->fresh()->status)->toBe('active');
+});
+
 test('admin cannot create or edit products with the same displayed FCFA price', function () {
     $this->seed(PackageCatalogSeeder::class);
     $admin = productAdminForTest();

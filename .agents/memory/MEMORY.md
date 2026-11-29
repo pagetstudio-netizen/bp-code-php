@@ -1,6 +1,7 @@
 - [Laravel SQLite test isolation](database-test-isolation.md) — clear `DATABASE_URL` from SQLite and verify its driver before database tests.
 - [Reward and referral accounting](reward-referral-accounting.md) — keep signup rewards configurable and maintain exact FCFA precision and referral-ledger source fields.
 - [Customer payment labels](customer-payment-labels.md) — keep payment provider names out of all customer-facing pages and messages.
+- [Product availability](product-availability.md) — admin closure keeps a product listed as Épuisé; reopening restores unlimited purchases.
 - [PostgreSQL status constraints](postgres-status-constraints.md) — changing a status column to VARCHAR does not remove its existing CHECK constraint.
 - [Withdrawal wallet accounting](withdrawal-wallet-accounting.md) — debit and refund the spendable `balance`, not the separate `income` field.
 - [Withdrawal product eligibility](withdrawal-product-eligibility.md) — a purchased or admin-gifted product can unlock withdrawals; gifts are not paid investments for referral payouts.

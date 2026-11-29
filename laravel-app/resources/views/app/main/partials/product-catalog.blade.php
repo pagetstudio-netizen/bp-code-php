@@ -95,6 +95,40 @@
         justify-content: center;
         text-decoration: none;
     }
+
+    #product-catalog .product-title-name {
+        display: inline-flex;
+        min-width: 0;
+        align-items: center;
+        gap: 6px;
+    }
+
+    #product-catalog .product-availability-icon {
+        display: inline-block;
+        flex: 0 0 26px;
+        width: 26px;
+        height: 26px;
+        object-fit: contain;
+    }
+
+    #product-catalog .product-sold-out-label,
+    #product-catalog .product-buy-unavailable {
+        color: #c62828;
+        font-weight: 800;
+    }
+
+    #product-catalog .product-sold-out-label {
+        flex: 0 0 auto;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    #product-catalog .product-buy-unavailable {
+        border: 1px solid #e7b7b7;
+        background: #fff4f4;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
 </style>
 
 @php
@@ -136,7 +170,7 @@
         @if ($showProductSwitcher)
             <div class="product_list active" id="our_products">
                 @forelse ($packages as $package)
-                    @include('app.main.partials.product-card', ['package' => $package, 'buttonLabel' => 'Buy'])
+                    @include('app.main.partials.product-card', ['package' => $package, 'buttonLabel' => 'Acheter'])
                 @empty
                     <div class="common_card" style="margin:15px">Aucun produit n’est disponible pour le moment.</div>
                 @endforelse
@@ -156,7 +190,7 @@
         @elseif ($showProductCards)
             <div class="product_list active" id="products">
                 @forelse ($packages as $package)
-                    @include('app.main.partials.product-card', ['package' => $package, 'buttonLabel' => 'Buy'])
+                    @include('app.main.partials.product-card', ['package' => $package, 'buttonLabel' => 'Acheter'])
                 @empty
                     <div class="common_card" style="margin:15px">Aucun produit n’est disponible pour le moment.</div>
                 @endforelse

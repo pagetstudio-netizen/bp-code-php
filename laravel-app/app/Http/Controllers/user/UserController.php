@@ -76,7 +76,12 @@ class UserController extends Controller
 
     public function products()
     {
-        $packages = Package::where('status', 'active')->orderBy('id')->get();
+        $packages = Package::query()
+            ->where(function ($query) {
+                $query->where('category', 'product')->orWhereNull('category');
+            })
+            ->orderBy('id')
+            ->get();
         $myProducts = Purchase::with('package')
             ->where('user_id', auth()->id())
             ->whereHas('package')

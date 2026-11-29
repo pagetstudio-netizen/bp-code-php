@@ -220,7 +220,11 @@
                     </div>
                 </div>
             @endif
-            <div class="layui-btn layui-btn-lg layui-btn-radius buy-btn layui-btn-fluid buy_btn" onclick="buyConfirm()">Acheter maintenant</div>
+            @if (($package->status ?? 'active') === 'active')
+                <div class="layui-btn layui-btn-lg layui-btn-radius buy-btn layui-btn-fluid buy_btn" onclick="buyConfirm()">Acheter maintenant</div>
+            @else
+                <div class="layui-btn layui-btn-lg layui-btn-radius layui-btn-fluid" role="status" aria-disabled="true" style="background:#fff4f4;color:#c62828;border:1px solid #e7b7b7;cursor:not-allowed">Épuisé</div>
+            @endif
         </div>
     </div>
 </div>

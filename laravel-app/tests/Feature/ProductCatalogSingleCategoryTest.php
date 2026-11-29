@@ -96,6 +96,56 @@ test('the purchased-products tab omits the daily-credit notice', function () {
         ->and(str_contains($myProductsHtml, $purchaseCardLink))->toBeFalse();
 });
 
+test('closed products stay visible as sold out and can be purchased after reopening', function () {
+    $this->seed(PackageCatalogSeeder::class);
+    $user = User::factory()->create(['balance' => 3000]);
+    $package = Package::query()->where('name', 'Revenus de produits A')->firstOrFail();
+    $package->status = 'inactive';
+    $package->save();
+
+    $this->actingAs($user)
+        ->get(route('products'))
+        ->assertOk()
+        ->assertSee($package->name)
+        ->assertSee('product-sold-out-label', false)
+        ->assertSee('product-buy-unavailable', false)
+        ->assertSee('Épuisé');
+
+    $closedProductLink = '<a class="buy" href="' . route('vip.details', $package->id) . '">';
+    expect(str_contains($this->actingAs($user)->get(route('products'))->getContent(), $closedProductLink))->toBeFalse();
+
+    $this->actingAs($user)
+        ->get(route('vip.details', $package->id))
+        ->assertOk()
+        ->assertSee('Épuisé')
+        ->assertDontSee('Acheter maintenant');
+
+    $this->actingAs($user)
+        ->post(route('purchase.confirmation', $package->id))
+        ->assertRedirect()
+        ->assertSessionHas('error', 'Ce produit est épuisé pour le moment.');
+
+    expect((float) $user->fresh()->balance)->toBe(3000.0)
+        ->and(Purchase::query()->where('user_id', $user->id)->where('package_id', $package->id)->count())->toBe(0);
+
+    $package->status = 'active';
+    $package->save();
+
+    $this->actingAs($user)
+        ->get(route('products'))
+        ->assertOk()
+        ->assertSee('product-status/available.png')
+        ->assertSee('Acheter');
+
+    $this->actingAs($user)
+        ->post(route('purchase.confirmation', $package->id))
+        ->assertRedirect()
+        ->assertSessionHas('success', 'Investment successful.');
+
+    expect((float) $user->fresh()->balance)->toBe(0.0)
+        ->and(Purchase::query()->where('user_id', $user->id)->where('package_id', $package->id)->count())->toBe(1);
+});
+
 test('admin-gifted products show the product value instead of a zero purchase price', function () {
     $this->seed(PackageCatalogSeeder::class);
     $user = User::factory()->create();

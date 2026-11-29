@@ -31,14 +31,22 @@
     <div style="padding:10px">
         <div class="product_title_card">
             <div class="flex_space">
-                <div>
-                    <img src="/public/site/img/vip/lv0.png" class="lv" alt="">
-                    {{ $package->name }}
+                <div class="product-title-name">
+                    @if ($isPurchased)
+                        <img src="/public/site/img/vip/lv0.png" class="product-availability-icon" alt="">
+                    @elseif (($package->status ?? 'active') === 'active')
+                        <img src="{{ asset('public') }}/public/site/img/product-status/available.png" class="product-availability-icon" alt="Disponible">
+                    @else
+                        <span class="product-sold-out-label">Épuisé</span>
+                    @endif
+                    <span>{{ $package->name }}</span>
                 </div>
                 @if ($isPurchased)
                     <span class="buy">{{ $buttonLabel ?? 'Buy' }}</span>
+                @elseif (($package->status ?? 'active') === 'active')
+                    <a class="buy" href="{{ route('vip.details', $package->id) }}">{{ $buttonLabel ?? 'Acheter' }}</a>
                 @else
-                    <a class="buy" href="{{ route('vip.details', $package->id) }}">{{ $buttonLabel ?? 'Buy' }}</a>
+                    <span class="buy product-buy-unavailable" role="status" aria-disabled="true">Épuisé</span>
                 @endif
             </div>
         </div>

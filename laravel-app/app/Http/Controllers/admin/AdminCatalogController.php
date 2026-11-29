@@ -112,6 +112,28 @@ class AdminCatalogController extends Controller
         return back()->with('success', 'Le produit a été mis à jour pour les nouvelles souscriptions.');
     }
 
+    public function setProductAvailability(Request $request, int $package)
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:active,inactive'],
+        ]);
+
+        $status = DB::transaction(function () use ($package, $data) {
+            $product = Package::query()->lockForUpdate()->findOrFail($package);
+            $product->status = $data['status'];
+            $product->save();
+
+            return $product->status;
+        }, 3);
+
+        return back()->with(
+            'success',
+            $status === 'active'
+                ? 'Le produit est ouvert aux achats.'
+                : 'Le produit est fermé; il reste visible dans le catalogue.'
+        );
+    }
+
     public function deleteProduct(Request $request, int $package)
     {
         $request->validate(['reason' => ['required', 'string', 'max:1000']]);

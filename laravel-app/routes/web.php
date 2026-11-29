@@ -76,6 +76,7 @@ Route::middleware('throttle:limit-check')->group(function (){
         Route::get('console/products', [AdminCatalogController::class, 'products'])->name('admin.console.products.index');
         Route::post('console/products', [AdminCatalogController::class, 'storeProduct'])->name('admin.console.products.store');
         Route::put('console/products/{package}', [AdminCatalogController::class, 'updateProduct'])->whereNumber('package')->name('admin.console.products.update');
+        Route::put('console/products/{package}/availability', [AdminCatalogController::class, 'setProductAvailability'])->whereNumber('package')->name('admin.console.products.availability');
         Route::delete('console/products/{package}', [AdminCatalogController::class, 'deleteProduct'])->whereNumber('package')->name('admin.console.products.delete');
 
         Route::get('console/payments', [AdminCatalogController::class, 'paymentMethods'])->name('admin.console.payments.index');

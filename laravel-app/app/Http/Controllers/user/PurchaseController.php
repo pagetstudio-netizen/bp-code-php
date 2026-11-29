@@ -27,7 +27,7 @@ class PurchaseController extends Controller
                     return ['error' => 'Package not found.'];
                 }
                 if ($package->status !== 'active') {
-                    return ['error' => 'Package is inactive.'];
+                    return ['error' => 'Ce produit est épuisé pour le moment.'];
                 }
 
                 $price = (float) $package->price;
