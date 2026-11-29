@@ -37,9 +37,9 @@
                     @elseif (($package->status ?? 'active') === 'active')
                         <img src="{{ asset('public') }}/public/site/img/product-status/available.png" class="product-availability-icon" alt="Disponible">
                     @else
-                        <span class="product-sold-out-label">Épuisé</span>
+                        <img src="{{ asset('public') }}/public/site/img/product-status/sold-out.png" class="product-sold-out-icon" alt="Épuisé">
                     @endif
-                    <span>{{ $package->name }}</span>
+                    <span class="product-title-text">{{ $package->name }}</span>
                 </div>
                 @if ($isPurchased)
                     <span class="buy">{{ $buttonLabel ?? 'Buy' }}</span>

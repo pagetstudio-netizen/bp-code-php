@@ -107,7 +107,10 @@ test('closed products stay visible as sold out and can be purchased after reopen
         ->get(route('products'))
         ->assertOk()
         ->assertSee($package->name)
-        ->assertSee('product-sold-out-label', false)
+        ->assertSee('product-sold-out-icon', false)
+        ->assertSee('product-status/sold-out.png')
+        ->assertSee('alt="Épuisé"', false)
+        ->assertSee('product-title-text', false)
         ->assertSee('product-buy-unavailable', false)
         ->assertSee('Épuisé');
 
