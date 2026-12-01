@@ -3,6 +3,8 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -35,6 +37,23 @@ class Handler extends ExceptionHandler
         'password',
         'password_confirmation',
     ];
+
+    public function render($request, Throwable $e)
+    {
+        if ($e instanceof TokenMismatchException && $request instanceof Request) {
+            if ($request->routeIs('login.submit', 'admin.login-submit')) {
+                $loginRoute = $request->routeIs('admin.login-submit')
+                    ? 'admin.login'
+                    : 'login';
+
+                return redirect()
+                    ->route($loginRoute)
+                    ->with('error', 'Votre session a expiré. Veuillez réessayer.');
+            }
+        }
+
+        return parent::render($request, $e);
+    }
 
     /**
      * Register the exception handling callbacks for the application.

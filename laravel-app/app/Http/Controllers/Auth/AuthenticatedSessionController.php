@@ -27,7 +27,13 @@ class AuthenticatedSessionController extends Controller
         }
 
         $phoneCountries = config('countries.phone_codes');
-        return view('app.auth.login', compact('phoneCountries'));
+        return response()
+            ->view('app.auth.login', compact('phoneCountries'))
+            ->withHeaders([
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0, private',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+            ]);
     }
 
     /**
