@@ -69,6 +69,7 @@ class AdminMiddleware
             'admin.console.users.bulk-reward',
             'admin.console.users.withdrawal-access',
             'admin.console.users.withdrawal-invite',
+            'admin.console.users.delete',
             'admin.console.products.store',
             'admin.console.products.update',
             'admin.console.products.delete',

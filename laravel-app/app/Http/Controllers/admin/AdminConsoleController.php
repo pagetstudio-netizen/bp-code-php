@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Admin;
 use App\Models\Deposit;
 use App\Models\Commission;
 use App\Models\Package;
@@ -13,6 +14,7 @@ use App\Models\UserLedger;
 use App\Models\Withdrawal;
 use App\Support\ProductEarnings;
 use App\Services\WithdrawalOperatorCatalog;
+use App\Services\UserDeletionService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -231,10 +233,11 @@ class AdminConsoleController extends Controller
         ));
     }
 
-    public function user(int $user)
+    public function user(int $user, UserDeletionService $deletionService)
     {
         $user = User::findOrFail($user);
         $canManageUsers = (auth('admin')->user()->access_level ?? 'support') === 'super_admin';
+        $deletionPreview = $canManageUsers ? $deletionService->preview($user) : null;
         $countries = $this->countryOptions();
         $countryName = config('countries.phone_codes.' . ($user->phone_code ?? ''), 'Pays non reconnu');
         $withdrawalOperators = app(WithdrawalOperatorCatalog::class)
@@ -280,10 +283,70 @@ class AdminConsoleController extends Controller
             'packages',
             'bankAccounts',
             'canManageUsers',
+            'deletionPreview',
             'countryName',
             'withdrawalOperators',
             'countries'
         ));
+    }
+
+    public function deleteUser(Request $request, int $user, UserDeletionService $deletionService)
+    {
+        $request->attributes->set(
+            'admin_audit_target_id',
+            $deletionService->auditReference($user)
+        );
+
+        $admin = auth('admin')->user();
+        abort_unless($admin instanceof Admin && $admin->access_level === 'super_admin', 403);
+
+        $account = User::query()->findOrFail($user);
+        $preview = $deletionService->preview($account);
+        $request->attributes->set(
+            'admin_audit_deleted_records',
+            $deletionService->auditDetails($preview)
+        );
+
+        $data = $request->validate([
+            'confirmation' => ['required', 'string', 'in:SUPPRIMER'],
+            'current_password' => ['required', 'string', 'max:255'],
+        ]);
+
+        if (!$this->adminPasswordMatches($request, $admin, $data['current_password'])) {
+            return back()->withErrors([
+                'current_password' => 'Mot de passe administrateur incorrect. Reconnectez-vous si nécessaire.',
+            ]);
+        }
+
+        try {
+            $deletionService->delete($account, $request);
+        } catch (\DomainException $exception) {
+            return back()->withErrors(['deletion' => $exception->getMessage()]);
+        }
+
+        return redirect()
+            ->route('admin.console.users.index')
+            ->with('success', 'Le compte a été supprimé définitivement. Les historiques financiers des autres utilisateurs ont été conservés.');
+    }
+
+    private function adminPasswordMatches(Request $request, Admin $admin, string $password): bool
+    {
+        $loginMode = $request->session()->get('admin_login_mode');
+
+        if ($loginMode === 'primary') {
+            $primaryLogin = config('admin.primary_login');
+
+            return is_array($primaryLogin)
+                && ($primaryLogin['enabled'] ?? false)
+                && isset($primaryLogin['password'])
+                && hash_equals((string) $primaryLogin['password'], $password);
+        }
+
+        if ($loginMode === 'delegated') {
+            return filled($admin->password) && Hash::check($password, (string) $admin->password);
+        }
+
+        return false;
     }
 
     public function userTeam(Request $request, int $user)

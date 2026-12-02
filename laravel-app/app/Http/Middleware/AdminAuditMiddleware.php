@@ -54,6 +54,7 @@ class AdminAuditMiddleware
                         ? mb_substr($request->input('reason', $request->input('note')), 0, 300)
                         : null,
                     'target_user_ids' => $request->attributes->get('admin_audit_target_user_ids'),
+                    'deleted_records' => $request->attributes->get('admin_audit_deleted_records'),
                 ], fn ($value) => $value !== null)
             );
         }
@@ -77,6 +78,11 @@ class AdminAuditMiddleware
 
     private function targetId(Request $request): ?string
     {
+        $pseudonymousTargetId = $request->attributes->get('admin_audit_target_id');
+        if (is_scalar($pseudonymousTargetId)) {
+            return (string) $pseudonymousTargetId;
+        }
+
         foreach (['user', 'id', 'withdrawal', 'deposit', 'package', 'method'] as $key) {
             $value = $request->route($key);
             if (is_scalar($value)) {

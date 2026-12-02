@@ -173,6 +173,49 @@
         <div class="alert alert-info" role="status">Votre rôle permet la consultation uniquement; les modifications sont réservées au super administrateur.</div>
     @endif
 
+    @if($canManageUsers && $deletionPreview)
+        <section class="card console-card mt-3 mb-3 border-danger">
+            <div class="card-header bg-light">
+                <h4 class="mb-0 text-danger">Suppression définitive du compte</h4>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Cette action est irréversible.</strong> Elle efface les données de ce compte et révoque ses accès. Les comptes des filleuls et leurs historiques financiers sont conservés; leurs liens de parrainage avec ce compte seront neutralisés.</p>
+
+                <h5 class="mt-3">Aperçu des enregistrements concernés</h5>
+                <ul class="mb-3">
+                    @foreach($deletionPreview['owned_records'] as $label => $count)
+                        <li>{{ $label }} : <strong>{{ number_format($count, 0, ',', ' ') }}</strong></li>
+                    @endforeach
+                    <li>Jetons d’accès : <strong>{{ number_format($deletionPreview['access_tokens'], 0, ',', ' ') }}</strong></li>
+                    <li>Demandes de réinitialisation : <strong>{{ number_format($deletionPreview['password_reset_records'], 0, ',', ' ') }}</strong></li>
+                    <li>Notifications : <strong>{{ number_format($deletionPreview['notifications'], 0, ',', ' ') }}</strong></li>
+                    <li>Liens de parrainage à neutraliser : <strong>{{ number_format($deletionPreview['referral_links'], 0, ',', ' ') }}</strong></li>
+                    <li>Références de commissions chez d’autres utilisateurs à neutraliser : <strong>{{ number_format($deletionPreview['ledger_source_references'], 0, ',', ' ') }}</strong></li>
+                </ul>
+
+                @if($deletionPreview['pending_deposits'] > 0 || $deletionPreview['pending_withdrawals'] > 0)
+                    <div class="alert alert-warning" role="alert">
+                        Suppression indisponible : {{ $deletionPreview['pending_deposits'] }} dépôt(s) et {{ $deletionPreview['pending_withdrawals'] }} retrait(s) restent à traiter.
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('admin.console.users.delete', $user->id) }}" onsubmit="return confirm('Confirmer la suppression définitive de ce compte et de ses données ?')">
+                        @csrf
+                        @method('DELETE')
+                        <div class="form-group">
+                            <label class="console-form-label" for="delete-account-confirmation">Saisissez SUPPRIMER pour confirmer</label>
+                            <input id="delete-account-confirmation" name="confirmation" class="form-control" autocomplete="off" pattern="SUPPRIMER" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="console-form-label" for="delete-account-admin-password">Mot de passe administrateur actuel</label>
+                            <input id="delete-account-admin-password" name="current_password" type="password" class="form-control" autocomplete="current-password" required>
+                        </div>
+                        <button type="submit" class="btn btn-danger">Supprimer définitivement ce compte</button>
+                    </form>
+                @endif
+            </div>
+        </section>
+    @endif
+
     <section class="card console-card mt-3 mb-2"><div class="card-header"><h4 class="mb-0">Produits et historique</h4></div><div class="card-body">
         @if($purchases->count())
             <div class="console-table-wrap"><table class="table table-striped console-table">

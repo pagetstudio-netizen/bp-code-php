@@ -59,6 +59,7 @@ Route::middleware('throttle:limit-check')->group(function (){
         // Admin console: real database views and controlled administrative actions.
         Route::get('console/users', [AdminConsoleController::class, 'users'])->name('admin.console.users.index');
         Route::get('console/users/{user}', [AdminConsoleController::class, 'user'])->whereNumber('user')->name('admin.console.users.show');
+        Route::delete('console/users/{user}', [AdminConsoleController::class, 'deleteUser'])->whereNumber('user')->name('admin.console.users.delete');
         Route::get('console/users/{user}/team', [AdminConsoleController::class, 'userTeam'])->whereNumber('user')->name('admin.console.users.team');
         Route::post('console/users/{user}/status', [AdminConsoleController::class, 'updateUserStatus'])->whereNumber('user')->name('admin.console.users.status');
         Route::post('console/users/{user}/country', [AdminConsoleController::class, 'updateUserCountry'])->whereNumber('user')->name('admin.console.users.country');

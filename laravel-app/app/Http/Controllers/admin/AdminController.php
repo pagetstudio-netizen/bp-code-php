@@ -145,6 +145,7 @@ class AdminController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->put('admin_login_mode', $mode);
 
         return redirect()->route('admin.dashboard')->with('success', 'Connexion réussie.');
     }
