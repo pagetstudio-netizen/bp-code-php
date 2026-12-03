@@ -217,7 +217,7 @@
                     <h3 style="font-family: PingFang SC, PingFang SC;font-weight: 400;font-size: 16px;color: #1D5076;">Channel</h3> 
                     @foreach(($ppayprosCountries ?? collect()) as $country)
                     @php
-                        $matchesAccountCountry = (auth()->user()->phone_code ?? null) === ($country['phone_code'] ?? null);
+                        $matchesAccountCountry = $countryCode === strtoupper((string) $country['country_code']);
                         $channelReady = $matchesAccountCountry && ($country['configured'] ?? false);
                     @endphp
                     <label style="margin-top: 15px;padding:16px;background: #FFFFFF;border-radius: 8px;border: 1px solid #F0F0F0;display: flex;justify-content: space-between;align-items:center;gap:12px;cursor:pointer">

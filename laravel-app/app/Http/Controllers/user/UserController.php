@@ -474,7 +474,7 @@ class UserController extends Controller
         }
         $paymentMethods = $methodsQuery->orderBy('id')->get();
 
-        return view('app.main.recharge.index', compact('ppayprosCountries', 'paymentMethods'));
+        return view('app.main.recharge.index', compact('ppayprosCountries', 'paymentMethods', 'countryCode'));
     }
 
     public function recharge_method()

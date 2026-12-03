@@ -40,7 +40,8 @@ class PpayprosPaymentController extends Controller
             return redirect()->back()->with('error', 'Le canal de paiement de ce pays est temporairement désactivé.');
         }
 
-        if (($user->phone_code ?? null) !== ($country['phone_code'] ?? null)) {
+        $accountCountryCode = $client->countryCodeForPhoneCode($user->phone_code ?? null);
+        if ($accountCountryCode !== $countryCode) {
             return redirect()->back()->with('error', 'Choisissez le canal correspondant au pays de votre compte.');
         }
 

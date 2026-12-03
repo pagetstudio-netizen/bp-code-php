@@ -41,7 +41,16 @@ test('Togo PPayPros channel is enabled when all three credentials are available'
     );
 
     expect($togoRadio)->not->toBeEmpty()
-        ->and(str_contains($togoRadio[0], 'checked'))->toBeFalse();
+        ->and(str_contains($togoRadio[0], 'checked'))->toBeFalse()
+        ->and(str_contains($togoRadio[0], 'disabled'))->toBeFalse();
+});
+
+test('phone code lookup recognizes country prefixes with or without formatting', function () {
+    $client = app(\App\Services\Ppaypros\PpayprosClient::class);
+
+    expect($client->countryCodeForPhoneCode('+229'))->toBe('BJ')
+        ->and($client->countryCodeForPhoneCode(' 225 '))->toBe('CI')
+        ->and($client->countryCodeForPhoneCode('00237'))->toBe('CM');
 });
 
 test('Ppaypros rejects recharge amounts below the FCFA minimum', function () {

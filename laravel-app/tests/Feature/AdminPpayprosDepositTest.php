@@ -143,6 +143,99 @@ test('customer can start a Togo mobile payment without exposing the provider nam
         ->and($deposit->provider)->toBe('ppaypros');
 });
 
+test('customers can initiate mobile payments for their registered BJ CI and CM countries', function () {
+    $countries = [
+        'BJ' => ['phone_code' => '+229', 'phone' => '0191234567', 'way_code' => '850'],
+        'CI' => ['phone_code' => '+225', 'phone' => '0701234567', 'way_code' => '837'],
+        'CM' => ['phone_code' => '+237', 'phone' => '691234567', 'way_code' => '890'],
+    ];
+
+    foreach ($countries as $countryCode => $details) {
+        $countryConfig = config('ppaypros.countries.' . $countryCode);
+        $countryConfig['mch_no'] = 'test-merchant-' . $countryCode;
+        $countryConfig['app_id'] = 'test-app-' . $countryCode;
+        $countryConfig['private_key'] = 'test-private-key';
+        config(['ppaypros.countries.' . $countryCode => $countryConfig]);
+    }
+
+    Http::fake([
+        'https://pay.ppaypros.com/api/pay/pay' => function (HttpRequest $request) {
+            $data = [
+                'mchOrderNo' => $request['mchOrderNo'],
+                'payOrderId' => $request['mchOrderNo'],
+                'payData' => 'https://checkout.example.test/' . $request['wayCode'],
+                'payDataType' => 'payUrl',
+                'orderState' => 1,
+            ];
+
+            return Http::response([
+                'code' => 0,
+                'data' => $data,
+                'sign' => PpayprosClient::signature($data, 'test-private-key'),
+            ]);
+        },
+    ]);
+
+    foreach ($countries as $countryCode => $details) {
+        $user = User::factory()->create([
+            'name' => 'Test Payer ' . $countryCode,
+            'email' => strtolower($countryCode) . '-payer@example.test',
+            'phone' => $details['phone'],
+            'phone_code' => $details['phone_code'],
+            'realname' => 'Test Payer',
+        ]);
+
+        $rechargePage = $this->actingAs($user)
+            ->get(route('user.recharge'))
+            ->assertOk();
+        preg_match_all(
+            '/<input\b(?=[^>]*name="payment_method")(?=[^>]*value="ppaypros:([A-Z]{2})")[^>]*>/s',
+            $rechargePage->getContent(),
+            $radioMatches,
+            PREG_SET_ORDER
+        );
+        $accountRadio = array_values(array_filter(
+            $radioMatches,
+            fn (array $match) => $match[1] === $countryCode
+        ))[0] ?? null;
+        expect($accountRadio)->not->toBeNull()
+            ->and(str_contains($accountRadio[0], 'checked'))->toBeFalse()
+            ->and(str_contains($accountRadio[0], 'disabled'))->toBeFalse();
+
+        foreach ($radioMatches as $radioMatch) {
+            expect(str_contains($radioMatch[0], 'checked'))->toBeFalse()
+                ->and(str_contains($radioMatch[0], 'disabled'))->toBeFalse();
+        }
+
+        $this->actingAs($user)
+            ->post(route('ppaypros.payment.initiate'), [
+                'country' => $countryCode,
+                'amount' => 3000,
+            ])
+            ->assertRedirect('https://checkout.example.test/' . $details['way_code']);
+
+        expect(Deposit::query()->where('user_id', $user->id)->value('provider_country'))->toBe($countryCode);
+    }
+});
+
+test('selecting a payment country different from the account country shows the existing mismatch message', function () {
+    $user = User::factory()->create([
+        'phone' => '0191234567',
+        'phone_code' => '+229',
+    ]);
+
+    $this->actingAs($user)
+        ->from(route('user.recharge'))
+        ->post(route('ppaypros.payment.initiate'), [
+            'country' => 'CI',
+            'amount' => 3000,
+        ])
+        ->assertRedirect(route('user.recharge'))
+        ->assertSessionHas('error', 'Choisissez le canal correspondant au pays de votre compte.');
+
+    expect(Deposit::query()->where('user_id', $user->id)->count())->toBe(0);
+});
+
 test('customer can retry PPayPros payment without hitting the old three-attempt limit', function () {
     configurePpayprosDepositTest();
     $user = User::factory()->create([

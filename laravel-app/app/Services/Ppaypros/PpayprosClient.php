@@ -31,9 +31,15 @@ class PpayprosClient
 
     public function countryCodeForPhoneCode(?string $phoneCode): ?string
     {
+        $phoneDigits = preg_replace('/\D+/', '', trim((string) $phoneCode)) ?? '';
+        if (str_starts_with($phoneDigits, '00')) {
+            $phoneDigits = substr($phoneDigits, 2);
+        }
+
         foreach (config('ppaypros.countries', []) as $countryCode => $country) {
-            if (($country['phone_code'] ?? null) === $phoneCode) {
-                return $countryCode;
+            $configuredDigits = preg_replace('/\D+/', '', (string) ($country['phone_code'] ?? '')) ?? '';
+            if ($phoneDigits !== '' && $configuredDigits === $phoneDigits) {
+                return strtoupper((string) $countryCode);
             }
         }
 
