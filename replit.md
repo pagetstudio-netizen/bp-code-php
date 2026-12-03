@@ -50,3 +50,5 @@ User registration/login, mining packages, account balances, deposits/withdrawals
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- Plesk/GitHub hosting: `docs/DEPLOIEMENT-PLESK.md`. Deploy the repository to `httpdocs`, use `httpdocs/laravel-app/public` as Document root, and run `bash scripts/deploy-plesk.sh` with the hosting PHP/Node paths.
+- `bash scripts/build-plesk.sh` builds and verifies the Laravel Vite assets only. The Plesk deploy script requires a private server `.env` and never migrates the database unless `RUN_MIGRATIONS=1` is explicitly set.

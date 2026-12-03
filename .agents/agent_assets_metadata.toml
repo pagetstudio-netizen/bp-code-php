@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "ZXAJG3IYlDdbRROiYq1nu"
+uri = "file://docs/DEPLOIEMENT-PLESK.md"
+type = "text"
+title = "Guide de déploiement sur Plesk"
+description = "Chemins Application root et Document root, commande Git Deploy now, configuration privée, PHP et tâche planifiée."
+logical_id = "156e232b-5e8c-40b1-9895-2eff8241434e"
+content_hash = "sha256:dac1848df96d6ea446d904e016efc4613355d566cc96cd5eb2cf5948fc54e882"
+size = 12601
+mtime_ms = 1796341582506
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:93da8d8e-806b-43a0-b6ad-ea56c3c80ee5/156e232b-5e8c-40b1-9895-2eff8241434e/7afcc7af-8532-484f-a748-502cb4736172"
+storage_version_token = "1796341692448375"
+content_type = "text/markdown"

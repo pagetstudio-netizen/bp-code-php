@@ -5,9 +5,23 @@
 
     RewriteEngine On
 
+    # Private files and development-only PHP entry points are never public.
+    RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L]
+    RewriteRule ^(?!index\.php$).*\.php(?:/|$) - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # The imported templates still use /public/... URLs. Prefer the maintained
+    # file directly under the document root, while retaining nested legacy assets
+    # when no such file exists.
+    RewriteCond %{DOCUMENT_ROOT}/$1 -f
+    RewriteRule ^public/(.+)$ $1 [L]
+
+    # Aliases previously provided only by the Replit development router.
+    RewriteRule ^static/layui\.js$ public/site/layui/layui.js [L]
+    RewriteRule ^static/jquery-3\.5\.1\.min\.js$ admin/app-assets/js/core/libraries/jquery.min.js [L]
 
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
