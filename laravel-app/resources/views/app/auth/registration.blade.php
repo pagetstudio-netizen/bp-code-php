@@ -33,7 +33,7 @@
                 </div>
                 <div class="layui-form-item">
                   <div class="layui-input-wrap">
-                    <input type="password" style="border-radius: 100px;" name="password" value="" lay-verify="required" placeholder="Saisissez votre mot de passe" autocomplete="off" class="layui-input" lay-affix="eye" required>
+                    <input type="password" style="border-radius: 100px;" name="password" value="" minlength="6" maxlength="255" lay-verify="required" placeholder="Saisissez votre mot de passe" autocomplete="new-password" class="layui-input" lay-affix="eye" required>
                     <button type="button" class="layui-input-affix layui-input-suffix password-toggle" style="border:0;background:transparent;color:#888;padding:0 12px;cursor:pointer;" aria-label="Afficher le mot de passe">
                       <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
                         <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>

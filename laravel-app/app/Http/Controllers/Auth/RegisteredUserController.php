@@ -60,7 +60,7 @@ class RegisteredUserController extends Controller
             'phone' => ['required', 'numeric', 'digits_between:6,15', 'unique:users,phone'],
             'phone_code' => ['required', 'in:' . implode(',', array_keys(config('countries.phone_codes')))],
             'ref_by' => ['nullable', 'string', 'exists:users,ref_id'],
-            'password' => ['required', 'string', 'min:12', 'max:255'],
+            'password' => ['required', 'string', 'min:6', 'max:255'],
             //'confirm_password' => ['required'],
             ],[
                 'phone.required' => 'Le numéro de téléphone est obligatoire.',

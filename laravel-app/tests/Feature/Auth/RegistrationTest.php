@@ -10,7 +10,29 @@ test('registration screen can be rendered', function () {
     $response = $this->get('/register');
 
     $response->assertStatus(200)
-        ->assertSee('name="ref_by" value=""', false);
+        ->assertSee('name="ref_by" value=""', false)
+        ->assertSee('name="password" value="" minlength="6"', false);
+});
+
+test('registration accepts a six-character password', function () {
+    $this->post('/register', [
+        'phone' => '90123456',
+        'phone_code' => '+228',
+        'password' => 'abc123',
+    ])->assertRedirect(RouteServiceProvider::HOME);
+
+    $this->assertAuthenticated();
+});
+
+test('registration rejects passwords shorter than six characters', function () {
+    $this->from('/register')->post('/register', [
+        'phone' => '90123456',
+        'phone_code' => '+228',
+        'password' => 'abc12',
+    ])->assertRedirect('/register')->assertSessionHasErrors(['password']);
+
+    $this->assertGuest();
+    $this->assertDatabaseMissing('users', ['phone' => '90123456']);
 });
 
 test('registration link pre-fills only its supplied invitation code', function () {
