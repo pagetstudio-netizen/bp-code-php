@@ -309,6 +309,46 @@ test('failed payment initiation keeps the real API reason visible to administrat
         ->assertSee('The payer account is not eligible');
 });
 
+test('failed payment initiation ignores a generic success message and marks the deposit failed', function () {
+    configurePpayprosDepositTest();
+    $user = User::factory()->create([
+        'name' => 'Test Payer',
+        'email' => 'payer@example.test',
+        'phone' => '90123456',
+        'phone_code' => '+228',
+        'realname' => 'Test Payer',
+    ]);
+    Http::fake([
+        'https://pay.ppaypros.com/api/pay/pay' => function (HttpRequest $request) {
+            $data = [
+                'mchOrderNo' => $request['mchOrderNo'],
+                'payOrderId' => 'P202612030000000001',
+                'orderState' => 3,
+            ];
+
+            return Http::response([
+                'code' => 0,
+                'msg' => 'SUCCESS',
+                'data' => $data,
+                'sign' => PpayprosClient::signature($data, 'test-private-key'),
+            ]);
+        },
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('ppaypros.payment.initiate'), [
+            'country' => 'TG',
+            'amount' => 3000,
+        ])
+        ->assertRedirect(route('user.recharge'))
+        ->assertSessionHas('error', 'Le fournisseur a signalé un échec et n’a pas créé de lien de paiement. Aucun paiement n’a été confirmé.');
+
+    $deposit = Deposit::query()->where('user_id', $user->id)->firstOrFail();
+    expect($deposit->status)->toBe('failed')
+        ->and($deposit->provider_status)->toBe('failed')
+        ->and($deposit->provider_error)->toBe('Le fournisseur a signalé un échec sans motif exploitable.');
+});
+
 test('admin can query a pending PPayPros deposit and credit it only after provider confirmation', function () {
     configurePpayprosDepositTest();
     $admin = ppayprosDepositAdmin();
@@ -412,6 +452,7 @@ test('provider-confirmed failed deposits stay failed and are not credited', func
 
     expect($deposit->fresh()->status)->toBe('failed')
         ->and($deposit->fresh()->provider_status)->toBe('failed')
+        ->and($deposit->fresh()->provider_error)->toBe('Le fournisseur a signalé un échec sans motif exploitable.')
         ->and((float) $user->fresh()->balance)->toBe(0.0)
         ->and(UserLedger::query()->where('user_id', $user->id)->count())->toBe(0);
 

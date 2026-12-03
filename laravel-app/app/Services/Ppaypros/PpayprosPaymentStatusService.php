@@ -94,9 +94,14 @@ class PpayprosPaymentStatusService
             }
 
             $deposit->provider_status = $providerState;
-            $deposit->provider_error = in_array($state, [3, 4, 5, 6], true)
-                ? ($providerError ?? PpayprosClient::extractErrorReason($data))
-                : null;
+            if (in_array($state, [3, 4, 5, 6], true)) {
+                $failureReason = $providerError ?? PpayprosClient::extractErrorReason($data);
+                $deposit->provider_error = filled($failureReason)
+                    ? $failureReason
+                    : 'Le fournisseur a signalé un échec sans motif exploitable.';
+            } else {
+                $deposit->provider_error = null;
+            }
             $deposit->save();
 
             return (string) $deposit->status;

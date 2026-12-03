@@ -170,7 +170,7 @@ class PpayprosClient
                 $value = $container[$key] ?? null;
                 if (is_scalar($value)) {
                     $message = self::sanitizeProviderMessage((string) $value);
-                    if ($message !== '') {
+                    if ($message !== '' && !in_array(strtolower($message), ['success', 'successful', 'succeeded', 'ok'], true)) {
                         return $message;
                     }
                 }

@@ -82,4 +82,13 @@ class PpayprosClientTest extends TestCase
             ])
         );
     }
+
+    public function test_it_does_not_treat_a_generic_success_message_as_a_failure_reason(): void
+    {
+        $this->assertNull(PpayprosClient::extractErrorReason([
+            'code' => 0,
+            'msg' => 'SUCCESS',
+            'data' => ['orderState' => 3],
+        ]));
+    }
 }

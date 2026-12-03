@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Deposit;
 use App\Models\PaymentCountry;
 use App\Services\Ppaypros\PpayprosClient;
+use App\Services\Ppaypros\PpayprosPaymentStatusService;
 use App\Services\PhoneNumberFormat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -139,13 +140,24 @@ class PpayprosPaymentController extends Controller
             || !filter_var($payUrl, FILTER_VALIDATE_URL)
             || !in_array($urlScheme, ['https', 'http'], true)
         ) {
-            if (!filled($deposit->provider_error)) {
-                $deposit->provider_error = 'Le fournisseur n’a pas retourné de lien de paiement utilisable.';
-                $deposit->save();
+            $providerRejected = PpayprosPaymentStatusService::isProviderRejected($deposit->provider_status);
+            if ($providerRejected) {
+                $deposit->status = 'failed';
             }
 
+            if (!filled($deposit->provider_error)) {
+                $deposit->provider_error = $providerRejected
+                    ? 'Le fournisseur a signalé un échec sans motif exploitable.'
+                    : 'Le fournisseur n’a pas retourné de lien de paiement utilisable.';
+            }
+            $deposit->save();
+
+            $errorMessage = $providerRejected
+                ? 'Le fournisseur a signalé un échec et n’a pas créé de lien de paiement. Aucun paiement n’a été confirmé.'
+                : 'Le fournisseur n’a pas retourné de lien de paiement utilisable. La commande reste en attente de vérification.';
+
             return redirect()->route('user.recharge')
-                ->with('error', 'Le fournisseur n’a pas retourné de lien de paiement utilisable. La commande reste en attente de vérification.');
+                ->with('error', $errorMessage);
         }
 
         return redirect()->away($payUrl);
