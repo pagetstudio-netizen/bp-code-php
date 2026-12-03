@@ -10,3 +10,4 @@
 - [FCFA storage decision](fcfa-storage-decision.md) — store application money directly in FCFA; keep provider-specific minor units at the API boundary.
 - [Laravel development migrations](laravel-development-migrations.md) — select the Replit development PostgreSQL explicitly; the workspace APP_ENV value may not identify the database target.
 - [Deposit country selection](deposit-country-selection.md) — keep payment countries unselected and selectable; show the existing mismatch message after a mismatched choice.
+- [Payment payer number](payment-payer-number.md) — use the account number automatically; do not add another number field to the recharge form.

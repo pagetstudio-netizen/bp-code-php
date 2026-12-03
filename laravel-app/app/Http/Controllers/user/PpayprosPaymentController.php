@@ -91,17 +91,24 @@ class PpayprosPaymentController extends Controller
         $deposit->provider_status = 'creating';
         $deposit->save();
 
+        $parameters = [
+            'mchOrderNo' => $merchantOrderNo,
+            'amount' => $amountMinor,
+            'customerName' => $name,
+            'customerEmail' => $user->email,
+            'customerPhone' => $phone,
+            'wayCode' => $country['way_code'],
+            'notifyUrl' => route('api.ppaypros.payment-callback'),
+            'returnUrl' => route('user.recharge'),
+        ];
+
+        // PayIN documentation requires the CI payer wallet in extParam as well.
+        if ($countryCode === 'CI') {
+            $parameters['extParam'] = $phone;
+        }
+
         try {
-            $response = $client->post('/api/pay/pay', $countryCode, [
-                'mchOrderNo' => $merchantOrderNo,
-                'amount' => $amountMinor,
-                'customerName' => $name,
-                'customerEmail' => $user->email,
-                'customerPhone' => $phone,
-                'wayCode' => $country['way_code'],
-                'notifyUrl' => route('api.ppaypros.payment-callback'),
-                'returnUrl' => route('user.recharge'),
-            ]);
+            $response = $client->post('/api/pay/pay', $countryCode, $parameters);
         } catch (Throwable $exception) {
             $deposit->provider_status = 'unknown';
             $deposit->provider_error = PpayprosClient::failureDetail($exception);

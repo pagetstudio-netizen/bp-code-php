@@ -226,8 +226,24 @@ test('customers can initiate mobile payments for their registered BJ CI and CM c
             ->post(route('ppaypros.payment.initiate'), [
                 'country' => $countryCode,
                 'amount' => 3000,
+                'extParam' => '0999999999',
             ])
             ->assertRedirect('https://checkout.example.test/' . $details['way_code']);
+
+        Http::assertSent(function (HttpRequest $request) use ($countryCode, $details) {
+            $parameters = $request->data();
+
+            return $request->url() === 'https://pay.ppaypros.com/api/pay/pay'
+                && $parameters['mchNo'] === 'test-merchant-' . $countryCode
+                && $parameters['appId'] === 'test-app-' . $countryCode
+                && $parameters['wayCode'] === $details['way_code']
+                && $parameters['customerPhone'] === $details['phone']
+                && $parameters['amount'] === 300000
+                && ($countryCode === 'CI'
+                    ? ($parameters['extParam'] ?? null) === $details['phone']
+                    : !array_key_exists('extParam', $parameters))
+                && PpayprosClient::verifySignature($parameters, 'test-private-key');
+        });
 
         expect(Deposit::query()->where('user_id', $user->id)->value('provider_country'))->toBe($countryCode);
     }
