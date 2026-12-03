@@ -95,6 +95,21 @@ test('admin deposit cards show searchable PPayPros references', function () {
         ->assertSee('Tous');
 });
 
+test('admin deposit cards never display generic success messages as failure reasons', function (string $message) {
+    $admin = ppayprosDepositAdmin();
+    $user = User::factory()->create();
+    $deposit = pendingPpayprosDeposit($user);
+    $deposit->provider_error = $message;
+    $deposit->save();
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.payment.pending'))
+        ->assertOk()
+        ->assertSee('Aucun détail supplémentaire n’a été renvoyé par le fournisseur.')
+        ->assertDontSee('SUCCESS')
+        ->assertDontSee('&lt;b&gt;');
+})->with(['SUCCESS', '<b>SUCCESS</b>', '  success  ']);
+
 test('customer can start a Togo mobile payment without exposing the provider name', function () {
     configurePpayprosDepositTest();
     $user = User::factory()->create([

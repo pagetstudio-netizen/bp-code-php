@@ -107,6 +107,9 @@
                 };
                 $merchantReference = $row->provider_order_id ?: $row->order_id;
                 $providerPaymentReference = $row->transaction_id;
+                $providerError = \App\Services\Ppaypros\PpayprosClient::extractErrorReason([
+                    'reason' => $row->provider_error,
+                ]);
                 if ($providerPaymentReference === $merchantReference) {
                     $providerPaymentReference = null;
                 }
@@ -158,12 +161,12 @@
                                 <strong>{{ $providerStatusLabel }}</strong>
                             </div>
                         @endif
-                        @if(filled($row->provider_error))
+                        @if(filled($providerError))
                             <div class="deposit-detail-item deposit-detail-wide provider-error-detail">
                                 <span>Motif réel de l’erreur API</span>
-                                <strong>{{ $row->provider_error }}</strong>
+                                <strong>{{ $providerError }}</strong>
                             </div>
-                        @elseif(in_array($row->provider_status, ['failed', 'cancelled', 'refunded', 'closed'], true))
+                        @elseif(filled($row->provider_error) || in_array($row->provider_status, ['failed', 'cancelled', 'refunded', 'closed'], true))
                             <div class="deposit-detail-item deposit-detail-wide provider-error-detail">
                                 <span>Motif réel de l’erreur API</span>
                                 <strong>Aucun détail supplémentaire n’a été renvoyé par le fournisseur.</strong>
