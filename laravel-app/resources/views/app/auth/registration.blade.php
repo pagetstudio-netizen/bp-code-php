@@ -43,7 +43,7 @@
                   </div>
                 </div>
                 <div class="label">
-                  Code de parrainage (facultatif)
+                  Code de parrainage
                 </div>
                 <div class="layui-form-item">
                   <div class="layui-input-wrap">

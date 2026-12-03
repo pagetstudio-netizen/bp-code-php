@@ -90,6 +90,16 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
+     * Opening the logout URL must never change authentication on a GET request.
+     */
+    public function confirmLogout()
+    {
+        return response()
+            ->view('app.auth.logout')
+            ->header('Cache-Control', 'no-store, private, max-age=0');
+    }
+
+    /**
      * Destroy an authenticated session.
      */
     public function destroy(Request $request): RedirectResponse

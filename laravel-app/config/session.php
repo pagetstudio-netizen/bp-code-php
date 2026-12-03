@@ -168,7 +168,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production'),
+    'secure' => env('SESSION_SECURE_COOKIE', env('REPLIT_DEV_DOMAIN') ? true : env('APP_ENV') === 'production'),
 
     /*
     |--------------------------------------------------------------------------
@@ -196,6 +196,8 @@ return [
     |
     */
 
-    'same_site' => 'lax',
+    // The development preview runs in a cross-site iframe. CSRF tokens remain
+    // mandatory; allow its session cookie over HTTPS without changing production.
+    'same_site' => env('SESSION_SAME_SITE', env('REPLIT_DEV_DOMAIN') ? 'none' : 'lax'),
 
 ];

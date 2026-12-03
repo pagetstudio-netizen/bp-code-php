@@ -88,7 +88,11 @@
         button.disabled = true;
         button.textContent = 'Veuillez patienter…';
     });
-    window.addEventListener('pageshow', () => {
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+            window.location.reload();
+            return;
+        }
         const button = form.querySelector('.login_btn');
         button.disabled = false;
         button.textContent = form.classList.contains('register-form') ? 'Créer mon compte' : 'Se connecter';
