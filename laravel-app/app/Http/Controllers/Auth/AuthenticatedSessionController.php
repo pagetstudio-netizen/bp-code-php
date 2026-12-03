@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Deposit;
 use App\Models\User;
 use App\Models\UserLedger;
+use App\Services\PhoneNumberFormat;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,8 +43,14 @@ class AuthenticatedSessionController extends Controller
     public function store(Request $request){
        $allowedPhoneCodes = array_keys(config('countries.phone_codes'));
        $data = $request->validate([
-           'phone_code' => ['nullable', 'string', Rule::in($allowedPhoneCodes)],
-           'phone' => ['required', 'string', 'max:40'],
+           'phone_code' => ['required', 'string', Rule::in($allowedPhoneCodes)],
+           'phone' => ['bail', 'required', 'string', function ($attribute, $value, $fail) use ($request) {
+               $format = app(PhoneNumberFormat::class);
+               $code = $request->input('phone_code');
+               if (!$format->isValidForPhoneCode(is_string($code) ? $code : null, $value)) {
+                   $fail($format->errorMessageForPhoneCode(is_string($code) ? $code : null));
+               }
+           }],
            'password' => ['required', 'string', 'max:255'],
        ]);
        $phoneCode = $data['phone_code'] ?? null;
@@ -60,12 +67,12 @@ class AuthenticatedSessionController extends Controller
        $user = $userQuery->first();
 
        if (!$user){
-           return redirect()->back()->with('error', 'Incorrect login information.');
+           return redirect()->back()->withInput($request->only('phone', 'phone_code'))->with('error', 'Numéro, pays ou mot de passe incorrect.');
         }
 
          if ($user->ban_unban === 'ban' || $user->status !== 'active')
         {
-            return redirect()->back()->with('error', 'Incorrect login information.');
+            return redirect()->back()->withInput($request->only('phone', 'phone_code'))->with('error', 'Numéro, pays ou mot de passe incorrect.');
         }
 
         if ($user){
@@ -75,10 +82,10 @@ class AuthenticatedSessionController extends Controller
                 $request->session()->regenerate();
                 return redirect()->route('dashboard')->with('success', 'Login Successful');
             }else{
-                return redirect()->back()->with('error', 'Incorrect login information.');
+                return redirect()->back()->withInput($request->only('phone', 'phone_code'))->with('error', 'Numéro, pays ou mot de passe incorrect.');
             }
         }else{
-            return redirect()->back()->with('error', 'Incorrect login information.');
+                return redirect()->back()->withInput($request->only('phone', 'phone_code'))->with('error', 'Numéro, pays ou mot de passe incorrect.');
         }
     }
 

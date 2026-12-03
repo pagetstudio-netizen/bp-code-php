@@ -19,13 +19,13 @@
                   Numéro de téléphone mobile
                 </div>
                 <div class="layui-form-item">
-                  <div class="layui-input-wrap" style="display:flex;gap:8px;">
+                  <div class="layui-input-wrap auth-phone-row" style="display:flex;gap:8px;">
                     <select name="phone_code" class="layui-input" style="display:block !important;width:155px;min-width:155px;flex:0 0 155px;height:50px;border-radius:100px;appearance:auto;-webkit-appearance:menulist;" aria-label="Pays" required>
                       @foreach ($phoneCountries as $code => $country)
-                        <option value="{{ $code }}" @selected($code === '+228')>{{ $country }} ({{ $code }})</option>
+                        <option value="{{ $code }}" @selected($code === old('phone_code', '+228'))>{{ $country }} ({{ $code }})</option>
                       @endforeach
                     </select>
-                    <input type="tel" inputmode="numeric" style="min-width:0;flex:1;border-radius:100px;" name="phone" value="" lay-verify="required" placeholder="Numéro local" autocomplete="tel-national" class="layui-input" lay-affix="clear" required>
+                    <input type="tel" inputmode="numeric" style="min-width:0;flex:1;border-radius:100px;" name="phone" value="{{ old('phone') }}" lay-verify="required" placeholder="Numéro local" autocomplete="tel-national" class="layui-input" lay-affix="clear" required>
                   </div>
                 </div>
                 <div class="label">
@@ -61,7 +61,7 @@
 
       <!-- Include additional components like loading animation and alert messages -->
       @include('loading')
-      @include('alert-message')
+      @include('app.auth._feedback')
 
       <!-- Loading animation CSS styles -->
       <style>

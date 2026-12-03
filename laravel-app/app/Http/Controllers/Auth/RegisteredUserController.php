@@ -57,15 +57,14 @@ class RegisteredUserController extends Controller
         }
 
         $validate = Validator::make($request->all(), [
-            'phone' => ['required', 'numeric', 'digits_between:6,15', 'unique:users,phone'],
+            'phone' => ['bail', 'required', 'string', 'regex:/^[0-9]+$/', 'unique:users,phone'],
             'phone_code' => ['required', 'in:' . implode(',', array_keys(config('countries.phone_codes')))],
             'ref_by' => ['nullable', 'string', 'exists:users,ref_id'],
             'password' => ['required', 'string', 'min:6', 'max:255'],
             //'confirm_password' => ['required'],
             ],[
                 'phone.required' => 'Le numéro de téléphone est obligatoire.',
-                'phone.numeric' => 'Le numéro de téléphone doit contenir uniquement des chiffres.',
-                'phone.digits_between' => 'Le numéro de téléphone doit contenir entre 6 et 15 chiffres.',
+                'phone.regex' => 'Le numéro de téléphone doit contenir uniquement des chiffres.',
                 'phone.unique' => 'Ce numéro de téléphone est déjà utilisé.',
                 'phone_code.required' => 'Choisissez un pays.',
                 'phone_code.in' => 'Ce pays n’est pas disponible.',

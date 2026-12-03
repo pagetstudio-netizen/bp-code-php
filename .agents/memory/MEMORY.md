@@ -11,3 +11,4 @@
 - [Laravel development migrations](laravel-development-migrations.md) — select the Replit development PostgreSQL explicitly; the workspace APP_ENV value may not identify the database target.
 - [Deposit country selection](deposit-country-selection.md) — keep payment countries unselected and selectable; show the existing mismatch message after a mismatched choice.
 - [Payment payer number](payment-payer-number.md) — use the account number automatically; do not add another number field to the recharge form.
+- [Browser select wrappers](browser-select-wrappers.md) — interactive browser tests can wrap native selects and distort flex rows absent from static preview screenshots.

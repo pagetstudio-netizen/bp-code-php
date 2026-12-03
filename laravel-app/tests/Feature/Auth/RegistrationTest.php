@@ -43,6 +43,16 @@ test('registration link pre-fills only its supplied invitation code', function (
         ->assertSee('name="ref_by" value="INVITER001"', false);
 });
 
+test('registration refuses text in phone numbers', function (string $phone) {
+    $this->from('/register')->post('/register', [
+        'phone_code' => '+237',
+        'phone' => $phone,
+        'password' => 'abc123',
+    ])->assertRedirect('/register')->assertSessionHasErrors('phone');
+    $this->assertGuest();
+    $this->assertDatabaseMissing('users', ['phone' => $phone]);
+})->with(['abcdefghi', '68712text', '6.87123456e8', '+237687123456']);
+
 test('new users receive the FCFA signup bonus and it is recorded', function () {
     User::factory()->create(['ref_id' => 'INVITER001']);
 
