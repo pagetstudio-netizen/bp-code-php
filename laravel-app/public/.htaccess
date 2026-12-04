@@ -7,7 +7,7 @@
 
     # Private files and development-only PHP entry points are never public.
     RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L]
-    RewriteRule ^(?!index\.php$).*\.php(?:/|$) - [F,L,NC]
+    RewriteRule ^(?!index\.php$).*\.(?:php[0-9]?|phtml|phar)(?:/|$) - [F,L,NC]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

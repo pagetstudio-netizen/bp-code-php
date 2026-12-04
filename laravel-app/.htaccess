@@ -15,10 +15,12 @@
     RewriteRule ^ %1 [L,R=301]
 
     # Send Requests To Front Controller...
+    # Do not intercept requests handled by public/.htaccess on Plesk.
+    RewriteCond %{REQUEST_FILENAME} !/public(?:/|$)
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
 
-# PHP is selected by the host (PHP-FPM on Plesk), not a cPanel PHP 8.1 handler.
-# The document root must point to laravel-app/public, never this directory.
+# PHP is selected in Plesk (8.2 minimum), not by the old cPanel PHP 8.1 handler.
+# The website document root MUST be laravel-app/public, not this directory.

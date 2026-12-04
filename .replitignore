@@ -17,3 +17,4 @@ attached_assets/
 /laravel-app/storage/logs/
 /laravel-app/storage/framework/
 /laravel-app/bootstrap/cache/
+/laravel-app/.phpunit.cache/

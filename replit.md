@@ -9,6 +9,7 @@ Laravel mining-platform app imported from the provided archive. The original Bla
 - `pnpm --filter @workspace/mining-laravel run build` — build the original Vite assets
 - `cd laravel-app && php artisan migrate` — apply Laravel migrations to the configured PostgreSQL database
 - `pnpm run typecheck` — check the workspace TypeScript packages
+- Plesk hosting: see `docs/DEPLOIEMENT-PLESK.md`; Git deployment runs `bash scripts/deploy-plesk.sh`. Application root is `laravel-app`, document root is `laravel-app/public`. No automatic migrations.
 - Database: Laravel uses the Replit Secret `SUPABASE_DATABASE_URL` for application queries. The Replit `DATABASE_URL` remains only as the original source/rollback copy and is not an application fallback.
 
 ## Stack

@@ -53,11 +53,35 @@ foreach (['storage/framework/sessions', 'storage/framework/views', 'storage/fram
 if (config('database.default') !== 'pgsql') {
     $errors[] = 'Keep DB_CONNECTION=pgsql for the existing PostgreSQL/Supabase application.';
 }
+if (!config('database.connections.pgsql.url')) {
+    $errors[] = 'Keep the existing SUPABASE_DATABASE_URL configured privately.';
+}
+if (config('cache.default') !== 'file' || config('queue.default') !== 'sync') {
+    $errors[] = 'This deployment profile expects CACHE_DRIVER=file and QUEUE_CONNECTION=sync.';
+}
+if (config('session.same_site') !== 'lax') {
+    $errors[] = 'Set SESSION_SAME_SITE=lax on the Plesk domain.';
+}
+if (!config('admin.primary_login.enabled')) {
+    $errors[] = 'Configure the four private ADMIN_LOGIN_* values for the existing administrator.';
+}
+foreach (config('ppaypros.countries', []) as $country => $credentials) {
+    foreach (['mch_no', 'app_id', 'private_key'] as $field) {
+        if (empty($credentials[$field])) {
+            $errors[] = "Payment credentials are incomplete for {$country}.";
+            break;
+        }
+    }
+}
 if ($errors !== []) {
     foreach ($errors as $error) {
         fwrite(STDERR, "Configuration: $error\n");
     }
     exit(1);
+}
+if (in_array('--config-only', $argv, true)) {
+    echo "Configuration verified without a database connection or payment call.\n";
+    exit(0);
 }
 try {
     // Read-only connectivity check. No migration, seed or provider call here.

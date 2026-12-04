@@ -49,6 +49,7 @@ class PleskDeploymentTest(unittest.TestCase):
             executable.write_text(
                 "#!/usr/bin/env python3\n"
                 "import json, os, sys\n"
+                "if sys.argv[1:]==['--version']: print('10.26.1')\n"
                 "with open(os.environ['TEST_LOG'], 'a') as log: log.write(json.dumps(sys.argv)+'\\n')\n"
             )
             executable.chmod(0o700)
