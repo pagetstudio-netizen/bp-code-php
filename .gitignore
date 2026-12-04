@@ -64,3 +64,4 @@ Thumbs.db
 /laravel-app/storage/logs/
 /laravel-app/storage/framework/
 /laravel-app/bootstrap/cache/*.php
+/laravel-app/.phpunit.cache/
